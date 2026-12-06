@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
@@ -25,7 +26,8 @@ class PrivacyViewerInstrumentedTest {
         val closed = AtomicBoolean()
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val retry = context.getString(com.pulse.bluetoothdisable.R.string.privacy_retry)
-        val policy = context.getString(com.pulse.bluetoothdisable.R.string.privacy_policy)
+        val policy = context.getString(com.pulse.bluetoothdisable.R.string.privacy_document_page, 1, 2)
+        val lastPage = context.getString(com.pulse.bluetoothdisable.R.string.privacy_document_page, 2, 2)
         val close = context.getString(com.pulse.bluetoothdisable.R.string.privacy_close)
         compose.setContent {
             BluetoothDisableTheme {
@@ -36,6 +38,7 @@ class PrivacyViewerInstrumentedTest {
                         val doc = PdfDocument()
                         try {
                             doc.finishPage(doc.startPage(PdfDocument.PageInfo.Builder(360, 480, 1).create()))
+                            doc.finishPage(doc.startPage(PdfDocument.PageInfo.Builder(360, 480, 2).create()))
                             file.outputStream().use(doc::writeTo)
                         } finally {
                             doc.close()
@@ -55,6 +58,7 @@ class PrivacyViewerInstrumentedTest {
             compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(policy)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription(policy).assertIsDisplayed()
+        compose.onNodeWithContentDescription(lastPage).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("200%").performClick()
         compose.onNodeWithText("100%").assertIsDisplayed()
         compose.onNodeWithText(close).performClick()

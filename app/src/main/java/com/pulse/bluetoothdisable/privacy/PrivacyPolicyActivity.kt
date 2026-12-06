@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
@@ -99,18 +100,18 @@ class PrivacyPolicyActivity : ComponentActivity() {
 internal fun PrivacyPolicyScreen(
     language: String,
     onClose: () -> Unit,
-    load: (String, java.io.File) -> android.graphics.Bitmap = { lang, cache ->
+    load: (String, java.io.File) -> List<android.graphics.Bitmap> = { lang, cache ->
         OkHttpPrivacyTransport().use { renderPolicy(PolicyPdf.forLanguage(lang).load(cache, it)) }
     },
 ) {
     val context = LocalContext.current
     var attempt by remember { mutableStateOf(0) }
-    var bitmap by remember(language, attempt) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var bitmaps by remember(language, attempt) { mutableStateOf<List<android.graphics.Bitmap>?>(null) }
     var failed by remember(language, attempt) { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(false) }
     LaunchedEffect(language, attempt) {
         try {
-            bitmap = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
+            bitmaps = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
             context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
                 .edit().putInt(PolicyPdf.VIEWED, PolicyPdf.EDITION).apply()
         } catch (error: CancellationException) {
@@ -124,24 +125,30 @@ internal fun PrivacyPolicyScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text(stringResource(R.string.privacy_close)) }
                 Text(stringResource(R.string.privacy_policy), Modifier.weight(1f))
-                if (bitmap != null) TextButton(onClick = { zoom = !zoom }) { Text(if (zoom) "100%" else "200%") }
+                if (bitmaps != null) TextButton(onClick = { zoom = !zoom }) { Text(if (zoom) "100%" else "200%") }
             }
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val width = maxWidth
-                val page = bitmap
+                val pages = bitmaps
                 when {
                     failed -> Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(R.string.privacy_load_error))
                         Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
                     }
-                    page == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    pages == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Text(stringResource(R.string.privacy_loading))
                     }
-                    else -> Box(Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
-                        Image(page.asImageBitmap(), stringResource(R.string.privacy_policy),
-                            modifier = Modifier.width(if (zoom) width * 2 else width)
-                                .aspectRatio(page.width.toFloat() / page.height))
+                    else -> Column(
+                        Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        pages.forEachIndexed { index, page ->
+                            Image(page.asImageBitmap(),
+                                stringResource(R.string.privacy_document_page, index + 1, pages.size),
+                                modifier = Modifier.width(if (zoom) width * 2 else width)
+                                    .aspectRatio(page.width.toFloat() / page.height))
+                        }
                     }
                 }
             }

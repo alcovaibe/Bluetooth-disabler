@@ -18,8 +18,8 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
         const val EDITION = 2
         const val PREFS = "privacy_policy"
         const val VIEWED = "viewed_edition"
-        val ru = PolicyPdf("ru", 53699, "e4b6474b3d3014e0d39fcc98e02e28e61cc4f348f6916aaeeeb18b3700cc68a3")
-        val en = PolicyPdf("en", 46321, "7f23281b88eb2b1fd02ff80b0ce76d74517d49e7d77f67abb39d1e973ef029df")
+        val ru = PolicyPdf("ru", 57942, "8e9b43ce7b16dced5468d3399a1f7a44d480b457798659065156f969f5ad8736")
+        val en = PolicyPdf("en", 48282, "5c99bc213c6066ab64cb90f337dfc146233c000552186dd6cd685f9fa0b61992")
         fun forLanguage(language: String) = if (language == "ru") ru else en
     }
 
@@ -31,7 +31,7 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
     fun load(cache: File, transport: PrivacyTransport): File {
         val target = File(cache, "policy-$sha256.pdf")
         if (target.length() == size.toLong() && verified(target.readBytes())) return target
-        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${EDITION}.pdf")
+        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${EDITION}-print.pdf")
         val bytes = transport.get(uri).use { reply ->
             if (reply.code() != 200 || reply.header("Content-Type")?.substringBefore(';')?.trim() != "application/pdf")
                 throw IOException("Unexpected policy response")
@@ -54,20 +54,25 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
     }
 }
 
-/** CRYONUM PdfRenderBudget and native renderer, scoped to the pinned one-page policy. */
-internal fun renderPolicy(file: File): Bitmap {
+/** Bound memory across the entire verified edition as well as each rendered page. */
+internal fun renderPolicy(file: File): List<Bitmap> {
     val fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     val renderer = try { PdfRenderer(fd) } catch (e: Exception) { fd.close(); throw e }
     return renderer.use {
-        require(it.pageCount == 1)
-        it.openPage(0).use { page ->
-            val w = page.width
-            val h = page.height
-            require(w > 0 && h > 0)
-            val scale = minOf(1.5, sqrt(2_000_000.0 / (w.toDouble() * h)), 4096.0 / maxOf(w, h))
-            Bitmap.createBitmap(maxOf(1, (w * scale).toInt()), maxOf(1, (h * scale).toInt()), Bitmap.Config.ARGB_8888).also { bitmap ->
+        val count = it.pageCount
+        require(count in 1..8)
+        val pixelBudget = minOf(2_000_000.0, 6_000_000.0 / count)
+        List(count) { index ->
+            renderer.openPage(index).use { page ->
+                val w = page.width
+                val h = page.height
+                require(w > 0 && h > 0)
+                val scale = minOf(1.5, sqrt(pixelBudget / (w.toDouble() * h)), 4096.0 / maxOf(w, h))
+                val bitmap = Bitmap.createBitmap(maxOf(1, (w * scale).toInt()),
+                    maxOf(1, (h * scale).toInt()), Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bitmap
             }
         }
     }
