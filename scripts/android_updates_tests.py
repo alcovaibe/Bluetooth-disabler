@@ -245,20 +245,14 @@ class PublisherTests(unittest.TestCase):
                 build.assert_not_called()
                 download.assert_not_called()
 
-    def test_workflow_uses_serialized_latest_main_and_postdeploy_check(self):
-        workflow = (updates.ROOT / ".github/workflows/pages.yml").read_text()
+    def test_mirror_workflow_publishes_only_verified_manifest(self):
+        workflow = (updates.ROOT / ".github/workflows/update-mirror.yml").read_text()
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn("ref: main", workflow)
-        # Release assets and stable promotions must both refresh the deployed
-        # same-origin snapshot; successful main CI also refreshes stale releases.
-        self.assertIn("'Build and Release'", workflow)
-        self.assertIn("'Promote Bluetooth Disable v1.4.3 to Latest Stable'", workflow)
-        self.assertIn("'Platform CI'", workflow)
-        self.assertIn("github.event.workflow_run.event == 'push'", workflow)
-        self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository", workflow)
-        self.assertIn("python3 scripts/android_updates.py --verify-live", workflow)
-        self.assertLess(workflow.index("run: python3 scripts/android_updates.py\n"), workflow.index("command: deploy"))
-        self.assertIsNone(updates.validate_manifest(updates.strict_json(updates.OUTPUT.read_bytes()))["release"])
+        self.assertLess(workflow.index("python3 scripts/android_updates.py --mirror"), workflow.index("git push"))
+        self.assertIn("git add config/android-stable.json", workflow)
+        mirror = updates.validate_manifest(updates.strict_json(updates.OUTPUT.read_bytes()))
+        self.assertGreaterEqual(mirror["release"]["versionCode"], 37)
 
 
 if __name__ == "__main__":

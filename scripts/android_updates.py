@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "alcovaibe/Bluetooth-disabler"
 API = "https://api.github.com/repos/" + REPOSITORY
 MANIFEST_URL = "https://bluetoothdisable.app/updates/android.json"
-OUTPUT = ROOT / "docs/pages/updates/android.json"
+OUTPUT = ROOT / "config/android-stable.json"
 MAX_JSON = 16384
 MAX_APK = 200 * 1024 * 1024
 VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,3}"
@@ -267,7 +267,7 @@ def monotonic(previous, candidate):
 
 
 def generate(*, mirror=False):
-    destination = ROOT / "config/android-stable.json" if mirror else OUTPUT
+    destination = OUTPUT
     previous = validate_manifest(strict_json(destination.read_bytes())) if mirror else baseline()
     try:
         release = api("/releases/latest")
