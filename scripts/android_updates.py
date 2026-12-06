@@ -266,8 +266,9 @@ def monotonic(previous, candidate):
     return previous if old >= new else candidate
 
 
-def generate():
-    previous = baseline()
+def generate(*, mirror=False):
+    destination = ROOT / "config/android-stable.json" if mirror else OUTPUT
+    previous = validate_manifest(strict_json(destination.read_bytes())) if mirror else baseline()
     try:
         release = api("/releases/latest")
     except urllib.error.HTTPError as error:
@@ -312,8 +313,8 @@ def generate():
         if current.get("id") != release.get("id") or release_asset(current) != asset:
             raise ValueError("Release changed during verification; retry deployment")
     result = monotonic(previous, candidate)
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_bytes(encode(result))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(encode(result))
     print("Verified update manifest versionCode:", result["release"]["versionCode"] if result["release"] else "none")
 
 
@@ -375,10 +376,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-live", action="store_true")
     mode.add_argument("--probe-site", action="store_true")
+    parser.add_argument("--mirror", action="store_true", help="Update the independent GitHub mirror")
     args = parser.parse_args()
     if args.verify_live:
         verify_live()
     elif args.probe_site:
         probe_site()
     else:
-        generate()
+        generate(mirror=args.mirror)

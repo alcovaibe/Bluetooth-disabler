@@ -27,12 +27,22 @@ internal class InvalidUpdateResponse : IOException("Invalid update response")
 internal class SiteUpdateSource(internal val client: OkHttpClient = newClient()) : UpdateSource, AutoCloseable {
     private val closed = AtomicBoolean()
 
-    override suspend fun load(cached: UpdateSnapshot?): UpdateSnapshot = suspendCancellableCoroutine { continuation ->
+    override suspend fun load(cached: UpdateSnapshot?): UpdateSnapshot {
+        return try {
+            fetch(UpdateUrls.MANIFEST, cached)
+        } catch (error: IOException) {
+            // Invalid content, redirects and TLS errors fail closed. Only availability uses the mirror.
+            if (error is InvalidUpdateResponse || error is javax.net.ssl.SSLException || closed.get()) throw error
+            fetch(UpdateUrls.MIRROR, cached?.copy(etag = null)).copy(etag = null)
+        }
+    }
+
+    private suspend fun fetch(url: String, cached: UpdateSnapshot?): UpdateSnapshot = suspendCancellableCoroutine { continuation ->
         if (closed.get()) {
             continuation.resumeWithException(IOException("Update client closed"))
             return@suspendCancellableCoroutine
         }
-        val request = Request.Builder().url(UpdateUrls.manifest(UpdateUrls.MANIFEST).toString())
+        val request = Request.Builder().url(url)
             .get().header("Accept", "application/json")
             .header("User-Agent", "Bluetooth-Disable-Updates/1")
             .header("Cache-Control", "no-cache")
@@ -82,7 +92,8 @@ internal class SiteUpdateSource(internal val client: OkHttpClient = newClient())
             if (response.code != 200) throw IOException("Update server unavailable")
             val body = response.body ?: throw InvalidUpdateResponse()
             val type = body.contentType()
-            if (type?.type != "application" || type.subtype != "json" ||
+            val rawMirror = response.request.url.toString() == UpdateUrls.MIRROR && type?.type == "text" && type.subtype == "plain"
+            if (type == null || (!rawMirror && (type.type != "application" || type.subtype != "json")) ||
                 type.charset(Charsets.UTF_8) != Charsets.UTF_8 || body.contentLength() > UpdateManifest.MAX_BYTES
             ) throw InvalidUpdateResponse()
             val bytes = ByteArrayOutputStream()
