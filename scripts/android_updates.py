@@ -266,8 +266,8 @@ def monotonic(previous, candidate):
     return previous if old >= new else candidate
 
 
-def generate(*, mirror=False):
-    destination = OUTPUT
+def generate(*, mirror=None):
+    destination = mirror if mirror is not None else OUTPUT
     previous = validate_manifest(strict_json(destination.read_bytes())) if mirror else baseline()
     try:
         release = api("/releases/latest")
@@ -376,7 +376,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-live", action="store_true")
     mode.add_argument("--probe-site", action="store_true")
-    parser.add_argument("--mirror", action="store_true", help="Update the independent GitHub mirror")
+    mode.add_argument("--mirror", type=Path, metavar="MANIFEST", help="Verify and update the checked-out GitHub feed")
     args = parser.parse_args()
     if args.verify_live:
         verify_live()

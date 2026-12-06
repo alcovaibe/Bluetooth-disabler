@@ -245,12 +245,28 @@ class PublisherTests(unittest.TestCase):
                 build.assert_not_called()
                 download.assert_not_called()
 
+    def test_mirror_keeps_previous_release_without_contacting_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "android.json"
+            original = self.manifest()
+            path.write_bytes(updates.encode(original))
+            release = self.release()
+            release["tag_name"] = "v1.1.0"
+            with patch.object(updates, "baseline", side_effect=AssertionError("Unexpected site access")), patch.object(
+                    updates, "api", return_value=release):
+                updates.generate(mirror=path)
+            self.assertEqual(updates.strict_json(path.read_bytes()), original)
+
     def test_mirror_workflow_publishes_only_verified_manifest(self):
         workflow = (updates.ROOT / ".github/workflows/update-mirror.yml").read_text()
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn("ref: main", workflow)
         self.assertLess(workflow.index("python3 scripts/android_updates.py --mirror"), workflow.index("git push"))
-        self.assertIn("git add config/android-stable.json", workflow)
+        self.assertIn("working-directory: published-feed", workflow)
+        self.assertIn("git push origin HEAD:refs/heads/android-update-feed", workflow)
+        self.assertNotIn("git push origin HEAD:main", workflow)
+        client = (updates.ROOT / "app/src/main/java/com/pulse/bluetoothdisable/updates/UpdateUrls.java").read_text()
+        self.assertIn("/Bluetooth-disabler/android-update-feed/android.json", client)
         mirror = updates.validate_manifest(updates.strict_json(updates.OUTPUT.read_bytes()))
         self.assertGreaterEqual(mirror["release"]["versionCode"], 37)
 
