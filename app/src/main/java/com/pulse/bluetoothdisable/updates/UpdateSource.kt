@@ -31,8 +31,8 @@ internal class SiteUpdateSource(internal val client: OkHttpClient = newClient())
         return try {
             fetch(UpdateUrls.MANIFEST, cached)
         } catch (error: IOException) {
-            // Invalid content, redirects and TLS errors fail closed. Only availability uses the mirror.
-            if (error is InvalidUpdateResponse || error is javax.net.ssl.SSLException || closed.get()) throw error
+            // Reject the primary response. The second request always uses the fixed GitHub URL and platform TLS.
+            if (closed.get()) throw error
             fetch(UpdateUrls.MIRROR, cached?.copy(etag = null)).copy(etag = null)
         }
     }
