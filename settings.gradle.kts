@@ -7,6 +7,13 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        exclusiveContent {
+            forRepository { gradlePluginPortal() }
+            filter {
+                includeGroup("org.gradle.toolchains.foojay-resolver-convention")
+                includeGroup("org.gradle.toolchains")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
