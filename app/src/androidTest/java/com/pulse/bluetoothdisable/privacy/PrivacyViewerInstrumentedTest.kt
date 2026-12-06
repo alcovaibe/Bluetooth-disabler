@@ -29,6 +29,7 @@ class PrivacyViewerInstrumentedTest {
         val policy = context.getString(com.pulse.bluetoothdisable.R.string.privacy_document_page, 1, 2)
         val lastPage = context.getString(com.pulse.bluetoothdisable.R.string.privacy_document_page, 2, 2)
         val close = context.getString(com.pulse.bluetoothdisable.R.string.privacy_close)
+        val title = context.getString(com.pulse.bluetoothdisable.R.string.privacy_policy)
         compose.setContent {
             BluetoothDisableTheme {
                 PrivacyPolicyScreen("en", { closed.set(true) }) { _, cache ->
@@ -61,7 +62,9 @@ class PrivacyViewerInstrumentedTest {
         compose.onNodeWithContentDescription(lastPage).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("200%").performClick()
         compose.onNodeWithText("100%").assertIsDisplayed()
-        compose.onNodeWithText(close).performClick()
+        compose.onNodeWithText(title).assertDoesNotExist()
+        compose.onNodeWithText(close).assertDoesNotExist()
+        compose.onNodeWithContentDescription(close).assertIsDisplayed().performClick()
         assertTrue(closed.get())
     }
 }

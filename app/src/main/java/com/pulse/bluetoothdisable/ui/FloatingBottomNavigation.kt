@@ -1,8 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -22,7 +19,6 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,14 +67,7 @@ internal fun FloatingBottomNavigation(
         ) {
             destinations.forEach { destination ->
                 val active = selected == destination
-                val itemColor by animateColorAsState(
-                    targetValue = if (active) Color(0xFF64B5FF) else Color.White,
-                    label = "bottomNavItemColor",
-                )
-                val haloColor by animateColorAsState(
-                    targetValue = if (active) Color(0xFF406B9D).copy(alpha = 0.4f) else Color.Transparent,
-                    label = "bottomNavHaloColor",
-                )
+                val itemColor = Color.White
                 val target = when (destination) {
                     BottomDestination.THEME -> MainTourTarget.THEME
                     BottomDestination.LANGUAGE -> MainTourTarget.LANGUAGE
@@ -100,7 +89,13 @@ internal fun FloatingBottomNavigation(
                         .then(targetModifier(target))
                         .testTag(if (destination == BottomDestination.UPDATES) "check_updates" else "bottom_nav_${destination.name.lowercase()}")
                         .clip(RoundedCornerShape(30.dp))
-                        .clickable(enabled = enabled, role = Role.Tab, onClick = { onSelect(destination) })
+                        .clickable(
+                            interactionSource = null,
+                            indication = null,
+                            enabled = enabled,
+                            role = Role.Tab,
+                            onClick = { onSelect(destination) },
+                        )
                         .semantics {
                             this.selected = active
                             contentDescription = label
@@ -109,10 +104,7 @@ internal fun FloatingBottomNavigation(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(haloColor),
+                        modifier = Modifier.size(52.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         when (destination) {
