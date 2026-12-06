@@ -32,30 +32,49 @@ class UpdateSourceTest {
             assertEquals(15000, source.client.callTimeoutMillis)
         }
     }
-    @Test fun actualClientRejectsRedirectWithoutSecondRequestOrCredentials() = runBlocking {
-        var calls = 0
+    @Test fun redirectCannotChooseFallbackHostOrForwardCredentials() = runBlocking {
+        val urls = mutableListOf<String>()
         val client = SiteUpdateSource.newClient().newBuilder().addInterceptor { chain ->
-            calls++
             val request = chain.request()
-            assertEquals(UpdateUrls.MANIFEST, request.url.toString())
+            urls.add(request.url.toString())
             for (header in listOf("Authorization", "Cookie", "Referer")) assertNull(request.header(header))
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(302).message("Redirect")
                 .header("Location", "http://evil.example/update.json").body("".toResponseBody()).build()
         }.build()
         SiteUpdateSource(client).use { source ->
             try { source.load(null); fail("Redirect accepted") } catch (_: InvalidUpdateResponse) { }
-            assertEquals(1, calls)
+            assertEquals(listOf(UpdateUrls.MANIFEST, UpdateUrls.MIRROR), urls)
         }
     }
-    @Test fun tlsFailureIsReturnedWithoutRetryOrTrustOverride() = runBlocking {
-        var calls = 0
-        val client = SiteUpdateSource.newClient().newBuilder().addInterceptor {
-            calls++
+
+    @Test fun tlsFailureOnBothHostsIsReturnedWithoutTrustOverride() = runBlocking {
+        val urls = mutableListOf<String>()
+        val client = SiteUpdateSource.newClient().newBuilder().addInterceptor { chain ->
+            urls.add(chain.request().url.toString())
             throw SSLHandshakeException("Untrusted fixture certificate")
         }.build()
         SiteUpdateSource(client).use { source ->
             try { source.load(null); fail("TLS error ignored") } catch (_: SSLHandshakeException) { }
-            assertEquals(1, calls)
+            assertEquals(listOf(UpdateUrls.MANIFEST, UpdateUrls.MIRROR), urls)
+        }
+    }
+
+    @Test fun unavailableSiteUsesFixedMirrorWithoutSharingEtag() = runBlocking {
+        val cached = response().header("ETag", "\"site\"").build().use { SiteUpdateSource.parseResponse(it, null) }
+        val urls = mutableListOf<String>()
+        val client = SiteUpdateSource.newClient().newBuilder().addInterceptor { chain ->
+            val request = chain.request()
+            urls.add(request.url.toString())
+            if (request.url.toString() == UpdateUrls.MANIFEST) {
+                assertEquals(cached.etag, request.header("If-None-Match"))
+                throw java.net.UnknownHostException("site unavailable")
+            }
+            assertNull(request.header("If-None-Match"))
+            response(type = "text/plain").request(request).header("ETag", "\"mirror\"").build()
+        }.build()
+        SiteUpdateSource(client).use {
+            assertNull(it.load(cached).etag)
+            assertEquals(listOf(UpdateUrls.MANIFEST, UpdateUrls.MIRROR), urls)
         }
     }
     @Test fun validJsonAndConditionalResponse() {

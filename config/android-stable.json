@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "channel": "stable",
+  "applicationId": "com.pulse.bluetoothdisable",
+  "release": {
+    "versionCode": 37,
+    "versionName": "1.4.3",
+    "minSdk": 26,
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.4.3",
+    "notes": {
+      "ru": "Опубликована версия 1.4.3. Список изменений доступен на странице релиза.",
+      "en": "Version 1.4.3 has been published. See the release page for the changelog."
+    }
+  }
+}
