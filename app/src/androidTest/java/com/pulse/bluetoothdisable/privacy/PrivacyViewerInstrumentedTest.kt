@@ -5,13 +5,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +37,7 @@ class PrivacyViewerInstrumentedTest {
         val lastPage = context.getString(com.pulse.bluetoothdisable.R.string.privacy_document_page, 2, 2)
         val close = context.getString(com.pulse.bluetoothdisable.R.string.privacy_close)
         val title = context.getString(com.pulse.bluetoothdisable.R.string.privacy_policy)
+        val back = context.getString(com.pulse.bluetoothdisable.R.string.about_back)
         compose.setContent {
             BluetoothDisableTheme {
                 PrivacyPolicyScreen("en", { closed.set(true) }) { _, cache ->
@@ -59,12 +67,27 @@ class PrivacyViewerInstrumentedTest {
             compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(policy)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription(policy).assertIsDisplayed()
-        compose.onNodeWithContentDescription(lastPage).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("200%").performClick()
-        compose.onNodeWithText("100%").assertIsDisplayed()
+        compose.onNodeWithContentDescription(back).assertIsDisplayed()
+        compose.onNodeWithTag("privacy_pdf_zoom").assertDoesNotExist()
         compose.onNodeWithText(title).assertDoesNotExist()
         compose.onNodeWithText(close).assertDoesNotExist()
-        compose.onNodeWithContentDescription(close).assertIsDisplayed().performClick()
+        compose.onNodeWithText("100%").assertDoesNotExist()
+        compose.onNodeWithText("200%").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription(policy).performTouchInput { click(center) }
+        val slider = compose.onNodeWithTag("privacy_pdf_zoom")
+        slider.assertIsDisplayed()
+        val range = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(1f, range.current, 0.01f)
+        assertEquals(1f..3f, range.range)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        assertEquals(2f, slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current, 0.01f)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+
+        compose.onNodeWithTag("privacy_pdf_pages").performScrollToIndex(1)
+        compose.onNodeWithContentDescription(lastPage).assertIsDisplayed()
+        compose.onNodeWithTag("privacy_pdf_pages").performScrollToIndex(0)
+        compose.onNodeWithContentDescription(back).assertIsDisplayed().performClick()
         assertTrue(closed.get())
     }
 }
