@@ -339,17 +339,17 @@ class GalleryPickerInstrumentedTest {
 
     private fun assertPhoto(tag: String, color: Int) {
         compose.waitUntil(5_000) {
-            if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
                 false
             } else {
-                val image = compose.onNodeWithTag(tag).captureToImage()
+                val image = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage()
                 val pixel = image.toPixelMap()[image.width / 2, image.height / 2]
                 kotlin.math.abs(pixel.red - Color.red(color) / 255f) < 0.2f &&
                     kotlin.math.abs(pixel.green - Color.green(color) / 255f) < 0.2f &&
                     kotlin.math.abs(pixel.blue - Color.blue(color) / 255f) < 0.2f
             }
         }
-        compose.onNodeWithTag(tag).assertIsDisplayed()
+        compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
     }
 
     private fun state(scenario: ActivityScenario<GalleryCoverActivity>): GalleryUiState {
