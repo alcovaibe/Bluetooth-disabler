@@ -33,9 +33,12 @@ class PrivacyViewerInstrumentedTest {
                     if (first.getAndSet(false)) throw IOException("Offline fixture")
                     val file = File.createTempFile("fixture-", ".pdf", cache)
                     try {
-                        PdfDocument().use { doc ->
+                        val doc = PdfDocument()
+                        try {
                             doc.finishPage(doc.startPage(PdfDocument.PageInfo.Builder(360, 480, 1).create()))
                             file.outputStream().use(doc::writeTo)
+                        } finally {
+                            doc.close()
                         }
                         renderPolicy(file)
                     } finally {
