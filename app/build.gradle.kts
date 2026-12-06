@@ -53,7 +53,9 @@ if ((!hasInternalSigningConfig && internalSigningValues.any { !it.isNullOrBlank(
 
 android {
     namespace = "com.pulse.bluetoothdisable"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.pulse.bluetoothdisable"

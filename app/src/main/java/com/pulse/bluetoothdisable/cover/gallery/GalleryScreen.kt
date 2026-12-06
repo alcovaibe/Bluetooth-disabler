@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -721,6 +721,17 @@ private fun GalleryViewer(
                     .weight(1f)
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .then(
+                        if (image.isVideo) Modifier else Modifier.combinedClickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClick = { toggleToolbar() },
+                            onDoubleClick = {
+                                scale = if (scale > 1.01f) 1f else 2f
+                                translation = Offset.Zero
+                            },
+                        )
+                    )
                     .galleryViewerGestures(
                         imageId = image.id,
                         respectConsumed = image.isVideo,
@@ -732,13 +743,7 @@ private fun GalleryViewer(
                         },
                         onSwipe = { direction -> move(direction) },
                         onTap = if (image.isVideo) ({ toggleToolbar() }) else null,
-                    )
-                    .then(if (image.isVideo) Modifier else Modifier.pointerInput(image.id) {
-                        detectTapGestures(onTap = { toggleToolbar() }, onDoubleTap = {
-                            scale = if (scale > 1.01f) 1f else 2f
-                            translation = Offset.Zero
-                        })
-                    }),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
@@ -1161,7 +1166,7 @@ private fun Modifier.galleryViewerGestures(
                 val change = pressed.first()
                 val delta = change.positionChange()
 
-                if (localScale > 1.01f) {
+                if (localScale > 1.01f && delta != Offset.Zero) {
                     localTranslation += delta
                     onTransform(localScale, localTranslation)
                     change.consume()

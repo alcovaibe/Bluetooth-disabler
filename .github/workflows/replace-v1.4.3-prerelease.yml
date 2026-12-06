@@ -70,7 +70,7 @@ jobs:
 
       - name: Install Android platform
         if: steps.guard.outputs.run == 'true'
-        run: sdkmanager "platforms;android-36"
+        run: sdkmanager "platforms;android-37.1"
 
       - name: Set up Gradle
         if: steps.guard.outputs.run == 'true'
