@@ -144,6 +144,7 @@ class GalleryPickerInstrumentedTest {
             compose.waitUntil(5_000) { !state(scenario).loading }
             scenario.onActivity { ViewModelProvider(it)[GalleryViewModel::class.java].importUris(listOf(picked)) }
             compose.waitUntil(5_000) { !state(scenario).busy && state(scenario).images.size == 2 }
+            val gestureGap = android.view.ViewConfiguration.getDoubleTapTimeout().toLong() + 100L
             val images = state(scenario).images
             val blue = images[0]
             val red = images[1]
@@ -156,11 +157,21 @@ class GalleryPickerInstrumentedTest {
             compose.onNodeWithText("1/2").assertDoesNotExist()
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
             compose.onNodeWithTag("gallery_toolbar_toggle").assertDoesNotExist()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { doubleClick() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                doubleClick()
+            }
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { doubleClick() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                doubleClick()
+            }
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { click() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                click()
+            }
+            compose.mainClock.advanceTimeBy(gestureGap)
             // A single photo tap waits for the double-tap zoom window to expire.
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("gallery_toolbar_actions").fetchSemanticsNodes().isEmpty()
@@ -179,7 +190,11 @@ class GalleryPickerInstrumentedTest {
                 }
                 compose.onNodeWithText("1/2").assertDoesNotExist()
             }
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { click() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                click()
+            }
+            compose.mainClock.advanceTimeBy(gestureGap)
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("gallery_toolbar_actions").fetchSemanticsNodes().isNotEmpty()
             }
