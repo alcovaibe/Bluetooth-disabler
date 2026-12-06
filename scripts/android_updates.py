@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "alcovaibe/Bluetooth-disabler"
 API = "https://api.github.com/repos/" + REPOSITORY
 MANIFEST_URL = "https://bluetoothdisable.app/updates/android.json"
-OUTPUT = ROOT / "docs/pages/updates/android.json"
+OUTPUT = ROOT / "config/android-stable.json"
 MAX_JSON = 16384
 MAX_APK = 200 * 1024 * 1024
 VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,3}"
@@ -266,8 +266,9 @@ def monotonic(previous, candidate):
     return previous if old >= new else candidate
 
 
-def generate():
-    previous = baseline()
+def generate(*, mirror=None):
+    destination = mirror if mirror is not None else OUTPUT
+    previous = validate_manifest(strict_json(destination.read_bytes())) if mirror else baseline()
     try:
         release = api("/releases/latest")
     except urllib.error.HTTPError as error:
@@ -312,8 +313,8 @@ def generate():
         if current.get("id") != release.get("id") or release_asset(current) != asset:
             raise ValueError("Release changed during verification; retry deployment")
     result = monotonic(previous, candidate)
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_bytes(encode(result))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(encode(result))
     print("Verified update manifest versionCode:", result["release"]["versionCode"] if result["release"] else "none")
 
 
@@ -375,10 +376,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-live", action="store_true")
     mode.add_argument("--probe-site", action="store_true")
+    mode.add_argument("--mirror", type=Path, metavar="MANIFEST", help="Verify and update the checked-out GitHub feed")
     args = parser.parse_args()
     if args.verify_live:
         verify_live()
     elif args.probe_site:
         probe_site()
     else:
-        generate()
+        generate(mirror=args.mirror)

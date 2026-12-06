@@ -13,7 +13,7 @@ API сохраняет прежний адрес **https://bluetoothdisable.app/
 KV для новой архитектуры не требуется. Открытый репозиторий содержит только
 Android-клиент, документацию и статический сайт, без закрытого backend.
 
-- Сайт публикует Worker `bluetoothdisable` из `docs/pages`.
+- Сайт публикует Worker `bluetoothdisable` из `docs/pages` приватного репозитория `Bluetooth-Disable-Website`.
 - Приватный workflow отдельно публикует Worker `bluetoothdisable-internal-config`
   на **Route** `https://bluetoothdisable.app/api/test-config*`.
 - Маршрут API работает поверх Custom Domain сайта. Приватный Worker не получает
