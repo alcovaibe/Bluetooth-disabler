@@ -1,3 +1,0 @@
-# Android privacy PDF
-
-The About screen selects the Russian or English edition on bluetoothdisable.app. Edition v1 consists of one page. The signed app pins each file's size and SHA-256. The downloader accepts only the fixed HTTPS URL, a 200 response and application/pdf. It checks the byte limit, PDF signature and digest before atomically caching the file in private storage. A matching cached document works offline. Android PdfRenderer displays the page with the CRYONUM bitmap budget. The browser link on the website opens the same PDF. Keep published editions available to installed clients when adding a revision.
