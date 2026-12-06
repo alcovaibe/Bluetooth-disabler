@@ -185,6 +185,33 @@ def require_successful_build(tag):
     sha = ref.get("sha", "")
     if ref.get("type") != "commit" or not re.fullmatch(r"[a-f0-9]{40}", sha):
         raise ValueError("Tag commit")
+    # The v1.5.0 reissue built the pinned main commit from a separate service
+    # branch. Bind the exact source, workflow commit, run and completed steps.
+    if tag == "v1.5.0":
+        if sha != "ff072f8a47d72aa5c5f9ee0799d17e103b61b5bf":
+            raise ValueError("Unexpected v1.5.0 source commit")
+        run_id = 47695996093
+        run = api(f"/actions/runs/{run_id}")
+        if (run.get("id") != run_id
+                or run.get("head_sha") != "70d5c89159b84fc366c18ba7d76a113e6e122481"
+                or run.get("head_branch") != "release/replace-v1.5.0-39"
+                or run.get("path") != ".github/workflows/replace-prerelease-v1.5.0-39.yml"
+                or run.get("event") != "push" or run.get("status") != "completed"
+                or run.get("conclusion") != "success"):
+            raise ValueError("Missing verified v1.5.0 replacement run")
+        required = {
+            "Checkout verified main commit",
+            "Verify signed release APK before creating the draft",
+            "Verify build 39 and stage backup",
+            "Replace assets and update tag with rollback on failure",
+        }
+        jobs = api(f"/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+        if not any(job.get("name") == "replace" and job.get("conclusion") == "success"
+                   and required <= {step.get("name") for step in job.get("steps", [])
+                                    if step.get("conclusion") == "success"} for job in jobs):
+            raise ValueError("Incomplete v1.5.0 replacement evidence")
+        return
+
     runs = api(f"/actions/workflows/release.yml/runs?head_sha={sha}&status=success&per_page=100")["workflow_runs"]
     if any(run.get("head_sha") == sha and run.get("conclusion") == "success"
            and run.get("event") in ("push", "workflow_dispatch") for run in runs):
