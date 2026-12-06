@@ -164,10 +164,10 @@ internal fun AboutAppScreen(
                         }
                     }
                     AboutDestination.LICENSES -> AboutMenuCard {
-                        AboutMenuRow(R.drawable.ic_license_document, stringResource(R.string.about_app_license),
+                        AboutMenuRow(null, stringResource(R.string.about_app_license),
                             "about_license_app") { destination = AboutDestination.APP_LICENSE }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        AboutMenuRow(R.drawable.ic_license_document, stringResource(R.string.about_components),
+                        AboutMenuRow(null, stringResource(R.string.about_components),
                             "about_license_components") { destination = AboutDestination.COMPONENTS }
                     }
                     AboutDestination.APP_LICENSE -> AboutLegalText("legal/app_license.txt")
@@ -212,7 +212,7 @@ private fun AboutMenuCard(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun AboutMenuRow(
-    icon: Int,
+    icon: Int?,
     title: String,
     tag: String,
     onClick: () -> Unit,
@@ -223,12 +223,14 @@ private fun AboutMenuRow(
             .testTag(tag).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(icon), null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.width(12.dp))
+        if (icon != null) {
+            Icon(
+                painterResource(icon), null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         Text(
             title, modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
