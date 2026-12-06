@@ -1,0 +1,283 @@
+name: Replace prerelease v1.5.0 (build 39)
+on:
+  push:
+    branches:
+      - 'release/replace-v1.5.0-39'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: replace-prerelease-v1.5.0
+  cancel-in-progress: false
+
+jobs:
+  replace:
+    if: github.ref == 'refs/heads/release/replace-v1.5.0-39'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RELEASE_TAG: v1.5.0
+      SOURCE_SHA: ff072f8a47d72aa5c5f9ee0799d17e103b61b5bf
+      OLD_TAG_SHA: 2cef272c9aa5dc6edfeed42533a999b5ff194263
+      EXPECTED_RELEASE_ID: '471154262'
+      OLD_APK_ID: '840782345'
+      OLD_QR_ID: '840782504'
+    steps:
+      - name: Checkout verified main commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Validate exact existing mutable prerelease and source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$OLD_TAG_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/original-release.json"
+          jq -e --arg id "$EXPECTED_RELEASE_ID" --arg apk "$OLD_APK_ID" --arg qr "$OLD_QR_ID" '
+            (.id|tostring) == $id and .prerelease and (.draft|not) and (.immutable|not)
+            and ([.assets[] | select(.name == "BluetoothDisable-v1.5.0.apk" and (.id|tostring) == $apk)]|length) == 1
+            and ([.assets[] | select(.name == "bluetooth-disable-device-owner-qr.png" and (.id|tostring) == $qr)]|length) == 1
+          ' "$RUNNER_TEMP/original-release.json" >/dev/null
+          test "$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)" = 39
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-37.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Make Gradle executable
+        run: chmod +x gradlew
+
+      - name: Verify tag matches versionName
+        shell: bash
+        run: |
+          VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          if [ -z "$VERSION_NAME" ]; then
+            echo "Could not read versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          if [ "v${VERSION_NAME}" != "${RELEASE_TAG}" ]; then
+            echo "Tag ${RELEASE_TAG} does not match versionName ${VERSION_NAME}; release tags must use v<version>."
+            exit 1
+          fi
+
+      - name: Restore release keystore
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bluetooth-disable-release.jks"
+
+      - name: Build signed release APK
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/bluetooth-disable-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Locate release APK
+        id: apk
+        shell: bash
+        run: |
+          VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          ASSET_NAME="BluetoothDisable-v${VERSION_NAME}.apk"
+          APK_PATH="app/build/outputs/apk/release/${ASSET_NAME}"
+          test -f "$APK_PATH"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Verify signed release APK before creating the draft
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/bluetooth-disable-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          python3 scripts/verify_update_release_apk.py
+          python3 <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          certificate = subprocess.check_output([
+              "keytool", "-exportcert", "-keystore", os.environ["RELEASE_STORE_FILE"],
+              "-alias", os.environ["RELEASE_KEY_ALIAS"], "-storepass:env", "RELEASE_STORE_PASSWORD",
+          ])
+          expected = json.loads(Path("config/android-updates.json").read_text())["certificateSha256"]
+          if hashlib.sha256(certificate).hexdigest() != expected:
+              raise SystemExit("Release signing certificate does not match the public update configuration")
+          print("Release APK metadata, signature and public certificate pin verified")
+          PY
+
+      - name: Generate Device Owner provisioning QR
+        id: provisioning
+        env:
+          APK_PATH: ${{ steps.apk.outputs.apk_path }}
+          ASSET_NAME: ${{ steps.apk.outputs.asset_name }}
+        shell: bash
+        run: |
+          python3 -m pip install --disable-pip-version-check --quiet 'qrcode[pil]>=8,<9'
+          python3 <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          import qrcode
+
+          apk_path = Path(os.environ["APK_PATH"])
+          asset_name = os.environ["ASSET_NAME"]
+          repository = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["RELEASE_TAG"]
+
+          digest = hashlib.sha256(apk_path.read_bytes()).digest()
+          checksum = base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+          download_url = f"https://github.com/{repository}/releases/download/{tag}/{asset_name}"
+
+          payload = {
+              "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": (
+                  "com.pulse.bluetoothdisable/.admin.AppDeviceAdminReceiver"
+              ),
+              "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": download_url,
+              "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM": checksum,
+          }
+          payload_text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+          out_dir = Path("release-provisioning")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          qr_path = out_dir / "bluetooth-disable-device-owner-qr.png"
+
+          qr = qrcode.QRCode(
+              error_correction=qrcode.constants.ERROR_CORRECT_M,
+              box_size=8,
+              border=4,
+          )
+          qr.add_data(payload_text)
+          qr.make(fit=True)
+          qr.make_image(fill_color="black", back_color="white").save(qr_path)
+
+          print(f"Provisioning download URL: {download_url}")
+          print(f"Provisioning APK checksum: {checksum}")
+          PY
+          echo "qr_path=release-provisioning/bluetooth-disable-device-owner-qr.png" >> "$GITHUB_OUTPUT"
+
+      - name: Verify build 39 and stage backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.apk.outputs.apk_path }}
+          QR_PATH: ${{ steps.provisioning.outputs.qr_path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/old-release"
+          gh release download "$RELEASE_TAG" --pattern 'BluetoothDisable-v1.5.0.apk' --pattern 'bluetooth-disable-device-owner-qr.png' --dir "$RUNNER_TEMP/old-release"
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          original = json.loads((root / "original-release.json").read_text())
+          for asset in original["assets"]:
+              path = root / "old-release" / asset["name"]
+              if path.exists():
+                  assert asset["digest"] == "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(), asset["name"]
+          assert (root / "old-release/BluetoothDisable-v1.5.0.apk").is_file()
+          assert (root / "old-release/bluetooth-disable-device-owner-qr.png").is_file()
+          PY
+          sdk_root="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          apkanalyzer="$(find "$sdk_root/cmdline-tools" -type f -name apkanalyzer | head -n 1)"
+          test -n "$apkanalyzer"
+          test "$("$apkanalyzer" manifest version-code "$APK_PATH")" = 39
+          test "$("$apkanalyzer" manifest version-name "$APK_PATH")" = 1.5.0
+          test "$("$apkanalyzer" manifest version-code "$RUNNER_TEMP/old-release/BluetoothDisable-v1.5.0.apk")" = 38
+          test -s "$QR_PATH"
+
+      - name: Preserve old and new assets before mutation
+        uses: actions/upload-artifact@v7
+        with:
+          name: prerelease-v1.5.0-replacement-backup
+          path: |
+            ${{ runner.temp }}/old-release/
+            ${{ runner.temp }}/original-release.json
+            ${{ steps.apk.outputs.apk_path }}
+            ${{ steps.provisioning.outputs.qr_path }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Replace assets and update tag with rollback on failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.apk.outputs.apk_path }}
+          QR_PATH: ${{ steps.provisioning.outputs.qr_path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY"
+          # Re-check the exact release and original asset IDs immediately before mutation.
+          test "$(gh api "$endpoint/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$OLD_TAG_SHA"
+          gh api "$endpoint/releases/tags/$RELEASE_TAG" | jq -e --arg id "$EXPECTED_RELEASE_ID" --arg apk "$OLD_APK_ID" --arg qr "$OLD_QR_ID" '
+            (.id|tostring) == $id and .prerelease and (.draft|not) and (.immutable|not)
+            and ([.assets[] | select(.name == "BluetoothDisable-v1.5.0.apk" and (.id|tostring) == $apk)]|length) == 1
+            and ([.assets[] | select(.name == "bluetooth-disable-device-owner-qr.png" and (.id|tostring) == $qr)]|length) == 1
+          ' >/dev/null
+          rollback() {
+            result=$?
+            trap - EXIT
+            if (( result != 0 )); then
+              echo "::error::Replacement failed; attempting to restore original assets and tag."
+              set +e
+              current="$(gh api "$endpoint/git/ref/tags/$RELEASE_TAG" --jq .object.sha)"
+              if [[ "$current" == "$SOURCE_SHA" ]]; then
+                gh api --method PATCH "$endpoint/git/refs/tags/$RELEASE_TAG" -f sha="$OLD_TAG_SHA" -F force=true >/dev/null
+              fi
+              gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/old-release/BluetoothDisable-v1.5.0.apk" "$RUNNER_TEMP/old-release/bluetooth-disable-device-owner-qr.png" --clobber
+            fi
+            exit "$result"
+          }
+          trap rollback EXIT
+          gh release upload "$RELEASE_TAG" "$APK_PATH" "$QR_PATH" --clobber
+          gh api "$endpoint/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/new-release.json"
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "new-release.json").read_text())
+          assert str(data["id"]) == os.environ["EXPECTED_RELEASE_ID"]
+          assert data["prerelease"] and not data["draft"]
+          assets = {item["name"]: item for item in data["assets"]}
+          for key in ("APK_PATH", "QR_PATH"):
+              path = Path(os.environ[key])
+              assert assets[path.name]["digest"] == "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+          PY
+          test "$(gh api "$endpoint/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$OLD_TAG_SHA"
+          gh api --method PATCH "$endpoint/git/refs/tags/$RELEASE_TAG" -f sha="$SOURCE_SHA" -F force=true >/dev/null
+          test "$(gh api "$endpoint/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$SOURCE_SHA"
+          trap - EXIT
+          echo "Existing prerelease updated to versionCode 39; release ID unchanged."
+
+      - name: Remove restored release keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/bluetooth-disable-release.jks"
