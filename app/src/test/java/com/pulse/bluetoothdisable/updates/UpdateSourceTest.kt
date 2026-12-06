@@ -58,6 +58,24 @@ class UpdateSourceTest {
             assertEquals(1, calls)
         }
     }
+    @Test fun unavailableSiteUsesFixedMirrorWithoutSharingEtag() = runBlocking {
+        val cached = response().header("ETag", "\"site\"").build().use { SiteUpdateSource.parseResponse(it, null) }
+        val urls = mutableListOf<String>()
+        val client = SiteUpdateSource.newClient().newBuilder().addInterceptor { chain ->
+            val request = chain.request()
+            urls.add(request.url.toString())
+            if (request.url.toString() == UpdateUrls.MANIFEST) {
+                assertEquals(cached.etag, request.header("If-None-Match"))
+                throw java.net.UnknownHostException("site unavailable")
+            }
+            assertNull(request.header("If-None-Match"))
+            response(type = "text/plain").request(request).header("ETag", "\"mirror\"").build()
+        }.build()
+        SiteUpdateSource(client).use {
+            assertNull(it.load(cached).etag)
+            assertEquals(listOf(UpdateUrls.MANIFEST, UpdateUrls.MIRROR), urls)
+        }
+    }
     @Test fun validJsonAndConditionalResponse() {
         val cached = response().header("ETag", "\"fixture\"").build().use { SiteUpdateSource.parseResponse(it, null) }
         assertNull(cached.manifest.release)

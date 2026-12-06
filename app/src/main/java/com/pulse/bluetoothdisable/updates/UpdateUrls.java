@@ -6,6 +6,7 @@ import java.net.URISyntaxException;
 /** URL authority is checked before OkHttp/browser normalization. No remote URL configuration. */
 public final class UpdateUrls {
     public static final String MANIFEST = "https://bluetoothdisable.app/updates/android.json";
+    static final String MIRROR = "https://raw.githubusercontent.com/alcovaibe/Bluetooth-disabler/main/config/android-stable.json";
     public static final String APPLICATION_ID = "com.pulse.bluetoothdisable";
     private UpdateUrls() {}
 
