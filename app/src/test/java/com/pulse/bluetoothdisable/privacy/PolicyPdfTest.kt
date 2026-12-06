@@ -12,7 +12,7 @@ class PolicyPdfTest {
     private val source = "%PDF-fixture"
     private val doc = PolicyPdf("ru", source.length, MessageDigest.getInstance("SHA-256")
         .digest(source.toByteArray()).joinToString("") { "%02x".format(it) })
-    private val url = "https://bluetoothdisable.app/privacy/ru/policy-v2.pdf"
+    private val url = "https://bluetoothdisable.app/privacy/ru/policy-v2-print.pdf"
 
     @Test fun validatesCacheAndRejectsChangedResponses() {
         val transport = FakePrivacyTransport()

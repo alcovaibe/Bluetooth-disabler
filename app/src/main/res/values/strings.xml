@@ -183,4 +183,5 @@
     <string name="navigation_updates">Check updates</string>
     <string name="cover_mode_unavailable">Cover Mode settings require device-owner access.</string>
     <string name="privacy_new_edition">Read the updated privacy policy (v%1$d.0)</string>
+    <string name="privacy_document_page">Privacy policy, page %1$d of %2$d</string>
 </resources>
