@@ -181,4 +181,5 @@
     <string name="navigation_cover_mode">Кавермод</string>
     <string name="navigation_updates">Проверка обновлений</string>
     <string name="cover_mode_unavailable">Для настройки кавермода необходим режим владельца устройства.</string>
+    <string name="privacy_new_edition">Открыть новую редакцию политики (v%1$d.0)</string>
 </resources>

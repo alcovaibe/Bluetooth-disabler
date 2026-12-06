@@ -29,6 +29,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +67,7 @@ import com.pulse.bluetoothdisable.domain.ProtectionError
 import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
+import com.pulse.bluetoothdisable.privacy.PolicyPdf
 import com.pulse.bluetoothdisable.privacy.GitHubHelpLauncher
 import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import com.pulse.bluetoothdisable.theme.ThemeManager
@@ -168,6 +172,27 @@ fun MainScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(32.dp))
+
+                    val policyPrefs = remember(context) {
+                        context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+                    }
+                    var viewedEdition by remember(policyPrefs) {
+                        mutableIntStateOf(policyPrefs.getInt(PolicyPdf.VIEWED, 0))
+                    }
+                    DisposableEffect(policyPrefs) {
+                        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
+                            viewedEdition = prefs.getInt(PolicyPdf.VIEWED, 0)
+                        }
+                        policyPrefs.registerOnSharedPreferenceChangeListener(listener)
+                        onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                    }
+                    if (!tourActive && viewedEdition < PolicyPdf.EDITION) {
+                        TextButton(onClick = {
+                            context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
+                        }) {
+                            Text(stringResource(R.string.privacy_new_edition, PolicyPdf.EDITION))
+                        }
+                    }
 
                     val statusText = when (uiState.state) {
                         ProtectionState.NOT_PROVISIONED -> null
