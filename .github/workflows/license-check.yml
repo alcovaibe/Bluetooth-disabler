@@ -64,6 +64,9 @@ jobs:
             --configuration releaseRuntimeClasspath \
             --console=plain | tee build/reports/dependencies/releaseRuntimeClasspath.txt
 
+      - name: Test license audit retrieval and fail-closed behavior
+        run: python3 -m unittest discover -s scripts -p test_audit_dependency_licenses.py
+
       - name: Audit runtime dependency licenses
         run: |
           python3 scripts/audit_dependency_licenses.py \
