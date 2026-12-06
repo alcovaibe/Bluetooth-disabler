@@ -111,6 +111,8 @@ internal fun PrivacyPolicyScreen(
     LaunchedEffect(language, attempt) {
         try {
             bitmap = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
+            context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(PolicyPdf.VIEWED, PolicyPdf.EDITION).apply()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

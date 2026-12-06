@@ -15,8 +15,11 @@ import kotlin.math.sqrt
 /** Immutable policy edition. The expected bytes travel with the signed APK. */
 internal data class PolicyPdf(val language: String, val size: Int, val sha256: String) {
     companion object {
-        val ru = PolicyPdf("ru", 51172, "a96a891a598502faba56a31d5d00925a678a4945a2875e9e8663e35bd4acbbf0")
-        val en = PolicyPdf("en", 45050, "0311ad62ce7e254ef1db95cf6657a8196a428c2179fe235fa9cc7fb5093e7594")
+        const val EDITION = 2
+        const val PREFS = "privacy_policy"
+        const val VIEWED = "viewed_edition"
+        val ru = PolicyPdf("ru", 53699, "e4b6474b3d3014e0d39fcc98e02e28e61cc4f348f6916aaeeeb18b3700cc68a3")
+        val en = PolicyPdf("en", 46321, "7f23281b88eb2b1fd02ff80b0ce76d74517d49e7d77f67abb39d1e973ef029df")
         fun forLanguage(language: String) = if (language == "ru") ru else en
     }
 
@@ -28,7 +31,7 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
     fun load(cache: File, transport: PrivacyTransport): File {
         val target = File(cache, "policy-$sha256.pdf")
         if (target.length() == size.toLong() && verified(target.readBytes())) return target
-        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v1.pdf")
+        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${EDITION}.pdf")
         val bytes = transport.get(uri).use { reply ->
             if (reply.code() != 200 || reply.header("Content-Type")?.substringBefore(';')?.trim() != "application/pdf")
                 throw IOException("Unexpected policy response")
