@@ -158,6 +158,32 @@ class PublisherTests(unittest.TestCase):
                 request = factory.return_value.open.call_args.args[0]
                 self.assertFalse(request.has_header("Authorization"))
 
+    def test_v150_reissue_requires_exact_source_and_completed_replacement(self):
+        sha = "ff072f8a47d72aa5c5f9ee0799d17e103b61b5bf"
+        run = {"id": 47695996093, "head_sha": "70d5c89159b84fc366c18ba7d76a113e6e122481",
+               "head_branch": "release/replace-v1.5.0-39",
+               "path": ".github/workflows/replace-prerelease-v1.5.0-39.yml",
+               "event": "push", "status": "completed", "conclusion": "success"}
+        job = {"name": "replace", "conclusion": "success", "steps": [
+            {"name": name, "conclusion": "success"} for name in (
+                "Checkout verified main commit",
+                "Verify signed release APK before creating the draft",
+                "Verify build 39 and stage backup",
+                "Replace assets and update tag with rollback on failure")]}
+        ref = {"object": {"type": "commit", "sha": sha}}
+        with patch.object(updates, "api", side_effect=[ref, run, {"jobs": [job]}]):
+            updates.require_successful_build("v1.5.0")
+        for wrong in ({"head_sha": "a" * 40}, {"path": "other.yml"}, {"conclusion": "failure"}):
+            with patch.object(updates, "api", side_effect=[ref, {**run, **wrong}]):
+                with self.assertRaises(ValueError):
+                    updates.require_successful_build("v1.5.0")
+        with patch.object(updates, "api", side_effect=[ref, run, {"jobs": [{**job, "steps": job["steps"][:-1]}]}]):
+            with self.assertRaises(ValueError):
+                updates.require_successful_build("v1.5.0")
+        with patch.object(updates, "api", return_value={"object": {"type": "commit", "sha": "b" * 40}}):
+            with self.assertRaises(ValueError):
+                updates.require_successful_build("v1.5.0")
+
     def test_failed_build_or_wrong_commit_cannot_publish(self):
         sha = "a" * 40
         for runs in ([], [{"head_sha": "b" * 40, "conclusion": "success", "event": "push"}],
