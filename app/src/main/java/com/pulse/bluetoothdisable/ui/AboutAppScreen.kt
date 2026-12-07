@@ -174,7 +174,7 @@ internal fun AboutAppScreen(
                     AboutDestination.COMPONENTS -> AboutMenuCard {
                         componentLicenses.forEachIndexed { index, item ->
                             if (index != 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            AboutMenuRow(R.drawable.ic_license_document, item.name,
+                            AboutMenuRow(null, item.name,
                                 "about_component_" + index) {
                                 selectedComponent = index
                                 destination = AboutDestination.COMPONENT_DETAIL
