@@ -117,6 +117,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bluetooth-disable-internal
+          overwrite: true
           path: app/build/outputs/apk/internal/*.apk
           if-no-files-found: error
 
@@ -195,6 +196,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: android-full-tests-api-${{ matrix.api-level }}
+          overwrite: true
           path: |
             app/build/outputs/androidTest-results/
             app/build/calendar-previews/
