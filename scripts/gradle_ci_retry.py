@@ -7,7 +7,7 @@ import time
 
 RATE_LIMIT = re.compile(r"Received status code 429 from server|HTTP(?: status(?: code)?)? 429|429 Too Many Requests", re.I)
 DEPENDENCY_ERROR = re.compile(r"Could not (?:resolve|download|get resource|GET|HEAD)", re.I)
-REAL_FAILURE = re.compile(r"There were failing tests|tests? failed|Lint found (?:fatal )?errors|Compilation error|^e: .*\\.kt:", re.I | re.M)
+REAL_FAILURE = re.compile(r"There were failing tests|tests? failed|Lint found (?:fatal )?errors|Compilation error|^e: .*\.kt:", re.I | re.M)
 DELAYS = (30, 60, 120)
 
 
@@ -16,13 +16,19 @@ def should_retry(log):
                 and not REAL_FAILURE.search(log))
 
 
+def gradle_command(args):
+    # Preserve an explicit caller-selected console mode; Gradle rejects duplicates.
+    options = [] if any(arg == "--console" or arg.startswith("--console=") for arg in args) else ["--console=plain"]
+    return ["./gradlew", *options, *args]
+
+
 def main(args):
     if not args:
         return 2
     for attempt in range(len(DELAYS) + 1):
         lines = []
         with subprocess.Popen(
-            ["./gradlew", "--console=plain", *args], stdout=subprocess.PIPE,
+            gradle_command(args), stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, errors="replace"
         ) as process:
             for line in process.stdout:

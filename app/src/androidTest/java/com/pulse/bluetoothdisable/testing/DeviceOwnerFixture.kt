@@ -33,18 +33,39 @@ internal class DeviceOwnerFixture(private val context: Context) {
     @Suppress("DEPRECATION") // Android exposes this API specifically for testing owner removal.
     fun clear() {
         if (!provisioningAttempted) return
-        if (policy.isDeviceOwnerApp(context.packageName)) {
+        val wasOwner = policy.isDeviceOwnerApp(context.packageName)
+        if (wasOwner) {
             policy.clearDeviceOwnerApp(context.packageName)
         } else if (policy.isAdminActive(admin)) {
             policy.removeActiveAdmin(admin)
         }
-        // Clearing the owner also removes its admin asynchronously. A second
-        // removeActiveAdmin call races with that removal and can throw SecurityException.
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        while ((policy.isDeviceOwnerApp(context.packageName) || policy.isAdminActive(admin)) &&
-            SystemClock.uptimeMillis() < deadline
-        ) {
-            SystemClock.sleep(50)
+
+        // Owner removal and the subsequent administrator removal are asynchronous.
+        // In particular API 33 may still report an active admin after 10 seconds.
+        // Wait for both states; never provision again while either remains active.
+        fun awaitRemoval(timeoutMillis: Long) {
+            val deadline = SystemClock.uptimeMillis() + timeoutMillis
+            while ((policy.isDeviceOwnerApp(context.packageName) || policy.isAdminActive(admin)) &&
+                SystemClock.uptimeMillis() < deadline
+            ) {
+                SystemClock.sleep(100)
+            }
+        }
+
+        awaitRemoval(30_000)
+        var removalRace: SecurityException? = null
+        // Only clean up this fixture's own residual admin, and only after the
+        // owner has disappeared. Allow the original asynchronous removal to finish.
+        if (wasOwner && !policy.isDeviceOwnerApp(context.packageName) && policy.isAdminActive(admin)) {
+            try {
+                policy.removeActiveAdmin(admin)
+            } catch (error: SecurityException) {
+                removalRace = error
+            }
+        }
+        awaitRemoval(30_000)
+        if (removalRace != null && (policy.isDeviceOwnerApp(context.packageName) || policy.isAdminActive(admin))) {
+            throw AssertionError("Temporary administrator cleanup did not complete", removalRace)
         }
         assertFalse("Temporary Device Owner must be removed", policy.isDeviceOwnerApp(context.packageName))
         assertFalse("Temporary administrator must be removed", policy.isAdminActive(admin))

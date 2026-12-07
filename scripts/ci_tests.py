@@ -235,6 +235,16 @@ class AndroidInfrastructureTests(unittest.TestCase):
         self.assertFalse(gradle_ci_retry.should_retry("Could not resolve artifact\nHTTP 404"))
         self.assertFalse(gradle_ci_retry.should_retry("Could not resolve artifact\nHTTP 429\nThere were failing tests"))
 
+    def test_gradle_console_option_is_not_duplicated(self):
+        for args in (["testDebugUnitTest"], [":app:dependencies", "--console=plain"],
+                     ["--console", "plain", ":app:dependencies"]):
+            with self.subTest(args=args):
+                command = gradle_ci_retry.gradle_command(args)
+                self.assertEqual(command[0], "./gradlew")
+                self.assertEqual(sum(arg == "--console" or arg.startswith("--console=")
+                                     for arg in command), 1)
+                self.assertEqual(command[-len(args):], args)
+
     def raw_result(self, code=0, total=1):
         fields = ("INSTRUMENTATION_STATUS: class=ExampleTest\n"
                   "INSTRUMENTATION_STATUS: test=example\n"
