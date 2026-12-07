@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p build/reports/dependencies
           ./gradlew --version
-          ./gradlew :app:dependencies \
+          python3 scripts/gradle_ci_retry.py :app:dependencies \
             --configuration releaseRuntimeClasspath \
             --console=plain | tee build/reports/dependencies/releaseRuntimeClasspath.txt
 
