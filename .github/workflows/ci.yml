@@ -59,6 +59,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: verified-gradle-9.8.2
+          overwrite: true
           path: ${{ runner.temp }}/gradle-dist/gradle-9.8.2-bin.zip
           if-no-files-found: error
           retention-days: 1

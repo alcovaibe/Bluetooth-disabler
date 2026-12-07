@@ -43,6 +43,10 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - name: Use verified Gradle from this CI run
         if: inputs.prepared_gradle
         uses: ./.github/actions/use-gradle-distribution
@@ -54,7 +58,7 @@ jobs:
       - name: Build Android for CodeQL
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --no-build-cache :app:assembleDebug
+          python3 scripts/gradle_ci_retry.py --no-daemon --no-build-cache :app:assembleDebug
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:java-kotlin

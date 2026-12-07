@@ -58,7 +58,27 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify project
-        run: ./gradlew testDebugUnitTest testInternalUnitTest lintDebug lintInternal assembleDebug assembleDebugAndroidTest
+        run: python3 scripts/gradle_ci_retry.py testDebugUnitTest testInternalUnitTest lintDebug lintInternal assembleDebug assembleDebugAndroidTest
+
+      - name: Upload prebuilt debug and instrumentation APKs
+        shell: bash
+        run: |
+          shopt -s nullglob
+          app_apks=(app/build/outputs/apk/debug/*.apk)
+          test_apks=(app/build/outputs/apk/androidTest/debug/*.apk)
+          [[ ${#app_apks[@]} == 1 && ${#test_apks[@]} == 1 ]]
+          mkdir -p "$RUNNER_TEMP/android-test-apks"
+          cp "${app_apks[0]}" "$RUNNER_TEMP/android-test-apks/app.apk"
+          cp "${test_apks[0]}" "$RUNNER_TEMP/android-test-apks/tests.apk"
+          (cd "$RUNNER_TEMP/android-test-apks" && sha256sum app.apk tests.apk > SHA256SUMS)
+
+      - name: Share prebuilt APKs with emulator jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-instrumentation-apks
+          path: ${{ runner.temp }}/android-test-apks/
+          if-no-files-found: error
+          overwrite: true
 
       - name: Restore persistent internal signing key
         shell: bash
@@ -84,7 +104,7 @@ jobs:
           INTERNAL_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           INTERNAL_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           INTERNAL_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleInternal
+        run: python3 scripts/gradle_ci_retry.py assembleInternal
 
       - name: Verify internal APK signature and version
         env:
@@ -97,6 +117,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: bluetooth-disable-internal
+          overwrite: true
           path: app/build/outputs/apk/internal/*.apk
           if-no-files-found: error
 
@@ -105,6 +126,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/bluetooth-disable-internal.jks"
 
   instrumented-tests:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -139,29 +161,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
+      - name: Download prebuilt APKs from this run
+        uses: actions/download-artifact@v7
         with:
-          distribution: temurin
-          java-version: '17'
+          name: android-instrumentation-apks
+          path: ${{ runner.temp }}/android-test-apks
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-
-      - name: Use verified Gradle from this CI run
-        if: inputs.prepared_gradle
-        uses: ./.github/actions/use-gradle-distribution
+      - name: Verify downloaded APK checksums
+        run: cd "$RUNNER_TEMP/android-test-apks" && sha256sum --check SHA256SUMS
 
       - name: Enable KVM access
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
 
       - name: Verify full Android compatibility
         uses: reactivecircus/android-emulator-runner@v2
@@ -176,15 +189,15 @@ jobs:
           pre-emulator-launch-script: sed -i '/^vm.heapSize=/d; $a vm.heapSize=512' "$HOME/.android/avd/test.avd/config.ini"
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
-          script: bash scripts/run_android_tests.sh
+          script: bash scripts/run_prebuilt_android_tests.sh "$RUNNER_TEMP/android-test-apks"
 
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: android-full-tests-api-${{ matrix.api-level }}
+          overwrite: true
           path: |
-            app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
             app/build/calendar-previews/
             app/build/android-ci/

@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p build/reports/dependencies
           ./gradlew --version
-          ./gradlew :app:dependencies \
+          python3 scripts/gradle_ci_retry.py :app:dependencies \
             --configuration releaseRuntimeClasspath \
             --console=plain | tee build/reports/dependencies/releaseRuntimeClasspath.txt
 
@@ -78,6 +78,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: dependency-license-audit
+          overwrite: true
           path: |
             build/reports/dependencies/releaseRuntimeClasspath.txt
             build/reports/licenses/dependency-licenses.md
