@@ -250,17 +250,22 @@ internal fun PrivacyPolicyScreen(
             IconButton(
                 onClick = onClose,
                 modifier = Modifier
-                    .size(48.dp)
-                    .shadow(4.dp, CircleShape)
-                    .background(Color.White, CircleShape)
-                    .clip(CircleShape),
+                    .size(48.dp),
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.about_back),
-                    tint = Color.Black,
-                    modifier = Modifier.padding(8.dp),
-                )
+                Box(
+                    modifier = Modifier.size(44.dp)
+                        .shadow(4.dp, CircleShape)
+                        .background(Color.White, CircleShape)
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.about_back),
+                        tint = Color.Black,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
 

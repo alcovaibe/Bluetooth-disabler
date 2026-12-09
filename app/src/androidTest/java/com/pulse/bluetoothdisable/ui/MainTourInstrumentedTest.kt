@@ -77,10 +77,11 @@ class MainTourInstrumentedTest {
         }
         compose.onNodeWithTag("main_tour").assertDoesNotExist()
         assertEquals(0, actions)
-        val button = compose.onNodeWithTag("check_updates").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithTag("open_navigation_drawer").getUnclippedBoundsInRoot()
         val screen = compose.onNodeWithTag("main_screen").getUnclippedBoundsInRoot()
         assertTrue(button.left > (screen.left + screen.right) / 2)
-        assertTrue(button.top > (screen.top + screen.bottom) / 2)
+        assertTrue(button.top < (screen.top + screen.bottom) / 2)
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("check_updates").performClick()
         assertEquals(1, actions)
     }

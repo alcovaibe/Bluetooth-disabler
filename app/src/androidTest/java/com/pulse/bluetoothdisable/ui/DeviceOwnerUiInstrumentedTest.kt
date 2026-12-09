@@ -44,6 +44,7 @@ class DeviceOwnerUiInstrumentedTest {
                 assertEquals(false, state.isDeviceOwner)
                 assertEquals(ProtectionState.NOT_PROVISIONED, state.state)
             }
+            compose.onNodeWithTag("open_navigation_drawer").performClick()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
@@ -56,6 +57,7 @@ class DeviceOwnerUiInstrumentedTest {
             lateinit var model: MainViewModel
             scenario.onActivity { model = ViewModelProvider(it)[MainViewModel::class.java] }
             compose.waitUntil(10_000) { model.uiState.value.isDeviceOwner }
+            compose.onNodeWithTag("open_navigation_drawer").performClick()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed().performClick()
             compose.onNodeWithText("Change app icon").assertIsDisplayed()
             compose.onNodeWithText("CANCEL").performClick()
@@ -64,6 +66,7 @@ class DeviceOwnerUiInstrumentedTest {
             scenario.onActivity { model.refresh() }
             compose.waitUntil(10_000) { !model.uiState.value.isDeviceOwner }
             assertEquals(ProtectionState.NOT_PROVISIONED, model.uiState.value.state)
+            compose.onNodeWithTag("open_navigation_drawer").performClick()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed().performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
         }

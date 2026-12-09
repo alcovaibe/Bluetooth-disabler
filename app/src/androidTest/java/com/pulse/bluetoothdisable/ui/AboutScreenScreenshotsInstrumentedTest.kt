@@ -71,8 +71,7 @@ class AboutScreenScreenshotsInstrumentedTest {
         compose.onNodeWithTag("main_screen").assertIsDisplayed()
         capture("01-main-screen.png")
 
-        // The former drawer screenshot is now a view of the selected navigation tab.
-        compose.onNodeWithTag("check_updates").performClick()
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
         capture("02-floating-bottom-navigation.png")
 
         compose.onNodeWithTag("bottom_nav_language").performClick()
@@ -83,6 +82,7 @@ class AboutScreenScreenshotsInstrumentedTest {
         compose.onNodeWithTag("language_selection_sheet_option_ru").performClick()
         compose.waitForIdle()
 
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_theme").performClick()
         compose.waitUntil(10_000) {
             runCatching { compose.onNodeWithTag("theme_selection_sheet").assertIsDisplayed() }.isSuccess
@@ -91,6 +91,7 @@ class AboutScreenScreenshotsInstrumentedTest {
         compose.onNodeWithTag("theme_selection_sheet_option_dark").performClick()
         compose.waitForIdle()
 
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_about").performClick()
         compose.waitUntil(10_000) {
             runCatching { compose.onNodeWithTag("about_app_screen").assertIsDisplayed() }.isSuccess
