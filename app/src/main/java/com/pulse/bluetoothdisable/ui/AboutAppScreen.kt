@@ -1,6 +1,8 @@
 package com.pulse.bluetoothdisable.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.core.content.pm.PackageInfoCompat
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -76,6 +78,9 @@ internal fun AboutAppScreen(
     var destination by rememberSaveable { mutableStateOf(AboutDestination.MAIN) }
     var selectedComponent by rememberSaveable { mutableIntStateOf(-1) }
     val context = LocalContext.current
+    val versionCode = remember(context) {
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+    }
 
     fun back() {
         destination = when (destination) {
@@ -145,7 +150,7 @@ internal fun AboutAppScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                stringResource(R.string.about_version, appVersion),
+                                stringResource(R.string.about_version, appVersion, versionCode),
                                 modifier = Modifier.testTag("about_version"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

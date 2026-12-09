@@ -149,8 +149,9 @@ class CalendarCoverInstrumentedTest {
 
     private fun waitForChangeIcon() {
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithTag("bottom_nav_cover_mode").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag("open_navigation_drawer").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
     }
 
     @Test fun saveDoesNotUnlockButNoteTapOpensMainAndHideClearsTask() {

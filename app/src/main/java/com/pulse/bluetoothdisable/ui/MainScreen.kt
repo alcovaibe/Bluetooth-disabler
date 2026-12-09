@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -109,7 +112,7 @@ fun MainScreen(
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
-    var selectedDestination by rememberSaveable { mutableStateOf<BottomDestination?>(null) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     val canChangeLauncher = uiState.isDeviceOwner || allowLauncherWithoutDeviceOwner
     LaunchedEffect(canChangeLauncher) {
         if (!canChangeLauncher) showIconDialog = false
@@ -160,18 +163,20 @@ fun MainScreen(
                         .fillMaxSize()
                         .navigationBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 24.dp, top = 44.dp, end = 24.dp, bottom = 128.dp),
+                        .padding(start = 24.dp, top = 44.dp, end = 24.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = stringResource(R.string.protection_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(modifier = Modifier.height(32.dp))
+                    if (uiState.isDeviceOwner) {
+                        Text(
+                            text = stringResource(R.string.protection_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(32.dp))
+                    }
 
                     val policyPrefs = remember(context) {
                         context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
@@ -327,29 +332,21 @@ fun MainScreen(
                     testAccessControls()
                 }
             }
-            FloatingBottomNavigation(
-                selected = selectedDestination,
+            IconButton(
+                onClick = { menuOpen = true },
                 enabled = !tourActive && settingsSheet == null && !showIconDialog,
-                onSelect = { destination ->
-                    selectedDestination = destination
-                    when (destination) {
-                        BottomDestination.THEME -> settingsSheet = SettingsSheet.THEME
-                        BottomDestination.LANGUAGE -> settingsSheet = SettingsSheet.LANGUAGE
-                        BottomDestination.ABOUT -> aboutOpen = true
-                        BottomDestination.COVER_MODE -> {
-                            if (canChangeLauncher) showIconDialog = true
-                            else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                        BottomDestination.UPDATES -> onCheckUpdates()
-                    }
-                },
-                targetModifier = ::navTargetModifier,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                    .zIndex(1f),
-            )
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .statusBarsPadding().padding(8.dp).testTag("open_navigation_drawer"),
+            ) {
+                Icon(Icons.Default.Menu, stringResource(R.string.navigation_menu_open))
+            }
+            // Keep the guided tour in the same Compose root as its spotlight anchors.
+            if (tourActive) {
+                TourNavigationSheet(
+                    targetModifier = ::navTargetModifier,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
             val bounds = tourTarget?.let { anchors[it] }?.translate(-rootOrigin)
                 if (tourTarget != null && bounds != null && bounds.width > 0 && bounds.height > 0) {
                     MainTourOverlay(
@@ -363,6 +360,25 @@ fun MainScreen(
         }
     }
     updateControls()
+
+    if (menuOpen && !tourActive && !aboutOpen) {
+        MainNavigationSheet(
+            onDismiss = { menuOpen = false },
+            onSelect = { destination ->
+                menuOpen = false
+                when (destination) {
+                    BottomDestination.THEME -> settingsSheet = SettingsSheet.THEME
+                    BottomDestination.LANGUAGE -> settingsSheet = SettingsSheet.LANGUAGE
+                    BottomDestination.ABOUT -> aboutOpen = true
+                    BottomDestination.COVER_MODE -> {
+                        if (canChangeLauncher) showIconDialog = true
+                        else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    BottomDestination.UPDATES -> onCheckUpdates()
+                }
+            },
+        )
+    }
 
     if (showIconDialog && canChangeLauncher) {
         LauncherIconSelectionDialog(
