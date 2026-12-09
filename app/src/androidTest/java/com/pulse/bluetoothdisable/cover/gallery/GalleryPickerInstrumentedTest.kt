@@ -129,6 +129,10 @@ class GalleryPickerInstrumentedTest {
         val monitor = pickerResult(picked)
         try {
             ActivityScenario.launch<GalleryCoverSetupActivity>(Intent(app, GalleryCoverSetupActivity::class.java)).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasText(app.getString(R.string.gallery_finish_setup)) and isEnabled())
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
                 compose.onNodeWithText(app.getString(R.string.gallery_add_photos)).performClick()
                 compose.waitUntil(10_000) { repository.images().size == 2 }
                 val added = repository.images().single { it.id != previousId }
@@ -339,14 +343,39 @@ class GalleryPickerInstrumentedTest {
 
     private fun assertPhoto(tag: String, color: Int) {
         compose.waitUntil(5_000) {
-            if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
-                false
-            } else {
-                val image = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage()
-                val pixel = image.toPixelMap()[image.width / 2, image.height / 2]
-                kotlin.math.abs(pixel.red - Color.red(color) / 255f) < 0.2f &&
-                    kotlin.math.abs(pixel.green - Color.green(color) / 255f) < 0.2f &&
-                    kotlin.math.abs(pixel.blue - Color.blue(color) / 255f) < 0.2f
+            val node = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().singleOrNull() ?: return@waitUntil false
+            // Resolve layout coordinates only on the UI thread. Capture the already
+            // composited display rather than asking Compose to redraw a changing view.
+            // Repeated captureToImage during thumbnail loading raced with layout on API 28.
+            val center = compose.runOnUiThread {
+                val coordinates = node.layoutInfo.coordinates
+                if (!coordinates.isAttached || coordinates.size.width == 0 || coordinates.size.height == 0) {
+                    null
+                } else {
+                    coordinates.localToScreen(
+                        androidx.compose.ui.geometry.Offset(
+                            coordinates.size.width / 2f, coordinates.size.height / 2f,
+                        ),
+                    )
+                }
+            } ?: return@waitUntil false
+            if (!center.x.isFinite() || !center.y.isFinite()) return@waitUntil false
+            val screenshot = instrumentation.uiAutomation.takeScreenshot()
+                ?: return@waitUntil false
+            try {
+                val x = center.x.toInt()
+                val y = center.y.toInt()
+                if (x !in 0 until screenshot.width || y !in 0 until screenshot.height) {
+                    false
+                } else {
+                    val pixel = screenshot.getPixel(x, y)
+                    kotlin.math.abs(Color.red(pixel) - Color.red(color)) / 255f < 0.2f &&
+                        kotlin.math.abs(Color.green(pixel) - Color.green(color)) / 255f < 0.2f &&
+                        kotlin.math.abs(Color.blue(pixel) - Color.blue(color)) / 255f < 0.2f
+                }
+            } finally {
+                screenshot.recycle()
             }
         }
         compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
