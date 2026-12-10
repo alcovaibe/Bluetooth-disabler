@@ -27,8 +27,8 @@
     <string name="navigation_menu_open">Открыть меню навигации</string>
     <string name="navigation_theme">Тема</string>
     <string name="navigation_language">Язык</string>
-    <string name="theme_selection_title">Выбор темы</string>
-    <string name="language_selection_title">Выбор языка</string>
+    <string name="theme_selection_title">Темы | Themes</string>
+    <string name="language_selection_title">Язык | Language</string>
     <string name="theme_light_option">Светлая</string>
     <string name="theme_dark_option">Тёмная</string>
     <string name="language_russian">Русский</string>

@@ -28,8 +28,8 @@
     <string name="drawer_header_disable" translatable="false">Disable</string>
     <string name="navigation_theme">Theme</string>
     <string name="navigation_language">Language</string>
-    <string name="theme_selection_title">Choose theme</string>
-    <string name="language_selection_title">Choose language</string>
+    <string name="theme_selection_title">Темы | Themes</string>
+    <string name="language_selection_title">Язык | Language</string>
     <string name="theme_light_option">Light</string>
     <string name="theme_dark_option">Dark</string>
     <string name="language_russian">Русский</string>
