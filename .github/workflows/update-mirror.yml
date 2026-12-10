@@ -44,3 +44,16 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Update verified Android release manifest'
           git push origin HEAD:refs/heads/android-update-feed
+
+      - name: Request verified website production deployment
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::WEBSITE_DEPLOY_TOKEN not configured; website scheduled deployment remains the fallback."
+            exit 0
+          fi
+          gh workflow run deploy.yml --repo alcovaibe/Bluetooth-Disable-Website --ref main -f target=production -f maintenance=false
