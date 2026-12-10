@@ -24,10 +24,20 @@
     <string name="provisioning_help_loading">Загрузка инструкции по установке…</string>
     <string name="provisioning_help_load_error">Не удалось показать инструкцию по установке. Проверьте подключение и повторите попытку. Возможно, страница недоступна или требуется обновление Android System WebView.</string>
     <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="navigation_menu_open">Открыть меню навигации</string>
+    <string name="navigation_theme">Тема</string>
+    <string name="navigation_language">Язык</string>
+    <string name="theme_selection_title">Темы | Themes</string>
+    <string name="language_selection_title">Язык | Language</string>
+    <string name="theme_light_option">Светлая</string>
+    <string name="theme_dark_option">Тёмная</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+    <string name="option_selected">Выбрано</string>
     <string name="privacy_close">Закрыть</string>
     <string name="privacy_loading">Загрузка политики конфиденциальности…</string>
     <string name="privacy_retry">Повторить</string>
-    <string name="privacy_load_error">Не удалось показать политику конфиденциальности. Проверьте подключение и повторите попытку. Возможно, страница недоступна или требуется обновление Android System WebView.</string>
+    <string name="privacy_load_error">Не удалось открыть проверенный PDF. Проверьте соединение и повторите попытку.</string>
 
     <string name="error_read_policy">Не удалось прочитать системную политику Bluetooth.</string>
     <string name="error_enable_not_confirmed">Android не подтвердил включение системной блокировки Bluetooth.</string>
@@ -157,4 +167,20 @@
     <string name="cover_recovery_error">Не удалось сбросить режим маскировки. Повторите попытку.</string>
     <string name="calendar_show_note_actions">Показать действия с заметкой</string>
     <string name="calendar_hide_note_actions">Скрыть действия с заметкой</string>
+    <string name="about_app_title">О приложении</string>
+    <string name="about_licenses_title">Лицензии</string>
+    <string name="about_app_license">Лицензия приложения</string>
+    <string name="about_components">Сторонние компоненты</string>
+    <string name="about_github_project">Проект на GitHub</string>
+    <string name="about_back">Назад</string>
+    <string name="about_loading">Загрузка документа…</string>
+    <string name="about_document_error">Не удалось открыть документ, включённый в приложение.</string>
+    <string name="about_license_label">Лицензия: %1$s</string>
+    <string name="about_component_owner">Проект: %1$s</string>
+    <string name="about_version">Версия приложения: %1$s(%2$d)</string>
+    <string name="navigation_cover_mode">Кавермод</string>
+    <string name="navigation_updates">Проверка обновлений</string>
+    <string name="cover_mode_unavailable">Для настройки кавермода необходим режим владельца устройства.</string>
+    <string name="privacy_new_edition">Открыть новую редакцию политики (v%1$d.0)</string>
+    <string name="privacy_document_page">Политика конфиденциальности, страница %1$d из %2$d</string>
 </resources>

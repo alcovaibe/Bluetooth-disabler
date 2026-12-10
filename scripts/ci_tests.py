@@ -14,6 +14,8 @@ import ci_changes
 import ci_gate
 import verify_internal_signing
 import hashlib
+import gradle_ci_retry
+import parse_android_instrumentation
 
 
 class RoutingTests(unittest.TestCase):
@@ -28,6 +30,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_android_build_scripts(self):
         self.assertEqual(ci_changes.classify(["gradle/libs.versions.toml", "scripts/run_android_tests.sh"]), (True, False))
+        self.assertEqual(ci_changes.classify(["scripts/ci_prepare_gradle.sh", ".github/actions/use-gradle-distribution/action.yml"]), (True, False))
 
     def test_docs_and_site_do_not_select_platforms(self):
         self.assertEqual(ci_changes.classify(["windows/README.md", "docs/pages/worker.js", "wrangler.jsonc"]), (False, False))
@@ -133,7 +136,8 @@ class GateTests(unittest.TestCase):
         result = {"changes": {"result": "success", "outputs": {
             "android": str(android).lower(), "windows": str(windows).lower(),
             "android_tests": str(android and tests).lower(), "windows_tests": str(windows and tests).lower()}}}
-        selected = {"android_pr": android and tests and event != "push",
+        selected = {"gradle_dist": android,
+                    "android_pr": android and tests and event != "push",
                     "android_main": android and tests and event == "push", "windows": windows and tests,
                     "codeql": android or windows, "android_license": android, "windows_audit": windows,
                     "android_version": android and tests}
@@ -154,6 +158,13 @@ class GateTests(unittest.TestCase):
             for job in ["windows", "windows_audit", "codeql"]:
                 value = self.result(windows=True); value[job]["result"] = status
                 with self.subTest(status=status, job=job): self.assertTrue(self.evaluate(value))
+
+    def test_missing_or_failed_gradle_distribution_rejects_android_ci(self):
+        for status in ["failure", "cancelled", "skipped", "missing"]:
+            value = self.result(android=True)
+            value["gradle_dist"]["result"] = status
+            with self.subTest(status=status):
+                self.assertTrue(self.evaluate(value))
 
     def test_detector_failure_fails_even_if_all_other_jobs_skip(self):
         value = self.result(); value["changes"]["result"] = "failure"
@@ -214,6 +225,64 @@ class NuGetTests(unittest.TestCase):
                 "libraries": {"Dependency/1.0": {"type": "package", "path": "dependency/1.0"}}}))
             rows, reviews, problems = audit_nuget.inventory(root, root / "evidence")
             self.assertEqual(len(rows), 1); self.assertIn("Dependency/1.0", rows[0]); self.assertFalse(problems)
+
+
+class AndroidInfrastructureTests(unittest.TestCase):
+    def test_retry_only_dependency_rate_limits(self):
+        self.assertTrue(gradle_ci_retry.should_retry(
+            "Could not resolve artifact\nReceived status code 429 from server: Too Many Requests"))
+        self.assertFalse(gradle_ci_retry.should_retry("There were failing tests\nHTTP 429"))
+        self.assertFalse(gradle_ci_retry.should_retry("Could not resolve artifact\nHTTP 404"))
+        self.assertFalse(gradle_ci_retry.should_retry("Could not resolve artifact\nHTTP 429\nThere were failing tests"))
+
+    def test_gradle_console_option_is_not_duplicated(self):
+        for args in (["testDebugUnitTest"], [":app:dependencies", "--console=plain"],
+                     ["--console", "plain", ":app:dependencies"]):
+            with self.subTest(args=args):
+                command = gradle_ci_retry.gradle_command(args)
+                self.assertEqual(command[0], "./gradlew")
+                self.assertEqual(sum(arg == "--console" or arg.startswith("--console=")
+                                     for arg in command), 1)
+                self.assertEqual(command[-len(args):], args)
+
+    def raw_result(self, code=0, total=1):
+        fields = ("INSTRUMENTATION_STATUS: class=ExampleTest\n"
+                  "INSTRUMENTATION_STATUS: test=example\n"
+                  f"INSTRUMENTATION_STATUS: numtests={total}\n")
+        return (fields + "INSTRUMENTATION_STATUS_CODE: 1\n" + fields
+                + f"INSTRUMENTATION_STATUS_CODE: {code}\n"
+                + "INSTRUMENTATION_RESULT: stream=\nOK (1 test)\nINSTRUMENTATION_CODE: -1\n")
+
+    def test_prebuilt_instrumentation_report_and_failures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "TEST-instrumentation.xml"
+            for code, expected in ((0, (0, 1)), (-2, (1, 1)), (-4, (0, 0))):
+                cases = parse_android_instrumentation.parse(self.raw_result(code))
+                self.assertEqual(parse_android_instrumentation.write_report(cases, output), expected)
+                self.assertTrue(output.is_file())
+
+    def test_incomplete_or_aborted_instrumentation_rejected(self):
+        for log in ("", self.raw_result(total=2),
+                    self.raw_result().replace("INSTRUMENTATION_CODE: -1", ""),
+                    self.raw_result() + "INSTRUMENTATION_FAILED: crash"):
+            with self.subTest(log=log):
+                with self.assertRaises(ValueError):
+                    parse_android_instrumentation.parse(log)
+
+    def test_both_matrices_use_prebuilt_apks_and_keep_all_apis(self):
+        root = Path(__file__).resolve().parents[1]
+        for filename in ("android-ci.yml", "android-full-compat.yml"):
+            workflow = (root / ".github/workflows" / filename).read_text()
+            build, matrix = workflow.split("  instrumented-tests:\n", 1)
+            self.assertIn("assembleDebugAndroidTest", build)
+            self.assertIn("name: android-instrumentation-apks", build)
+            self.assertIn("needs: build", matrix)
+            self.assertIn("name: android-instrumentation-apks", matrix)
+            self.assertIn("run_prebuilt_android_tests.sh", matrix)
+            self.assertNotIn("setup-gradle", matrix)
+            self.assertNotIn("gradlew", matrix)
+            for api in range(26, 37):
+                self.assertIn(f"api-level: {api}\n", matrix)
 
 
 if __name__ == "__main__":

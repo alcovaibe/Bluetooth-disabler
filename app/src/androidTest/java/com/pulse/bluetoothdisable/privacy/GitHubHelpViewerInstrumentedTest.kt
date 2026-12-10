@@ -1,16 +1,16 @@
 package com.pulse.bluetoothdisable.privacy
 
 import android.content.Context
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -33,7 +35,7 @@ import org.junit.runner.RunWith
 class GitHubHelpViewerInstrumentedTest {
     // Queue effects on the test scheduler instead of resuming them on the IO loader thread.
     // The legacy unconfined rule can race Android's main-thread drawing after a load fails.
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private var previousLanguage = LanguageManager.ENGLISH
 
@@ -56,6 +58,7 @@ class GitHubHelpViewerInstrumentedTest {
                 })
             }
         }
+        var previousWebView: WebView? = null
         cases.indices.forEach { index ->
             compose.runOnIdle { case.value = index }
             compose.waitUntil(15_000) {
@@ -63,9 +66,10 @@ class GitHubHelpViewerInstrumentedTest {
                     compose.onAllNodes(androidx.compose.ui.test.hasText("Loading installation instructions…"))
                         .fetchSemanticsNodes().isEmpty()
             }
-            onView(isAssignableFrom(WebView::class.java)).check(matches(isDisplayed())).check { view, error ->
-                if (error != null) throw error
-                val web = view as WebView
+            compose.onNodeWithText("Retry").assertDoesNotExist()
+            withDisplayedWebView { web ->
+                assertNotSame(previousWebView, web)
+                previousWebView = web
                 assertTrue(web.settings.blockNetworkLoads)
                 assertFalse(web.settings.javaScriptEnabled)
                 assertFalse(web.settings.domStorageEnabled)
@@ -96,9 +100,40 @@ class GitHubHelpViewerInstrumentedTest {
                 compose.onAllNodes(androidx.compose.ui.test.hasText("Loading installation instructions…"))
                     .fetchSemanticsNodes().isEmpty()
         }
-        onView(isAssignableFrom(WebView::class.java)).check(matches(isDisplayed()))
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+        withDisplayedWebView { web ->
+            assertTrue(web.settings.blockNetworkLoads)
+            assertFalse(web.settings.javaScriptEnabled)
+        }
         compose.onNodeWithText("Close").performClick()
         assertTrue(closed.get())
+    }
+
+    // This is a read-only native-view assertion, not an input operation. Inspect the
+    // specific Activity on its UI thread rather than Espresso's global focused-root
+    // picker, which can time out on API 35 when a system window takes focus.
+    private fun withDisplayedWebView(assertions: (WebView) -> Unit) {
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity { activity ->
+            val web = findWebView(activity.window.decorView)
+            assertNotNull("The actual WebView must be attached to the test Activity", web)
+            requireNotNull(web)
+            assertTrue("WebView must be attached", web.isAttachedToWindow)
+            assertTrue("WebView must be shown", web.isShown)
+            val visible = Rect()
+            assertTrue("WebView must have visible bounds", web.getGlobalVisibleRect(visible) && !visible.isEmpty)
+            assertions(web)
+        }
+    }
+
+    private fun findWebView(view: View): WebView? {
+        if (view is WebView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findWebView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
     }
 
     private class TestTransport(private val requests: AtomicInteger, private val fail: Boolean = false) : PrivacyTransport {

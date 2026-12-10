@@ -2,6 +2,10 @@ name: License Check
 
 on:
   workflow_call:
+    inputs:
+      prepared_gradle:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -25,6 +29,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+
+      - name: Use verified Gradle from this CI run
+        if: inputs.prepared_gradle
+        uses: ./.github/actions/use-gradle-distribution
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
@@ -52,9 +60,12 @@ jobs:
         run: |
           mkdir -p build/reports/dependencies
           ./gradlew --version
-          ./gradlew :app:dependencies \
+          python3 scripts/gradle_ci_retry.py :app:dependencies \
             --configuration releaseRuntimeClasspath \
             --console=plain | tee build/reports/dependencies/releaseRuntimeClasspath.txt
+
+      - name: Test license audit retrieval and fail-closed behavior
+        run: python3 -m unittest discover -s scripts -p test_audit_dependency_licenses.py
 
       - name: Audit runtime dependency licenses
         run: |
@@ -67,6 +78,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: dependency-license-audit
+          overwrite: true
           path: |
             build/reports/dependencies/releaseRuntimeClasspath.txt
             build/reports/licenses/dependency-licenses.md

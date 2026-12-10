@@ -3,54 +3,81 @@ package com.pulse.bluetoothdisable.privacy
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 class PrivacyPolicyActivity : ComponentActivity() {
@@ -74,15 +101,16 @@ class PrivacyPolicyActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             val view = LocalView.current
-            DisposableEffect(view, dark) {
+            DisposableEffect(view) {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
+                    // The PDF canvas is light regardless of the app theme.
+                    isAppearanceLightStatusBars = true
+                    isAppearanceLightNavigationBars = true
                 }
                 onDispose { }
             }
             BluetoothDisableTheme(darkTheme = dark) {
-                PrivacyPolicyScreen(language, dark, onClose = ::finish)
+                PrivacyPolicyScreen(language, onClose = ::finish)
             }
         }
     }
@@ -100,143 +128,184 @@ class PrivacyPolicyActivity : ComponentActivity() {
 @Composable
 internal fun PrivacyPolicyScreen(
     language: String,
-    dark: Boolean,
     onClose: () -> Unit,
-    loaderFactory: () -> PrivacyPageLoader = { PrivacyPageLoader() },
+    load: (String, java.io.File) -> List<android.graphics.Bitmap> = { lang, cache ->
+        OkHttpPrivacyTransport().use { renderPolicy(PolicyPdf.forLanguage(lang).load(cache, it)) }
+    },
 ) {
-    var documentUrl by remember(language) { mutableStateOf(PrivacyUrlPolicy.documentForLanguage(language)) }
+    val context = LocalContext.current
     var attempt by remember { mutableStateOf(0) }
-    var page by remember { mutableStateOf<PrivacyPageLoader.Page?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var rendering by remember { mutableStateOf(true) }
-    val active = remember { AtomicReference<PrivacyPageLoader?>() }
-    DisposableEffect(Unit) {
-        onDispose { runCatching { active.getAndSet(null)?.close() } }
-    }
-    LaunchedEffect(attempt, documentUrl, dark) {
-        page = null
-        failed = false
-        rendering = true
-        var loader: PrivacyPageLoader? = null
+    var bitmaps by remember(language, attempt) { mutableStateOf<List<android.graphics.Bitmap>?>(null) }
+    var failed by remember(language, attempt) { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    var scale by remember(language, attempt) { mutableFloatStateOf(1f) }
+    var offset by remember(language, attempt) { mutableStateOf(Offset.Zero) }
+    var isZoomControlVisible by remember(language, attempt) { mutableStateOf(false) }
+    var isBackButtonVisible by remember(language, attempt) { mutableStateOf(true) }
+    LaunchedEffect(language, attempt) {
         try {
-            val session = loaderFactory()
-            loader = session
-            active.set(session)
-            page = withContext(Dispatchers.IO) { session.load(documentUrl, dark) }
-        } catch (e: CancellationException) {
-            throw e
+            bitmaps = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
+            context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(PolicyPdf.VIEWED, PolicyPdf.EDITION).apply()
+        } catch (error: CancellationException) {
+            throw error
         } catch (_: Exception) {
             failed = true
-        } finally {
-            loader?.let { session ->
-                active.compareAndSet(session, null)
-                runCatching { session.close() }
-            }
         }
     }
-    LaunchedEffect(page) {
-        if (page != null) {
-            delay(15_000)
-            if (rendering) failed = true
-        }
-    }
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onClose) { Text(stringResource(R.string.privacy_close)) }
-                Text(
-                    stringResource(R.string.privacy_policy),
-                    modifier = Modifier.weight(1f).padding(8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                if (failed) {
-                    Column(
-                        Modifier.padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(stringResource(R.string.privacy_load_error))
-                        Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
-                    }
-                } else {
-                    page?.let { snapshot ->
-                        key(snapshot) {
-                            PrivacyPageView(
-                                snapshot,
-                                onReady = { if (page === snapshot && !failed) rendering = false },
-                                onFailure = { if (page === snapshot) failed = true },
-                                onNavigate = { if (page === snapshot) documentUrl = it },
-                            )
-                        }
-                    }
-                    if (page == null || rendering) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Text(stringResource(R.string.privacy_loading), Modifier.padding(12.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
-@Composable
-private fun PrivacyPageView(
-    page: PrivacyPageLoader.Page,
-    onReady: () -> Unit,
-    onFailure: () -> Unit,
-    onNavigate: (String) -> Unit,
-) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val holder = remember { AtomicReference<android.webkit.WebView?>() }
-    val background = MaterialTheme.colorScheme.surface.toArgb()
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> holder.get()?.onResume()
-                Lifecycle.Event.ON_PAUSE -> holder.get()?.onPause()
-                else -> Unit
+    // Match CRYONUM's scroll-direction-driven floating back button.
+    LaunchedEffect(listState) {
+        var previousIndex = listState.firstVisibleItemIndex
+        var previousOffset = listState.firstVisibleItemScrollOffset
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .distinctUntilChanged()
+            .collect { (index, scrollOffset) ->
+                val isScrollingDown = index > previousIndex ||
+                    (index == previousIndex && scrollOffset > previousOffset)
+                val hasScrolled = index > 0 || scrollOffset > 50
+                isBackButtonVisible = !(isScrollingDown && hasScrolled)
+                previousIndex = index
+                previousOffset = scrollOffset
             }
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
     }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            FrameLayout(context).also { container ->
-                try {
-                    val webView = createPrivacyWebView(context)
-                    holder.set(webView)
-                    webView.setBackgroundColor(background)
-                    container.addView(webView, FrameLayout.LayoutParams(-1, -1))
-                    configurePrivacyWebView(
-                        webView, page, onReady,
-                        onFailure = {
-                            // A crashed renderer is already destroyed in onRenderProcessGone.
-                            if (webView.parent == null) holder.compareAndSet(webView, null)
-                            onFailure()
-                        },
-                        onNavigate = onNavigate,
-                    )
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) webView.onResume()
-                } catch (_: RuntimeException) {
-                    holder.getAndSet(null)?.let { runCatching { releasePrivacyWebView(it) } }
-                    container.post { onFailure() }
-                } catch (_: LinkageError) {
-                    holder.getAndSet(null)?.let { runCatching { releasePrivacyWebView(it) } }
-                    container.post { onFailure() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFD3D3D3))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .clipToBounds(),
+    ) {
+        val pages = bitmaps
+        when {
+            failed -> Column(
+                Modifier.align(Alignment.Center).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(R.string.privacy_load_error), color = Color.Black)
+                Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
+            }
+            pages == null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            else -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(language, attempt) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            scale = (scale * zoom).coerceIn(1f, 3f)
+                            if (scale > 1f) {
+                                offset += pan
+                            } else {
+                                offset = Offset.Zero
+                            }
+                        }
+                    }
+                    .pointerInput(language, attempt) {
+                        detectTapGestures {
+                            isZoomControlVisible = !isZoomControlVisible
+                        }
+                    },
+            ) {
+                // The verified, bounded bitmap renderer stays unchanged; only the
+                // viewport and its interaction model are ported from CRYONUM.
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("privacy_pdf_pages")
+                        .graphicsLayer(
+                            scaleX = scale,
+                            scaleY = scale,
+                            translationX = offset.x,
+                            translationY = offset.y,
+                        )
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    items(pages.size, key = { it }) { index ->
+                        val page = pages[index]
+                        Image(
+                            bitmap = page.asImageBitmap(),
+                            contentDescription = stringResource(
+                                R.string.privacy_document_page, index + 1, pages.size,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .aspectRatio(page.width.toFloat() / page.height),
+                            contentScale = ContentScale.FillWidth,
+                        )
+                    }
                 }
             }
-        },
-        onRelease = {
-            holder.getAndSet(null)?.let { webView -> runCatching { releasePrivacyWebView(webView) } }
-        },
-    )
+        }
+
+        AnimatedVisibility(
+            visible = isBackButtonVisible,
+            enter = fadeIn() + slideInHorizontally { -it },
+            exit = fadeOut() + slideOutHorizontally { -it },
+            modifier = Modifier.padding(12.dp).zIndex(1f),
+        ) {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(48.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(44.dp)
+                        .shadow(4.dp, CircleShape)
+                        .background(Color.White, CircleShape)
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.about_back),
+                        tint = Color.Black,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+
+        // CRYONUM uses the default light Material 3 palette for its PDF controls.
+        AnimatedVisibility(
+            visible = pages != null && isZoomControlVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+        ) {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(24.dp),
+                    tonalElevation = 8.dp,
+                    modifier = Modifier.padding(8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Slider(
+                            value = scale,
+                            onValueChange = {
+                                scale = it
+                                if (scale <= 1f) offset = Offset.Zero
+                            },
+                            valueRange = 1f..3f,
+                            modifier = Modifier.width(200.dp).testTag("privacy_pdf_zoom"),
+                        )
+                    }
+                }
+            }
+        }
+
+        LaunchedEffect(isZoomControlVisible) {
+            if (isZoomControlVisible) {
+                delay(4_000)
+                isZoomControlVisible = false
+            }
+        }
+    }
 }

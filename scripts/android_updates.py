@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "alcovaibe/Bluetooth-disabler"
 API = "https://api.github.com/repos/" + REPOSITORY
 MANIFEST_URL = "https://bluetoothdisable.app/updates/android.json"
-OUTPUT = ROOT / "docs/pages/updates/android.json"
+OUTPUT = ROOT / "config/android-stable.json"
 MAX_JSON = 16384
 MAX_APK = 200 * 1024 * 1024
 VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,3}"
@@ -185,10 +185,63 @@ def require_successful_build(tag):
     sha = ref.get("sha", "")
     if ref.get("type") != "commit" or not re.fullmatch(r"[a-f0-9]{40}", sha):
         raise ValueError("Tag commit")
+    # The v1.5.0 reissue built the pinned main commit from a separate service
+    # branch. Bind the exact source, workflow commit, run and completed steps.
+    if tag == "v1.5.0":
+        if sha != "ff072f8a47d72aa5c5f9ee0799d17e103b61b5bf":
+            raise ValueError("Unexpected v1.5.0 source commit")
+        run_id = 47695996093
+        run = api(f"/actions/runs/{run_id}")
+        if (run.get("id") != run_id
+                or run.get("head_sha") != "70d5c89159b84fc366c18ba7d76a113e6e122481"
+                or run.get("head_branch") != "release/replace-v1.5.0-39"
+                or run.get("path") != ".github/workflows/replace-prerelease-v1.5.0-39.yml"
+                or run.get("event") != "push" or run.get("status") != "completed"
+                or run.get("conclusion") != "success"):
+            raise ValueError("Missing verified v1.5.0 replacement run")
+        required = {
+            "Checkout verified main commit",
+            "Verify signed release APK before creating the draft",
+            "Verify build 39 and stage backup",
+            "Replace assets and update tag with rollback on failure",
+        }
+        jobs = api(f"/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+        if not any(job.get("name") == "replace" and job.get("conclusion") == "success"
+                   and required <= {step.get("name") for step in job.get("steps", [])
+                                    if step.get("conclusion") == "success"} for job in jobs):
+            raise ValueError("Incomplete v1.5.0 replacement evidence")
+        return
+
     runs = api(f"/actions/workflows/release.yml/runs?head_sha={sha}&status=success&per_page=100")["workflow_runs"]
-    if not any(run.get("head_sha") == sha and run.get("conclusion") == "success"
-               and run.get("event") in ("push", "workflow_dispatch") for run in runs):
-        raise ValueError("No successful release build for the tag commit")
+    if any(run.get("head_sha") == sha and run.get("conclusion") == "success"
+           and run.get("event") in ("push", "workflow_dispatch") for run in runs):
+        return
+
+    # v1.4.3 was reissued from a fully verified main-branch build. The tag was
+    # deliberately moved to that new commit, so the initial release.yml run
+    # cannot match its SHA. A successful workflow_run is NOT enough evidence:
+    # guarded jobs can conclude successfully while the actual publish step is
+    # skipped. Require the completed asset replacement step on the exact SHA.
+    if tag == "v1.4.3":
+        reissues = api(
+            f"/actions/workflows/replace-v1.4.3-prerelease.yml/runs"
+            f"?head_sha={sha}&status=success&per_page=100"
+        )["workflow_runs"]
+        for run in reissues:
+            run_id = run.get("id")
+            if (run.get("head_sha") != sha or run.get("conclusion") != "success"
+                    or run.get("event") != "workflow_run"
+                    or type(run_id) is not int or run_id < 1):
+                continue
+            jobs = api(f"/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+            for job in jobs:
+                if (job.get("name") == "replace" and job.get("conclusion") == "success"
+                        and any(step.get("name") == "Replace existing prerelease assets and move the source tag"
+                                and step.get("conclusion") == "success"
+                                for step in job.get("steps", []))):
+                    return
+
+    raise ValueError("No successful release build for the tag commit")
 
 
 def release_from_evidence(release, badging, certificates, expected_certificate):
@@ -240,8 +293,9 @@ def monotonic(previous, candidate):
     return previous if old >= new else candidate
 
 
-def generate():
-    previous = baseline()
+def generate(*, mirror=None):
+    destination = mirror if mirror is not None else OUTPUT
+    previous = validate_manifest(strict_json(destination.read_bytes())) if mirror else baseline()
     try:
         release = api("/releases/latest")
     except urllib.error.HTTPError as error:
@@ -286,8 +340,8 @@ def generate():
         if current.get("id") != release.get("id") or release_asset(current) != asset:
             raise ValueError("Release changed during verification; retry deployment")
     result = monotonic(previous, candidate)
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_bytes(encode(result))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(encode(result))
     print("Verified update manifest versionCode:", result["release"]["versionCode"] if result["release"] else "none")
 
 
@@ -349,10 +403,11 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify-live", action="store_true")
     mode.add_argument("--probe-site", action="store_true")
+    mode.add_argument("--mirror", type=Path, metavar="MANIFEST", help="Verify and update the checked-out GitHub feed")
     args = parser.parse_args()
     if args.verify_live:
         verify_live()
     elif args.probe_site:
         probe_site()
     else:
-        generate()
+        generate(mirror=args.mirror)

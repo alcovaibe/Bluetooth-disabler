@@ -1,0 +1,59 @@
+name: Publish verified Android update mirror
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+  schedule:
+    - cron: '43 */4 * * *'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: verified-android-mirror
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check out the published feed
+        uses: actions/checkout@v7
+        with:
+          ref: android-update-feed
+          path: published-feed
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Verify the stable release APK
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/android_updates.py --mirror published-feed/android.json
+      - name: Publish changed manifest
+        working-directory: published-feed
+        run: |
+          git add android.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update verified Android release manifest'
+          git push origin HEAD:refs/heads/android-update-feed
+
+      - name: Request verified website production deployment
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::WEBSITE_DEPLOY_TOKEN not configured; website scheduled deployment remains the fallback."
+            exit 0
+          fi
+          gh workflow run deploy.yml --repo alcovaibe/Bluetooth-Disable-Website --ref main -f target=production -f maintenance=false

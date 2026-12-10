@@ -1,8 +1,6 @@
 <resources>
-    <string name="tour_theme_title">Choose your theme</string>
-    <string name="tour_theme_body">Switch between light and dark appearance here.</string>
-    <string name="tour_language_title">Choose your language</string>
-    <string name="tour_language_body">Use RU or EN to change the app language.</string>
+    <string name="tour_menu_title">Theme, language and privacy</string>
+    <string name="tour_menu_body">Open this menu to choose the app theme or language and to view the Privacy Policy.</string>
     <string name="tour_protection_title">Bluetooth protection</string>
     <string name="tour_protection_body">This button enables or disables Bluetooth protection. Before setup is complete, it refreshes the device status.</string>
     <string name="tour_cover_title">Return to Cover Mode</string>
@@ -12,10 +10,20 @@
     <string name="tour_launcher_title">App icon and Cover Mode</string>
     <string name="tour_launcher_body">Choose the launcher icon and set up a Cover Mode here.</string>
     <string name="tour_updates_title">Check for updates</string>
-    <string name="tour_updates_body">The update button is now in the bottom-right corner. Use this symbol to check for a new version.</string>
-    <string name="tour_tap_next">Tap the highlighted element to continue.</string>
-    <string name="tour_tap_finish">Tap the highlighted symbol to finish.</string>
+    <string name="tour_updates_body">Open the menu in the top-right corner and use Check updates to check for a new version.</string>
+    <string name="tour_tap_next">Tap the highlighted tab or choose Next to continue.</string>
+    <string name="tour_tap_finish">Tap the highlighted tab or choose Finish.</string>
     <string name="tour_skip">Skip</string>
     <string name="tour_short_label">A quick tip</string>
-    <string name="tour_updates_fresh_body">Use this symbol in the bottom-right corner to check for a new version.</string>
+    <string name="tour_updates_fresh_body">Open the menu in the top-right corner and use Check updates to check for a new version.</string>
+    <string name="tour_theme_title">Theme</string>
+    <string name="tour_theme_body">Open the menu in the top-right corner to choose the light or dark theme.</string>
+    <string name="tour_language_title">Language</string>
+    <string name="tour_language_body">Use this menu item to choose the app language.</string>
+    <string name="tour_about_title">About app</string>
+    <string name="tour_about_body">App information, licenses, project links and privacy policy are here.</string>
+    <string name="tour_cover_mode_title">Cover Mode</string>
+    <string name="tour_cover_mode_body">Use this menu item to choose the launcher icon and configure Cover Mode. Changing the icon requires device-owner access.</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_done">Finish</string>
 </resources>

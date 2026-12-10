@@ -129,6 +129,10 @@ class GalleryPickerInstrumentedTest {
         val monitor = pickerResult(picked)
         try {
             ActivityScenario.launch<GalleryCoverSetupActivity>(Intent(app, GalleryCoverSetupActivity::class.java)).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasText(app.getString(R.string.gallery_finish_setup)) and isEnabled())
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
                 compose.onNodeWithText(app.getString(R.string.gallery_add_photos)).performClick()
                 compose.waitUntil(10_000) { repository.images().size == 2 }
                 val added = repository.images().single { it.id != previousId }
@@ -144,6 +148,7 @@ class GalleryPickerInstrumentedTest {
             compose.waitUntil(5_000) { !state(scenario).loading }
             scenario.onActivity { ViewModelProvider(it)[GalleryViewModel::class.java].importUris(listOf(picked)) }
             compose.waitUntil(5_000) { !state(scenario).busy && state(scenario).images.size == 2 }
+            val gestureGap = android.view.ViewConfiguration.getDoubleTapTimeout().toLong() + 100L
             val images = state(scenario).images
             val blue = images[0]
             val red = images[1]
@@ -156,11 +161,21 @@ class GalleryPickerInstrumentedTest {
             compose.onNodeWithText("1/2").assertDoesNotExist()
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
             compose.onNodeWithTag("gallery_toolbar_toggle").assertDoesNotExist()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { doubleClick() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                doubleClick()
+            }
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { doubleClick() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                doubleClick()
+            }
             compose.onNodeWithTag("gallery_toolbar_actions").assertIsDisplayed()
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { click() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                click()
+            }
+            compose.mainClock.advanceTimeBy(gestureGap)
             // A single photo tap waits for the double-tap zoom window to expire.
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("gallery_toolbar_actions").fetchSemanticsNodes().isEmpty()
@@ -179,7 +194,11 @@ class GalleryPickerInstrumentedTest {
                 }
                 compose.onNodeWithText("1/2").assertDoesNotExist()
             }
-            compose.onNodeWithTag("gallery_viewer").performTouchInput { click() }
+            compose.onNodeWithTag("gallery_viewer").performTouchInput {
+                advanceEventTime(gestureGap)
+                click()
+            }
+            compose.mainClock.advanceTimeBy(gestureGap)
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("gallery_toolbar_actions").fetchSemanticsNodes().isNotEmpty()
             }
@@ -324,17 +343,42 @@ class GalleryPickerInstrumentedTest {
 
     private fun assertPhoto(tag: String, color: Int) {
         compose.waitUntil(5_000) {
-            if (compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()) {
-                false
-            } else {
-                val image = compose.onNodeWithTag(tag).captureToImage()
-                val pixel = image.toPixelMap()[image.width / 2, image.height / 2]
-                kotlin.math.abs(pixel.red - Color.red(color) / 255f) < 0.2f &&
-                    kotlin.math.abs(pixel.green - Color.green(color) / 255f) < 0.2f &&
-                    kotlin.math.abs(pixel.blue - Color.blue(color) / 255f) < 0.2f
+            val node = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().singleOrNull() ?: return@waitUntil false
+            // Resolve layout coordinates only on the UI thread. Capture the already
+            // composited display rather than asking Compose to redraw a changing view.
+            // Repeated captureToImage during thumbnail loading raced with layout on API 28.
+            val center = compose.runOnUiThread {
+                val coordinates = node.layoutInfo.coordinates
+                if (!coordinates.isAttached || coordinates.size.width == 0 || coordinates.size.height == 0) {
+                    null
+                } else {
+                    coordinates.localToScreen(
+                        androidx.compose.ui.geometry.Offset(
+                            coordinates.size.width / 2f, coordinates.size.height / 2f,
+                        ),
+                    )
+                }
+            } ?: return@waitUntil false
+            if (!center.x.isFinite() || !center.y.isFinite()) return@waitUntil false
+            val screenshot = instrumentation.uiAutomation.takeScreenshot()
+                ?: return@waitUntil false
+            try {
+                val x = center.x.toInt()
+                val y = center.y.toInt()
+                if (x !in 0 until screenshot.width || y !in 0 until screenshot.height) {
+                    false
+                } else {
+                    val pixel = screenshot.getPixel(x, y)
+                    kotlin.math.abs(Color.red(pixel) - Color.red(color)) / 255f < 0.2f &&
+                        kotlin.math.abs(Color.green(pixel) - Color.green(color)) / 255f < 0.2f &&
+                        kotlin.math.abs(Color.blue(pixel) - Color.blue(color)) / 255f < 0.2f
+                }
+            } finally {
+                screenshot.recycle()
             }
         }
-        compose.onNodeWithTag(tag).assertIsDisplayed()
+        compose.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
     }
 
     private fun state(scenario: ActivityScenario<GalleryCoverActivity>): GalleryUiState {

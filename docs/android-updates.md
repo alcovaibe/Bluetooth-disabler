@@ -1,7 +1,7 @@
 # Android stable update checks
 
-Ordinary Android builds starting with 1.2.0 check a static same-origin JSON manifest,
-not the GitHub API. Signing configuration is unchanged.
+Ordinary Android builds starting with 1.2.0 check a static JSON manifest,
+not the GitHub release-list API. The client now queries two fixed independent origins. Signing configuration is unchanged.
 Old installed builds without the checker cannot discover this feature retroactively.
 
 The manifest is intentionally public, including when opened directly in a browser.
@@ -62,9 +62,14 @@ installer keeps the APK available for another attempt. No silent installation is
 The independent OkHttp client uses platform TLS/hostname verification, no cookies,
 authentication, analytics or app identifiers in headers, and a fixed generic User-Agent.
 It rejects redirects and all non-fixed manifest URLs, limits the complete call to 15s,
-and enforces a 16 KiB limit on decoded streaming content. Validated ETag + manifest are
-cached only in the current ViewModel; 304 without that cache fails. A 200 response must
-be UTF-8 application/json. Unsupported schemas, unknown fields, duplicate/escaped
+and enforces a 16 KiB limit on decoded streaming content. Both the website and the verified GitHub raw mirror are queried concurrently on each check.
+A valid older or null website response (including HTTP 304) cannot hide a newer mirror release.
+The highest validated numeric versionCode wins; identical codes must agree on versionName and minSdk.
+Release notes may differ after an edit; ties prefer the website. One valid source is sufficient;
+if both fail, the check reports an error. Cancellation cancels both requests.
+Only the winning website response may retain its ETag in the current ViewModel;
+mirror requests never reuse the website ETag. HTTP 304 without a matching cache fails.
+A 200 response must be UTF-8 application/json (the fixed raw GitHub mirror may use text/plain). Unsupported schemas, unknown fields, duplicate/escaped
 duplicate keys, malformed UTF-8, deep nesting, invalid ranges/types/strings and unsafe
 links fail closed. The JSON parser accepts only the types required by this schema.
 After one verified response, a lower code in that session is rejected.
@@ -94,8 +99,9 @@ fragments, userinfo, percent encoding, backslashes, control/space or non-ASCII c
 
 ## Publication
 
-The existing Cloudflare deployment is the sole publisher. Every deployment checks out
-the current main, not an old release tag, and shares a non-cancelling concurrency group.
+The public repository publishes the verified mirror on the android-update-feed branch.
+The separate private Bluetooth-Disable-Website repository deploys the Cloudflare website.
+Every website deployment checks out current main and shares a non-cancelling concurrency group.
 It runs the existing release snapshot generator, installs public APK inspection tools,
 then executes `python3 scripts/android_updates.py` before `wrangler deploy`.
 
@@ -122,11 +128,17 @@ nosniff. After deployment a bounded retry loop requires a real HTTP 200 JSON res
 equal to the prepared manifest; a 404 is never treated as verification success.
 
 Releases can be published before assets finish uploading. Such attempts fail before
-deployment. A successful Build and Release `workflow_run` retries publication using
-trusted main code without executing/downloading workflow artifacts. Published/edited
-release events, the existing daily schedule and workflow_dispatch also retry. Later
-manual asset uploads without any such event may wait until the daily retry; deploy
-manually if needed. A tag, main push or internal build alone cannot announce a release.
+publication. Published/edited release events, the mirror schedule and workflow_dispatch
+retry verification using trusted main code. After verifying and publishing the mirror,
+the mirror workflow requests a production deployment of the private website for release
+or manual events. Set repository secret WEBSITE_DEPLOY_TOKEN in the public repository
+to a fine-grained token scoped only to Bluetooth-Disable-Website with Actions: Read and write
+(and mandatory Metadata: Read). The private deploy workflow already accepts target=production
+and maintenance=false. Without that secret, the workflow reports a warning and the existing
+private scheduled deployment remains the fallback. No token is embedded in the APK.
+A dispatch failure is reported without rolling back the verified mirror. The website independently
+verifies the latest signed APK; the dispatch does not pass release metadata or arbitrary code.
+A tag, main push or internal build alone cannot announce a release.
 
 To start a new release without a pre-existing tag, manually run **Build and Release**
 on `main` with the desired `tag` and `create_tag=true`. It builds the exact dispatch

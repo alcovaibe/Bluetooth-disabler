@@ -24,10 +24,21 @@
     <string name="provisioning_help_loading">Loading installation instructions…</string>
     <string name="provisioning_help_load_error">Unable to display the installation instructions. Check your connection and try again. The page may be unavailable, or Android System WebView may need an update.</string>
     <string name="privacy_policy">Privacy Policy</string>
+    <string name="navigation_menu_open">Open navigation menu</string>
+    <string name="drawer_header_disable" translatable="false">Disable</string>
+    <string name="navigation_theme">Theme</string>
+    <string name="navigation_language">Language</string>
+    <string name="theme_selection_title">Темы | Themes</string>
+    <string name="language_selection_title">Язык | Language</string>
+    <string name="theme_light_option">Light</string>
+    <string name="theme_dark_option">Dark</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+    <string name="option_selected">Selected</string>
     <string name="privacy_close">Close</string>
     <string name="privacy_loading">Loading privacy policy…</string>
     <string name="privacy_retry">Retry</string>
-    <string name="privacy_load_error">Unable to display the privacy policy. Check your connection and try again. The page may be unavailable, or Android System WebView may need an update.</string>
+    <string name="privacy_load_error">Unable to open the verified PDF. Check your connection and try again.</string>
 
     <string name="error_read_policy">The Android Bluetooth policy could not be read.</string>
     <string name="error_enable_not_confirmed">Android did not confirm that Bluetooth protection was enabled.</string>
@@ -157,4 +168,20 @@
     <string name="cover_recovery_error">Unable to reset cover mode. Try again.</string>
     <string name="calendar_show_note_actions">Show note actions</string>
     <string name="calendar_hide_note_actions">Hide note actions</string>
+    <string name="about_app_title">About app</string>
+    <string name="about_licenses_title">Licenses</string>
+    <string name="about_app_license">Application license</string>
+    <string name="about_components">Third-party components</string>
+    <string name="about_github_project">Project on GitHub</string>
+    <string name="about_back">Back</string>
+    <string name="about_loading">Loading document…</string>
+    <string name="about_document_error">Could not read the bundled document.</string>
+    <string name="about_license_label">License: %1$s</string>
+    <string name="about_component_owner">Project: %1$s</string>
+    <string name="about_version">App version: %1$s(%2$d)</string>
+    <string name="navigation_cover_mode">Cover Mode</string>
+    <string name="navigation_updates">Check updates</string>
+    <string name="cover_mode_unavailable">Cover Mode settings require device-owner access.</string>
+    <string name="privacy_new_edition">Read the updated privacy policy (v%1$d.0)</string>
+    <string name="privacy_document_page">Privacy policy, page %1$d of %2$d</string>
 </resources>

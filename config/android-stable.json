@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "channel": "stable",
+  "applicationId": "com.pulse.bluetoothdisable",
+  "release": {
+    "versionCode": 39,
+    "versionName": "1.5.0",
+    "minSdk": 26,
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.0",
+    "notes": {
+      "ru": "Новый PDF-просмотрщик, резервная проверка обновлений, улучшения интерфейса и галереи.",
+      "en": "Redesigned PDF viewer, fallback update checks, UI and gallery improvements."
+    }
+  }
+}

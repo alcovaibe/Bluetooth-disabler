@@ -25,7 +25,7 @@ final class OkHttpPrivacyTransport implements PrivacyTransport {
     @Override public Reply get(URI uri) throws IOException {
         if (closed.get()) throw new IOException("Privacy request cancelled");
         Request request = new Request.Builder().url(uri.toString())
-                .get().header("Accept", "text/html, text/css")
+                .get().header("Accept", uri.getPath().endsWith(".pdf") ? "application/pdf" : "text/html, text/css")
                 .header("Cache-Control", "no-store")
                 .header("User-Agent", "Bluetooth-Disable-Privacy/1.0").build();
         okhttp3.Call call = client.newCall(request);

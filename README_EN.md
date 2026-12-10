@@ -73,6 +73,7 @@ The standard `debug` and `release` builds:
 - contains no advertising;
 - contains no analytics or trackers;
 - requests `INTERNET` for privacy-policy viewing and update checks through `bluetoothdisable.app`; these clients send no cookies or internal app data, and the privacy viewer does not execute JavaScript;
+- The policy opens as a PDF. If the site is unavailable, the update client requests the verified manifest from the public GitHub repository. APK downloads contact GitHub and its file host.
 - checks for updates only in the main interface, automatically at most daily or by user request; the website and Cloudflare receive connection metadata, including the IP address;
 - does not access location;
 - does not scan for or enumerate remote or paired Bluetooth devices;

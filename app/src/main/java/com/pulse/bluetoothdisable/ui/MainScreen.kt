@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,20 +9,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,19 +55,23 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.domain.ProtectionError
 import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
+import com.pulse.bluetoothdisable.privacy.PolicyPdf
 import com.pulse.bluetoothdisable.privacy.GitHubHelpLauncher
-import com.pulse.bluetoothdisable.privacy.GitHubProjectLauncher
 import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import com.pulse.bluetoothdisable.ui.theme.AppColors
@@ -62,6 +79,8 @@ import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 import com.pulse.bluetoothdisable.ui.tour.MainTourKind
 import com.pulse.bluetoothdisable.ui.tour.MainTourOverlay
 import com.pulse.bluetoothdisable.ui.tour.MainTourTarget
+
+private enum class SettingsSheet { THEME, LANGUAGE }
 
 @Composable
 fun MainScreen(
@@ -82,6 +101,7 @@ fun MainScreen(
     onRefresh: () -> Unit,
     onLauncherStyleSelected: (LauncherStyle) -> Unit,
     onRequestAddTile: () -> Unit,
+    onCheckUpdates: () -> Unit = {},
     allowLauncherWithoutDeviceOwner: Boolean = false,
     testAccessControls: @Composable () -> Unit = {},
     updateControls: @Composable () -> Unit = {},
@@ -90,6 +110,9 @@ fun MainScreen(
     onTourDismiss: () -> Unit = {},
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     val canChangeLauncher = uiState.isDeviceOwner || allowLauncherWithoutDeviceOwner
     LaunchedEffect(canChangeLauncher) {
         if (!canChangeLauncher) showIconDialog = false
@@ -97,23 +120,24 @@ fun MainScreen(
     val context = LocalContext.current
 
     var tourStep by rememberSaveable(tourKind) { mutableIntStateOf(0) }
-    val tourTargets = if (tourKind == MainTourKind.FULL) buildList {
-        add(MainTourTarget.THEME)
-        add(MainTourTarget.LANGUAGE)
-        add(MainTourTarget.PROTECTION)
-        if (showHideAction) add(MainTourTarget.COVER)
-        if (!tileAdded) add(MainTourTarget.TILE)
-        if (canChangeLauncher) add(MainTourTarget.LAUNCHER)
-        add(MainTourTarget.UPDATES)
-    } else if (tourKind == MainTourKind.UPDATES) listOf(MainTourTarget.UPDATES) else emptyList()
+    // The new guided tour teaches the five navigation destinations, rather
+    // than legacy controls that may not be laid out or available on a device.
+    val tourTargets = if (tourKind != MainTourKind.NONE) listOf(
+        MainTourTarget.THEME,
+        MainTourTarget.LANGUAGE,
+        MainTourTarget.ABOUT,
+        MainTourTarget.COVER_MODE,
+        MainTourTarget.UPDATES,
+    ) else emptyList()
     val tourTarget = tourTargets.getOrNull(tourStep)
     val tourActive = tourTarget != null
     val anchors = remember { mutableStateMapOf<MainTourTarget, Rect>() }
     val requesters = remember { MainTourTarget.entries.associateWith { BringIntoViewRequester() } }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
-    fun targetModifier(target: MainTourTarget) = Modifier
+    fun navTargetModifier(target: MainTourTarget) = Modifier
         .bringIntoViewRequester(requesters.getValue(target))
         .onGloballyPositioned { anchors[target] = it.boundsInRoot() }
+    fun targetModifier(target: MainTourTarget) = navTargetModifier(target)
         .testTag("main_target_${target.name}")
     LaunchedEffect(tourTarget) {
         if (tourTarget != null) {
@@ -122,59 +146,58 @@ fun MainScreen(
         }
     }
 
+    if (aboutOpen) {
+        AboutAppScreen(
+            appVersion = appVersion,
+            selectedLanguage = selectedLanguage,
+            onBack = { aboutOpen = false },
+        )
+        return
+    }
+
     Surface(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().testTag("main_screen").onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
             Box(Modifier.fillMaxSize().then(if (tourActive) Modifier.clearAndSetSemantics { } else Modifier)) {
-                ThemeSwitcher(
-                    selectedTheme = selectedTheme,
-                    onThemeSelected = onThemeSelected,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, start = 12.dp)
-                        .zIndex(1f)
-                        .then(targetModifier(MainTourTarget.THEME)),
-                )
-
-                LanguageSwitcher(
-                    selectedLanguage = selectedLanguage,
-                    onLanguageSelected = onLanguageSelected,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(top = 8.dp, end = 12.dp)
-                        .zIndex(1f)
-                        .then(targetModifier(MainTourTarget.LANGUAGE)),
-                )
-
-                Text(
-                    text = "v $appVersion",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .navigationBarsPadding()
-                        .padding(start = 12.dp, bottom = 8.dp)
-                        .zIndex(1f),
-                )
-
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 24.dp, top = 72.dp, end = 24.dp, bottom = 96.dp),
+                        .padding(start = 24.dp, top = 44.dp, end = 24.dp, bottom = 44.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = stringResource(R.string.protection_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(modifier = Modifier.height(32.dp))
+                    if (uiState.isDeviceOwner) {
+                        Text(
+                            text = stringResource(R.string.protection_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(32.dp))
+                    }
+
+                    val policyPrefs = remember(context) {
+                        context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+                    }
+                    var viewedEdition by remember(policyPrefs) {
+                        mutableIntStateOf(policyPrefs.getInt(PolicyPdf.VIEWED, 0))
+                    }
+                    DisposableEffect(policyPrefs) {
+                        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
+                            viewedEdition = prefs.getInt(PolicyPdf.VIEWED, 0)
+                        }
+                        policyPrefs.registerOnSharedPreferenceChangeListener(listener)
+                        onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                    }
+                    if (!tourActive && viewedEdition < PolicyPdf.EDITION) {
+                        TextButton(onClick = {
+                            context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
+                        }) {
+                            Text(stringResource(R.string.privacy_new_edition, PolicyPdf.EDITION))
+                        }
+                    }
 
                     val statusText = when (uiState.state) {
                         ProtectionState.NOT_PROVISIONED -> null
@@ -223,12 +246,6 @@ fun MainScreen(
                         ) {
                             Text(stringResource(R.string.provisioning_help), color = AppColors.ProvisioningLink)
                         }
-                    }
-
-                    TextButton(onClick = {
-                        context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
-                    }) {
-                        Text(stringResource(R.string.privacy_policy), color = AppColors.PrivacyLink)
                     }
 
                     if (uiState.state == ProtectionState.ENABLING ||
@@ -312,41 +329,55 @@ fun MainScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    if (canChangeLauncher) {
-                        OutlinedButton(
-                            onClick = { showIconDialog = true },
-                            modifier = Modifier.fillMaxWidth().then(targetModifier(MainTourTarget.LAUNCHER)),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_hide_launcher),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        GitHubProjectButton(
-                            onClick = { GitHubProjectLauncher.open(context) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                     testAccessControls()
                 }
-                Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                    .padding(end = 12.dp, bottom = 8.dp).zIndex(1f)
-                    .then(targetModifier(MainTourTarget.UPDATES))) {
-                    updateControls()
-                }
             }
-            val bounds = tourTarget?.let { anchors[it] }?.translate(-rootOrigin)
-            if (tourTarget != null && bounds != null && bounds.width > 0 && bounds.height > 0) {
-                MainTourOverlay(
-                    target = tourTarget, bounds = bounds,
-                    step = tourStep + 1, total = tourTargets.size,
-                    freshInstall = tourKind == MainTourKind.UPDATES,
-                    onAdvance = { if (tourStep + 1 >= tourTargets.size) onTourDismiss() else tourStep++ },
-                    onDismiss = onTourDismiss,
+            IconButton(
+                onClick = { menuOpen = true },
+                enabled = !tourActive && settingsSheet == null && !showIconDialog,
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .statusBarsPadding().padding(8.dp).testTag("open_navigation_drawer"),
+            ) {
+                Icon(Icons.Default.Menu, stringResource(R.string.navigation_menu_open))
+            }
+            // Keep the guided tour in the same Compose root as its spotlight anchors.
+            if (tourActive) {
+                TourNavigationSheet(
+                    targetModifier = ::navTargetModifier,
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+            val bounds = tourTarget?.let { anchors[it] }?.translate(-rootOrigin)
+                if (tourTarget != null && bounds != null && bounds.width > 0 && bounds.height > 0) {
+                    MainTourOverlay(
+                        target = tourTarget, bounds = bounds,
+                        step = tourStep + 1, total = tourTargets.size,
+                        freshInstall = false,
+                        onAdvance = { if (tourStep + 1 >= tourTargets.size) onTourDismiss() else tourStep++ },
+                        onDismiss = onTourDismiss,
+                    )
+                }
         }
+    }
+    updateControls()
+
+    if (menuOpen && !tourActive && !aboutOpen) {
+        MainNavigationSheet(
+            onDismiss = { menuOpen = false },
+            onSelect = { destination ->
+                menuOpen = false
+                when (destination) {
+                    BottomDestination.THEME -> settingsSheet = SettingsSheet.THEME
+                    BottomDestination.LANGUAGE -> settingsSheet = SettingsSheet.LANGUAGE
+                    BottomDestination.ABOUT -> aboutOpen = true
+                    BottomDestination.COVER_MODE -> {
+                        if (canChangeLauncher) showIconDialog = true
+                        else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    BottomDestination.UPDATES -> onCheckUpdates()
+                }
+            },
+        )
     }
 
     if (showIconDialog && canChangeLauncher) {
@@ -359,87 +390,88 @@ fun MainScreen(
             onDismiss = { showIconDialog = false },
         )
     }
-}
 
-@Composable
-private fun LanguageSwitcher(
-    selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SelectorButton(
-            label = "RU",
-            selected = selectedLanguage == LanguageManager.RUSSIAN,
-            onClick = { onLanguageSelected(LanguageManager.RUSSIAN) },
-        )
-        SelectorDivider()
-        SelectorButton(
-            label = "EN",
-            selected = selectedLanguage == LanguageManager.ENGLISH,
-            onClick = { onLanguageSelected(LanguageManager.ENGLISH) },
-        )
-    }
-}
-
-@Composable
-private fun ThemeSwitcher(
-    selectedTheme: String,
-    onThemeSelected: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SelectorButton(
-            label = stringResource(R.string.theme_light),
-            selected = selectedTheme == ThemeManager.LIGHT,
-            onClick = { onThemeSelected(ThemeManager.LIGHT) },
-            compact = true,
-        )
-        SelectorDivider()
-        SelectorButton(
-            label = stringResource(R.string.theme_dark),
-            selected = selectedTheme == ThemeManager.DARK,
-            onClick = { onThemeSelected(ThemeManager.DARK) },
-            compact = true,
-        )
-    }
-}
-
-@Composable
-private fun SelectorDivider() {
-    Text(
-        text = "|",
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelSmall,
-    )
-}
-
-@Composable
-private fun SelectorButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    compact: Boolean = false,
-) {
-    TextButton(onClick = onClick) {
-        Text(
-            text = label,
-            color = if (selected) {
-                AppColors.ProvisioningLink
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+    when (settingsSheet) {
+        SettingsSheet.THEME -> SettingsSelectionBottomSheet(
+            title = stringResource(R.string.theme_selection_title),
+            options = listOf(
+                ThemeManager.LIGHT to stringResource(R.string.theme_light_option),
+                ThemeManager.DARK to stringResource(R.string.theme_dark_option),
+            ),
+            selectedValue = selectedTheme,
+            testTag = "theme_selection_sheet",
+            onSelected = { theme ->
+                settingsSheet = null
+                if (theme != selectedTheme) onThemeSelected(theme)
             },
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+            onDismiss = { settingsSheet = null },
         )
+
+        SettingsSheet.LANGUAGE -> SettingsSelectionBottomSheet(
+            title = stringResource(R.string.language_selection_title),
+            options = listOf(
+                LanguageManager.RUSSIAN to stringResource(R.string.language_russian),
+                LanguageManager.ENGLISH to stringResource(R.string.language_english),
+            ),
+            selectedValue = selectedLanguage,
+            testTag = "language_selection_sheet",
+            onSelected = { language ->
+                settingsSheet = null
+                if (language != selectedLanguage) onLanguageSelected(language)
+            },
+            onDismiss = { settingsSheet = null },
+        )
+
+        null -> Unit
+    }
+}
+
+@Composable
+private fun SettingsSelectionBottomSheet(
+    title: String,
+    options: List<Pair<String, String>>,
+    selectedValue: String,
+    testTag: String,
+    onSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    CoverModeBottomSheet(onDismiss = onDismiss, testTag = testTag) {
+        Text(
+            text = title,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Start,
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(12.dp))
+        options.forEach { (value, label) ->
+            val isSelected = value == selectedValue
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .testTag("${testTag}_option_$value")
+                    .clickable(role = Role.Button) { onSelected(value) }
+                    .semantics { selected = isSelected }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(R.string.option_selected),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    Spacer(Modifier.size(24.dp))
+                }
+            }
+        }
     }
 }
 

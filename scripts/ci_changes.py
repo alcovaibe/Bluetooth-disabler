@@ -14,7 +14,7 @@ def classify(paths):
     android = windows = False
     for path in paths:
         # CI infrastructure is deliberately shared and must exercise both platforms.
-        if path in {".gitignore", ".editorconfig", ".github/workflows/ci.yml"} or path.startswith("scripts/ci_"):
+        if path in {".gitignore", ".editorconfig", ".github/workflows/ci.yml"} or (path.startswith("scripts/ci_") and path != "scripts/ci_prepare_gradle.sh"):
             android = windows = True
         elif path.endswith(".md") or path.startswith("docs/") or path in {"LICENSE", "LICENSE-NOTICE"}:
             continue
@@ -27,11 +27,15 @@ def classify(paths):
         elif path.startswith(("app/", "gradle/")) or path in {
             "gradlew", "gradlew.bat", "gradle.properties", "build.gradle.kts", "settings.gradle.kts",
             "keystore.properties.example", "scripts/run_android_tests.sh",
+            "scripts/run_prebuilt_android_tests.sh", "scripts/parse_android_instrumentation.py",
+            "scripts/gradle_ci_retry.py",
             "scripts/android_updates.py", "scripts/android_updates_tests.py", "scripts/verify_update_release_apk.py", "config/android-updates.json",
             ".github/workflows/update-checks.yml",
             "scripts/verify_android_test_results.py", "scripts/audit_dependency_licenses.py",
             ".github/workflows/android-ci.yml", ".github/workflows/android-full-compat.yml",
             ".github/workflows/license-check.yml", ".github/workflows/version-check.yml",
+            ".github/actions/use-gradle-distribution/action.yml",
+            "scripts/ci_prepare_gradle.sh",
         }:
             android = True
         elif path in {"wrangler.jsonc", ".github/workflows/pages.yml",

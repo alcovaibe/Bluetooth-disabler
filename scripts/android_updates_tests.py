@@ -158,6 +158,32 @@ class PublisherTests(unittest.TestCase):
                 request = factory.return_value.open.call_args.args[0]
                 self.assertFalse(request.has_header("Authorization"))
 
+    def test_v150_reissue_requires_exact_source_and_completed_replacement(self):
+        sha = "ff072f8a47d72aa5c5f9ee0799d17e103b61b5bf"
+        run = {"id": 47695996093, "head_sha": "70d5c89159b84fc366c18ba7d76a113e6e122481",
+               "head_branch": "release/replace-v1.5.0-39",
+               "path": ".github/workflows/replace-prerelease-v1.5.0-39.yml",
+               "event": "push", "status": "completed", "conclusion": "success"}
+        job = {"name": "replace", "conclusion": "success", "steps": [
+            {"name": name, "conclusion": "success"} for name in (
+                "Checkout verified main commit",
+                "Verify signed release APK before creating the draft",
+                "Verify build 39 and stage backup",
+                "Replace assets and update tag with rollback on failure")]}
+        ref = {"object": {"type": "commit", "sha": sha}}
+        with patch.object(updates, "api", side_effect=[ref, run, {"jobs": [job]}]):
+            updates.require_successful_build("v1.5.0")
+        for wrong in ({"head_sha": "a" * 40}, {"path": "other.yml"}, {"conclusion": "failure"}):
+            with patch.object(updates, "api", side_effect=[ref, {**run, **wrong}]):
+                with self.assertRaises(ValueError):
+                    updates.require_successful_build("v1.5.0")
+        with patch.object(updates, "api", side_effect=[ref, run, {"jobs": [{**job, "steps": job["steps"][:-1]}]}]):
+            with self.assertRaises(ValueError):
+                updates.require_successful_build("v1.5.0")
+        with patch.object(updates, "api", return_value={"object": {"type": "commit", "sha": "b" * 40}}):
+            with self.assertRaises(ValueError):
+                updates.require_successful_build("v1.5.0")
+
     def test_failed_build_or_wrong_commit_cannot_publish(self):
         sha = "a" * 40
         for runs in ([], [{"head_sha": "b" * 40, "conclusion": "success", "event": "push"}],
@@ -167,6 +193,65 @@ class PublisherTests(unittest.TestCase):
         with patch.object(updates, "api", side_effect=[{"object": {"type": "commit", "sha": sha}},
                           {"workflow_runs": [{"head_sha": sha, "conclusion": "success", "event": "push"}]}]):
             updates.require_successful_build("v1.2.0")
+
+    def test_reissued_v143_requires_actual_signed_asset_replacement_step(self):
+        sha = "a" * 40
+        good_run = {
+            "id": 42607551030, "head_sha": sha,
+            "conclusion": "success", "event": "workflow_run",
+        }
+        success_job = {
+            "name": "replace", "conclusion": "success",
+            "steps": [{
+                "name": "Replace existing prerelease assets and move the source tag",
+                "conclusion": "success",
+            }],
+        }
+        evidence = [
+            {"object": {"type": "commit", "sha": sha}},
+            {"workflow_runs": []},  # No release.yml on the moved tag.
+            {"workflow_runs": [good_run]},
+            {"jobs": [success_job]},
+        ]
+        with patch.object(updates, "api", side_effect=evidence) as get:
+            updates.require_successful_build("v1.4.3")
+            self.assertEqual(get.call_count, 4)
+            self.assertIn("replace-v1.4.3-prerelease.yml", get.call_args_list[2].args[0])
+
+        # Skipped publish stages are not successful evidence even if the
+        # guarded workflow itself concluded green.
+        for jobs in ([], [{**success_job, "steps": []}],
+                     [{**success_job, "steps": [{
+                         "name": "Replace existing prerelease assets and move the source tag",
+                         "conclusion": "skipped",
+                     }]}]):
+            with self.subTest(jobs=jobs), patch.object(updates, "api", side_effect=[
+                {"object": {"type": "commit", "sha": sha}},
+                {"workflow_runs": []}, {"workflow_runs": [good_run]},
+                {"jobs": jobs},
+            ]):
+                with self.assertRaises(ValueError):
+                    updates.require_successful_build("v1.4.3")
+
+        for changed in ({"head_sha": "b" * 40}, {"event": "push"},
+                        {"conclusion": "failure"}, {"id": None}):
+            with self.subTest(changed=changed), patch.object(updates, "api", side_effect=[
+                {"object": {"type": "commit", "sha": sha}},
+                {"workflow_runs": []},
+                {"workflow_runs": [{**good_run, **changed}]},
+            ]):
+                with self.assertRaises(ValueError):
+                    updates.require_successful_build("v1.4.3")
+
+    def test_other_releases_cannot_use_v143_reissue_evidence(self):
+        sha = "a" * 40
+        with patch.object(updates, "api", side_effect=[
+            {"object": {"type": "commit", "sha": sha}},
+            {"workflow_runs": []},
+        ]) as get:
+            with self.assertRaises(ValueError):
+                updates.require_successful_build("v1.4.4")
+            self.assertEqual(get.call_count, 2)
 
     def test_generation_fails_closed_when_apk_not_ready(self):
         release = self.release(); release["assets"] = []
@@ -186,14 +271,30 @@ class PublisherTests(unittest.TestCase):
                 build.assert_not_called()
                 download.assert_not_called()
 
-    def test_workflow_uses_serialized_latest_main_and_postdeploy_check(self):
-        workflow = (updates.ROOT / ".github/workflows/pages.yml").read_text()
+    def test_mirror_keeps_previous_release_without_contacting_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "android.json"
+            original = self.manifest()
+            path.write_bytes(updates.encode(original))
+            release = self.release()
+            release["tag_name"] = "v1.1.0"
+            with patch.object(updates, "baseline", side_effect=AssertionError("Unexpected site access")), patch.object(
+                    updates, "api", return_value=release):
+                updates.generate(mirror=path)
+            self.assertEqual(updates.strict_json(path.read_bytes()), original)
+
+    def test_mirror_workflow_publishes_only_verified_manifest(self):
+        workflow = (updates.ROOT / ".github/workflows/update-mirror.yml").read_text()
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn("ref: main", workflow)
-        self.assertIn("workflows: ['Build and Release']", workflow)
-        self.assertIn("python3 scripts/android_updates.py --verify-live", workflow)
-        self.assertLess(workflow.index("run: python3 scripts/android_updates.py\n"), workflow.index("command: deploy"))
-        self.assertIsNone(updates.validate_manifest(updates.strict_json(updates.OUTPUT.read_bytes()))["release"])
+        self.assertLess(workflow.index("python3 scripts/android_updates.py --mirror"), workflow.index("git push"))
+        self.assertIn("working-directory: published-feed", workflow)
+        self.assertIn("git push origin HEAD:refs/heads/android-update-feed", workflow)
+        self.assertNotIn("git push origin HEAD:main", workflow)
+        client = (updates.ROOT / "app/src/main/java/com/pulse/bluetoothdisable/updates/UpdateUrls.java").read_text()
+        self.assertIn("/Bluetooth-disabler/android-update-feed/android.json", client)
+        mirror = updates.validate_manifest(updates.strict_json(updates.OUTPUT.read_bytes()))
+        self.assertGreaterEqual(mirror["release"]["versionCode"], 37)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Authenticator
 import okhttp3.Call
@@ -27,12 +29,47 @@ internal class InvalidUpdateResponse : IOException("Invalid update response")
 internal class SiteUpdateSource(internal val client: OkHttpClient = newClient()) : UpdateSource, AutoCloseable {
     private val closed = AtomicBoolean()
 
-    override suspend fun load(cached: UpdateSnapshot?): UpdateSnapshot = suspendCancellableCoroutine { continuation ->
+    override suspend fun load(cached: UpdateSnapshot?): UpdateSnapshot = coroutineScope {
+        // A successful HTTP response can still be stale. Both independent hosts
+        // must be checked, even if the primary responds with 200 or 304.
+        val site = async { attempt(UpdateUrls.MANIFEST, cached) }
+        val mirror = async {
+            // The primary's ETag must never be sent to a different origin.
+            attempt(UpdateUrls.MIRROR, cached?.copy(etag = null)).map { it.copy(etag = null) }
+        }
+        val primary = site.await()
+        val secondary = mirror.await()
+        val a = primary.getOrNull()
+        val b = secondary.getOrNull()
+        when {
+            a != null && b != null -> {
+                requireConsistentRelease(a.manifest, b.manifest)
+                if (versionCode(a.manifest) >= versionCode(b.manifest)) a else b
+            }
+            a != null -> a
+            b != null -> b
+            // Preserve a validation failure rather than reporting it as a network error.
+            else -> throw (listOfNotNull(primary.exceptionOrNull(), secondary.exceptionOrNull())
+                .firstOrNull { it is InvalidUpdateResponse } ?: secondary.exceptionOrNull()
+                ?: IOException("Update sources unavailable"))
+        }
+    }
+
+    private suspend fun attempt(url: String, cached: UpdateSnapshot?): Result<UpdateSnapshot> =
+        try {
+            Result.success(fetch(url, cached))
+        } catch (error: IOException) {
+            // CancellationException is deliberately not caught: both HTTP calls
+            // remain children of the controller's cancellable request.
+            Result.failure(error)
+        }
+
+    private suspend fun fetch(url: String, cached: UpdateSnapshot?): UpdateSnapshot = suspendCancellableCoroutine { continuation ->
         if (closed.get()) {
             continuation.resumeWithException(IOException("Update client closed"))
             return@suspendCancellableCoroutine
         }
-        val request = Request.Builder().url(UpdateUrls.manifest(UpdateUrls.MANIFEST).toString())
+        val request = Request.Builder().url(url)
             .get().header("Accept", "application/json")
             .header("User-Agent", "Bluetooth-Disable-Updates/1")
             .header("Cache-Control", "no-cache")
@@ -76,13 +113,25 @@ internal class SiteUpdateSource(internal val client: OkHttpClient = newClient())
             .connectTimeout(5, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS)
             .callTimeout(15, TimeUnit.SECONDS).build()
 
+        private fun versionCode(manifest: UpdateManifest): Int = manifest.release?.versionCode ?: 0
+
+        private fun requireConsistentRelease(a: UpdateManifest, b: UpdateManifest) {
+            val left = a.release ?: return
+            val right = b.release ?: return
+            // Notes can legitimately change after a release edit. APK identity cannot.
+            if (left.versionCode == right.versionCode &&
+                (left.versionName != right.versionName || left.minSdk != right.minSdk)
+            ) throw InvalidUpdateResponse()
+        }
+
         fun parseResponse(response: Response, cached: UpdateSnapshot?): UpdateSnapshot {
             if (response.code == 304) return cached?.takeIf { it.etag != null } ?: throw InvalidUpdateResponse()
             if (response.code in 300..399) throw InvalidUpdateResponse()
             if (response.code != 200) throw IOException("Update server unavailable")
             val body = response.body ?: throw InvalidUpdateResponse()
             val type = body.contentType()
-            if (type?.type != "application" || type.subtype != "json" ||
+            val rawMirror = response.request.url.toString() == UpdateUrls.MIRROR && type?.type == "text" && type.subtype == "plain"
+            if (type == null || (!rawMirror && (type.type != "application" || type.subtype != "json")) ||
                 type.charset(Charsets.UTF_8) != Charsets.UTF_8 || body.contentLength() > UpdateManifest.MAX_BYTES
             ) throw InvalidUpdateResponse()
             val bytes = ByteArrayOutputStream()
@@ -98,8 +147,10 @@ internal class SiteUpdateSource(internal val client: OkHttpClient = newClient())
             val manifest = try { UpdateManifest.parse(bytes.toByteArray()) } catch (_: IllegalArgumentException) {
                 throw InvalidUpdateResponse()
             }
-            val previousCode = cached?.manifest?.release?.versionCode ?: 0
-            if ((manifest.release?.versionCode ?: 0) < previousCode) throw InvalidUpdateResponse()
+            if (cached != null) {
+                if (versionCode(manifest) < versionCode(cached.manifest)) throw InvalidUpdateResponse()
+                requireConsistentRelease(manifest, cached.manifest)
+            }
             val etag = response.header("ETag")?.takeIf { value ->
                 value.length in 2..160 && Regex("(?:W/)?\"[\\x21\\x23-\\x7e]*\"").matches(value)
             }

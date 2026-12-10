@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      prerelease:
+        description: "Publish the verified APK and provisioning QR as a prerelease"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -54,7 +59,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android platform
-        run: sdkmanager "platforms;android-36"
+        run: sdkmanager "platforms;android-37.1"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -146,12 +151,23 @@ jobs:
           APK_PATH: ${{ steps.apk.outputs.apk_path }}
         shell: bash
         run: |
-          gh release create "${RELEASE_TAG}" \
-            "$APK_PATH" \
-            --title "Bluetooth Disable ${RELEASE_TAG}" \
-            --verify-tag \
-            --draft \
-            --notes ""
+          NOTES_FILE="docs/releases/${RELEASE_TAG}.md"
+          NOTES_ARGS=(--notes "")
+          if [ -f "$NOTES_FILE" ]; then
+            NOTES_ARGS=(--notes-file "$NOTES_FILE")
+          fi
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            # An intentionally replaced prerelease may trigger the tag workflow.
+            # Never attempt to create a duplicate release at the same tag.
+            echo "Release ${RELEASE_TAG} already exists; keeping its state and assets."
+          else
+            gh release create "${RELEASE_TAG}" \
+              "$APK_PATH" \
+              --title "Bluetooth Disable ${RELEASE_TAG}" \
+              --verify-tag \
+              --draft \
+              "${NOTES_ARGS[@]}"
+          fi
 
       - name: Generate Device Owner provisioning QR
         id: provisioning
@@ -213,4 +229,15 @@ jobs:
         shell: bash
         run: |
           gh release upload "${RELEASE_TAG}" "$QR_PATH" --clobber
+
+      - name: Publish signed prerelease only after APK and QR are verified
+        if: inputs.prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit "${RELEASE_TAG}" --draft=false --prerelease
+          gh release view "${RELEASE_TAG}" --json isDraft,isPrerelease \
+            --jq 'select(.isDraft == false and .isPrerelease == true) | .isPrerelease' | grep -qx true
 
