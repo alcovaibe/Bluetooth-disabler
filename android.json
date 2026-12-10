@@ -4,13 +4,13 @@
   "channel": "stable",
   "applicationId": "com.pulse.bluetoothdisable",
   "release": {
-    "versionCode": 40,
-    "versionName": "1.5.1",
+    "versionCode": 41,
+    "versionName": "1.5.2",
     "minSdk": 26,
-    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.1",
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.2",
     "notes": {
-      "ru": "Новое меню в правом верхнем углу, обновлённый экран «О приложении» и обучение.",
-      "en": "New top-right menu, updated About screen and onboarding."
+      "ru": "Исправлена проверка обновлений, обновлены заголовки выбора темы и языка.",
+      "en": "Fixed update discovery and updated theme and language selection titles."
     }
   }
 }
