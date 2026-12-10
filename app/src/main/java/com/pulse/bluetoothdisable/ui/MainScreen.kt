@@ -438,6 +438,8 @@ private fun SettingsSelectionBottomSheet(
     CoverModeBottomSheet(onDismiss = onDismiss, testTag = testTag) {
         Text(
             text = title,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Start,
             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
             fontWeight = FontWeight.Bold,
         )

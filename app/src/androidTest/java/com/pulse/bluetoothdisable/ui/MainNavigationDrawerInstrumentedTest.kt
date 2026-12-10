@@ -93,12 +93,16 @@ class MainNavigationDrawerInstrumentedTest {
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_theme").performClick()
         compose.onNodeWithTag("theme_selection_sheet").assertIsDisplayed()
+        compose.onNodeWithText("Темы | Themes").assertIsDisplayed()
+        compose.onNodeWithTag("theme_selection_sheet_option_light").assertIsDisplayed()
+        compose.onNodeWithTag("theme_selection_sheet_option_system").assertDoesNotExist()
         compose.onNodeWithTag("theme_selection_sheet_option_dark").performClick()
         assertEquals(ThemeManager.DARK, theme.value)
 
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_language").performClick()
         compose.onNodeWithTag("language_selection_sheet").assertIsDisplayed()
+        compose.onNodeWithText("Язык | Language").assertIsDisplayed()
         compose.onNodeWithTag("language_selection_sheet_option_ru").performClick()
         assertEquals(LanguageManager.RUSSIAN, language.value)
 
