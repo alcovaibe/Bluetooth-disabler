@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owner_protection_title">Device protection</string>
+    <string name="owner_bluetooth_title">Bluetooth</string>
+    <string name="owner_bluetooth_switch">Bluetooth blocking</string>
+    <string name="owner_blocking_active">Blocking active</string>
+    <string name="owner_blocking_inactive">Blocking inactive</string>
+    <string name="owner_blocking_enabling">Enabling blocking…</string>
+    <string name="owner_blocking_disabling">Disabling blocking…</string>
+    <string name="owner_blocking_error">Could not check blocking</string>
+    <string name="owner_blocking_unknown">Blocking status unknown</string>
+</resources>
