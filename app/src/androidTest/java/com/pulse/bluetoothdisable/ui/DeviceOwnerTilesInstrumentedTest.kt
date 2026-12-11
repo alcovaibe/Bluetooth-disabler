@@ -47,6 +47,7 @@ class DeviceOwnerTilesInstrumentedTest {
         dark: Boolean = false,
         fontScale: Float = 1f,
         compact: Boolean = false,
+        allowLauncherWithoutDeviceOwner: Boolean = false,
         onEnable: () -> Unit = {},
         onDisable: () -> Unit = {},
         onRefresh: () -> Unit = {},
@@ -74,6 +75,7 @@ class DeviceOwnerTilesInstrumentedTest {
                         onLanguageSelected = {}, onThemeSelected = {},
                         onEnableProtection = onEnable, onDisableProtection = onDisable, onRefresh = onRefresh,
                         onLauncherStyleSelected = {}, onRequestAddTile = {},
+                        allowLauncherWithoutDeviceOwner = allowLauncherWithoutDeviceOwner,
                         modifier = if (compact) Modifier.width(320.dp).height(420.dp) else Modifier,
                     )
                 }
@@ -215,6 +217,18 @@ class DeviceOwnerTilesInstrumentedTest {
             compose.onNodeWithText(localized.getString(expected.first)).assertExists()
             compose.onNodeWithText(localized.getString(expected.second)).assertExists()
         }
+    }
+
+    @Test fun internalLauncherAllowanceDoesNotEnableTheOwnerRedesign() {
+        val state = mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false))
+        val localized = render(state, allowLauncherWithoutDeviceOwner = true)
+        compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
+        compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
+        compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
+        compose.onNodeWithTag("main_navigation_drag_handle").assertIsDisplayed()
+        compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
+        compose.onNodeWithText("Change app icon").assertIsDisplayed()
     }
 
     @Test fun largeTextAndCompactScreenKeepSwitchAndMenuWithinBounds() {
