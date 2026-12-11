@@ -141,3 +141,7 @@ CI выполняет unit-тесты, Android Lint, сборку приложе
 Bluetooth Disable распространяется по лицензии **GNU General Public License v3.0 or later (GPL-3.0-or-later)**.
 
 Полный текст лицензии находится в [LICENSE](LICENSE), дополнительные сведения — в [LICENSE-NOTICE](LICENSE-NOTICE).
+
+## Блокировка доменов (Android)
+
+[Domain Blocker: поддержка браузеров, ограничения и проверка](docs/domain-blocker.md). Модуль выключен по умолчанию.

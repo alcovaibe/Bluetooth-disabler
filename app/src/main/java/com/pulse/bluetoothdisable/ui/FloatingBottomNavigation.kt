@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +28,7 @@ import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.ui.tour.MainTourTarget
 import com.pulse.bluetoothdisable.updates.UpdateIcon
 
-internal enum class BottomDestination { THEME, LANGUAGE, ABOUT, COVER_MODE, UPDATES }
+internal enum class BottomDestination { THEME, LANGUAGE, ABOUT, COVER_MODE, UPDATES, DOMAIN_BLOCKING }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,13 +84,14 @@ private fun NavigationRows(
     val itemColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f)
         Color(0xFF64B5F6) else Color(0xFF1565C0)
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
-        BottomDestination.entries.forEachIndexed { index, destination ->
+        BottomDestination.entries.filter { enabled || it != BottomDestination.DOMAIN_BLOCKING }.forEachIndexed { index, destination ->
             val target = when (destination) {
                 BottomDestination.THEME -> MainTourTarget.THEME
                 BottomDestination.LANGUAGE -> MainTourTarget.LANGUAGE
                 BottomDestination.ABOUT -> MainTourTarget.ABOUT
                 BottomDestination.COVER_MODE -> MainTourTarget.COVER_MODE
                 BottomDestination.UPDATES -> MainTourTarget.UPDATES
+                BottomDestination.DOMAIN_BLOCKING -> null
             }
             val label = when (destination) {
                 BottomDestination.THEME -> stringResource(R.string.navigation_theme)
@@ -97,11 +99,12 @@ private fun NavigationRows(
                 BottomDestination.ABOUT -> stringResource(R.string.about_app_title)
                 BottomDestination.COVER_MODE -> stringResource(R.string.navigation_cover_mode)
                 BottomDestination.UPDATES -> stringResource(R.string.navigation_updates)
+                BottomDestination.DOMAIN_BLOCKING -> stringResource(R.string.domain_title)
             }
             if (index != 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .then(targetModifier(target))
+                    .then(target?.let(targetModifier) ?: Modifier)
                     .then(if (enabled) Modifier.testTag(if (destination == BottomDestination.UPDATES) "check_updates" else "bottom_nav_${destination.name.lowercase()}") else Modifier)
                     .clickable(enabled = enabled, role = Role.Button) { onSelect(destination) }
                     .padding(horizontal = 4.dp, vertical = 12.dp),
@@ -115,6 +118,7 @@ private fun NavigationRows(
                         BottomDestination.COVER_MODE -> Image(painterResource(R.drawable.cover_mode_nav_icon), null,
                             Modifier.size(28.dp), colorFilter = ColorFilter.tint(itemColor))
                         BottomDestination.UPDATES -> Icon(UpdateIcon, null, tint = itemColor)
+                        BottomDestination.DOMAIN_BLOCKING -> Icon(Icons.Default.Block, null, tint = itemColor)
                     }
                 }
                 Spacer(Modifier.width(16.dp))
