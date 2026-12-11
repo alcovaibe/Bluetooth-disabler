@@ -42,8 +42,10 @@ internal class DomainBlockerController(context: Context) {
     }
 
     private fun change(transform: (DomainSettings) -> DomainSettings): DomainBlockerState = synchronized(lock) {
-        val available = capabilities.chrome()
-        val samsung = capabilities.samsungInstalled()
+        val available = runCatching { capabilities.chrome() }.getOrElse {
+            return@synchronized DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false)
+        }
+        val samsung = runCatching { capabilities.samsungInstalled() }.getOrDefault(false)
         val owner = runCatching { chrome.isOwner() }.getOrDefault(false)
         var settings = try {
             store.read()

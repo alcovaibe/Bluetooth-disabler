@@ -11,9 +11,9 @@ internal object DomainNormalizer {
     fun normalize(input: String): String? {
         val value = input.trim()
         if (value.isEmpty() || value.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return null
-        val url = if ("://" in value) value else "https://$value"
+        val url = if (Regex("^[A-Za-z][A-Za-z0-9+.-]*://").containsMatchIn(value)) value else "https://$value"
         val uri = runCatching { URI(url) }.getOrNull() ?: return null
-        if (uri.scheme.lowercase(Locale.ROOT) !in setOf("http", "https")) return null
+        if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https")) return null
         val authority = uri.rawAuthority ?: return null
         if (authority.any { it in "@%*[]" }) return null
         val host = authority.substringBefore(':').removeSuffix(".")

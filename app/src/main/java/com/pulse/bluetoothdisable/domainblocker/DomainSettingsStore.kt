@@ -77,5 +77,7 @@ internal class DomainSettingsStore(context: Context) {
             file.failWrite(stream)
             throw error
         }
+        // AtomicFile can log certain I/O failures instead of throwing; never change DPM without a verified journal.
+        check(read() == settings)
     }
 }

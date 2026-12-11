@@ -120,7 +120,7 @@ fun MainScreen(
     val context = LocalContext.current
     var domainOpen by rememberSaveable { mutableStateOf(false) }
     if (domainOpen) {
-        com.pulse.bluetoothdisable.domainblocker.DomainBlockerScreen { domainOpen = false }
+        com.pulse.bluetoothdisable.domainblocker.DomainBlockerScreen(uiState.isDeviceOwner) { domainOpen = false }
         return
     }
 

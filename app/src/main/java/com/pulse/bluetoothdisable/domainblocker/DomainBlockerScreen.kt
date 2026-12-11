@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun DomainBlockerScreen(onBack: () -> Unit) {
+internal fun DomainBlockerScreen(ownerSignal: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val controller = remember(context) { DomainBlockerController(context) }
     val scope = rememberCoroutineScope()
@@ -39,7 +39,8 @@ internal fun DomainBlockerScreen(onBack: () -> Unit) {
             finally { busy = false }
         }
     }
-    LaunchedEffect(controller) {
+    LaunchedEffect(controller, ownerSignal) {
+        busy = true
         try { state = withContext(Dispatchers.IO) { controller.refresh() } }
         finally { busy = false }
     }
