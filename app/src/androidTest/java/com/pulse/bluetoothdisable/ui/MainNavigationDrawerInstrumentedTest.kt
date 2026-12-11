@@ -25,7 +25,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.4.2",
+                    appVersion = "1.5.3",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,
@@ -47,8 +47,10 @@ class MainNavigationDrawerInstrumentedTest {
         }
         compose.onNodeWithTag("floating_bottom_navigation").assertDoesNotExist()
         compose.onNodeWithTag("main_navigation_drawer").assertDoesNotExist()
+        compose.onNodeWithTag("device_owner_bluetooth_card").assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").assertIsDisplayed().performClick()
         compose.onNodeWithTag("main_navigation_drawer").assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drag_handle").assertDoesNotExist()
         for (item in listOf("bottom_nav_theme", "bottom_nav_language", "bottom_nav_about",
             "bottom_nav_cover_mode", "check_updates")) {
             compose.onNodeWithTag(item).assertIsDisplayed()
@@ -71,7 +73,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.4.2",
+                    appVersion = "1.5.3",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,
