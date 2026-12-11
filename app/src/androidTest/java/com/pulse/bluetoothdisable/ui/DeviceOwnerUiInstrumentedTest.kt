@@ -49,7 +49,7 @@ class DeviceOwnerUiInstrumentedTest {
             compose.onNodeWithText(LanguageManager.wrapContext(context)
                 .getString(com.pulse.bluetoothdisable.R.string.message_not_provisioned)).assertIsDisplayed()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
-            compose.onNodeWithTag("main_navigation_drag_handle").assertIsDisplayed()
+            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
@@ -64,7 +64,7 @@ class DeviceOwnerUiInstrumentedTest {
             compose.waitUntil(10_000) { model.uiState.value.isDeviceOwner }
             compose.onNodeWithTag("device_owner_bluetooth_card").assertIsDisplayed()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
-            compose.onNodeWithTag("main_navigation_drag_handle").assertDoesNotExist()
+            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed().performClick()
             compose.onNodeWithText("Change app icon").assertIsDisplayed()
             compose.onNodeWithText("CANCEL").performClick()

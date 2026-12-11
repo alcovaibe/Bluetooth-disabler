@@ -186,7 +186,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val localized = render(state)
         compose.onNodeWithTag("device_owner_bluetooth_card").assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
-        compose.onNodeWithTag("main_navigation_drag_handle").assertDoesNotExist()
+        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("bottom_nav_theme").performClick()
         compose.onNodeWithTag("theme_selection_sheet_option_light").performClick()
 
@@ -198,7 +198,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText(localized.getString(R.string.provisioning_help)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
-        compose.onNodeWithTag("main_navigation_drag_handle").assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test fun unmanagedStatesRetainLegacyMessagesAndButtons() {
@@ -226,7 +226,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
         compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
-        compose.onNodeWithTag("main_navigation_drag_handle").assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
         compose.onNodeWithText("Change app icon").assertIsDisplayed()
     }
