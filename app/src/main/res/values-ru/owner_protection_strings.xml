@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owner_protection_title">Защита устройства</string>
+    <string name="owner_bluetooth_title">Bluetooth</string>
+    <string name="owner_bluetooth_switch">Блокировка Bluetooth</string>
+    <string name="owner_blocking_active">Блокировка активна</string>
+    <string name="owner_blocking_inactive">Блокировка неактивна</string>
+    <string name="owner_blocking_enabling">Включение блокировки…</string>
+    <string name="owner_blocking_disabling">Отключение блокировки…</string>
+    <string name="owner_blocking_error">Не удалось проверить блокировку</string>
+    <string name="owner_blocking_unknown">Состояние блокировки неизвестно</string>
+</resources>

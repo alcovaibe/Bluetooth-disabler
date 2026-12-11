@@ -44,7 +44,12 @@ class DeviceOwnerUiInstrumentedTest {
                 assertEquals(false, state.isDeviceOwner)
                 assertEquals(ProtectionState.NOT_PROVISIONED, state.state)
             }
+            compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
+            compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
+            compose.onNodeWithText(LanguageManager.wrapContext(context)
+                .getString(com.pulse.bluetoothdisable.R.string.message_not_provisioned)).assertIsDisplayed()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
+            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
@@ -57,7 +62,9 @@ class DeviceOwnerUiInstrumentedTest {
             lateinit var model: MainViewModel
             scenario.onActivity { model = ViewModelProvider(it)[MainViewModel::class.java] }
             compose.waitUntil(10_000) { model.uiState.value.isDeviceOwner }
+            compose.onNodeWithTag("device_owner_bluetooth_card").assertIsDisplayed()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
+            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed().performClick()
             compose.onNodeWithText("Change app icon").assertIsDisplayed()
             compose.onNodeWithText("CANCEL").performClick()
@@ -66,6 +73,8 @@ class DeviceOwnerUiInstrumentedTest {
             scenario.onActivity { model.refresh() }
             compose.waitUntil(10_000) { !model.uiState.value.isDeviceOwner }
             assertEquals(ProtectionState.NOT_PROVISIONED, model.uiState.value.state)
+            compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
+            compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed().performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
