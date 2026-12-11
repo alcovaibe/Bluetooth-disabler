@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="domain_title">Domain blocking</string>
+    <string name="domain_back">Back</string>
+    <string name="domain_enable">Enable domain blocking</string>
+    <string name="domain_off">Module disabled</string>
+    <string name="domain_no_owner">Device Owner is required to apply or remove policies.</string>
+    <string name="domain_no_chrome">Google Chrome is not installed.</string>
+    <string name="domain_old_chrome">Chrome is disabled or below version 86.</string>
+    <string name="domain_sent">Chrome policy submitted and read back; verify at chrome://policy.</string>
+    <string name="domain_allowlist">Policy submitted; existing URLAllowlist may override blocking.</string>
+    <string name="domain_error">Policy or storage operation failed. Refresh to retry; restrictions may remain.</string>
+    <string name="domain_chrome_available">Google Chrome: compatible</string>
+    <string name="domain_samsung_unsupported">Samsung Internet: not supported (Knox license and privileges required).</string>
+    <string name="domain_samsung_absent">Samsung Internet: not installed; Knox integration unavailable.</string>
+    <string name="domain_scope">Browser navigation only. Other browsers, apps and WebView are not covered.</string>
+    <string name="domain_count">Enabled rules: %1$d / %2$d</string>
+    <string name="domain_add">Add</string>
+    <string name="domain_clear">Clear</string>
+    <string name="domain_refresh">Refresh</string>
+    <string name="domain_search">Search domains</string>
+    <string name="domain_edit">Edit</string>
+    <string name="domain_delete">Delete</string>
+    <string name="domain_input">Domain or HTTP(S) URL</string>
+    <string name="domain_invalid">Invalid, overly broad or duplicate domain.</string>
+    <string name="domain_save">Save</string>
+    <string name="domain_cancel">Cancel</string>
+    <string name="domain_clear_confirm">Remove all rules and the Chrome restrictions owned by this module?</string>
+</resources>
