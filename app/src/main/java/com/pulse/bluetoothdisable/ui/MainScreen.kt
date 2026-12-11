@@ -179,13 +179,14 @@ fun MainScreen(
                                 .testTag("device_owner_protection_title"),
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        DeviceOwnerProtectionCard(
-                            uiState = uiState,
-                            onEnableProtection = onEnableProtection,
-                            onDisableProtection = onDisableProtection,
-                            onRefresh = onRefresh,
-                            modifier = targetModifier(MainTourTarget.PROTECTION),
-                        )
+                        Box(modifier = targetModifier(MainTourTarget.PROTECTION)) {
+                            DeviceOwnerProtectionCard(
+                                uiState = uiState,
+                                onEnableProtection = onEnableProtection,
+                                onDisableProtection = onDisableProtection,
+                                onRefresh = onRefresh,
+                            )
+                        }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 
