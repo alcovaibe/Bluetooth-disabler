@@ -4,13 +4,13 @@
   "channel": "stable",
   "applicationId": "com.pulse.bluetoothdisable",
   "release": {
-    "versionCode": 41,
-    "versionName": "1.5.2",
+    "versionCode": 42,
+    "versionName": "1.5.3",
     "minSdk": 26,
-    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.2",
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.3",
     "notes": {
-      "ru": "Исправлена проверка обновлений, обновлены заголовки выбора темы и языка.",
-      "en": "Fixed update discovery and updated theme and language selection titles."
+      "ru": "Новый главный экран Device Owner: плитка Bluetooth, переключатель блокировки, адаптация к темам и языкам.",
+      "en": "Redesigned Device Owner home screen with a Bluetooth tile, blocking switch, and theme and language support."
     }
   }
 }
