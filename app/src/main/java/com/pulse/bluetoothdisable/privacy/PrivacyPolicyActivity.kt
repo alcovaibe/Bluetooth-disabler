@@ -110,7 +110,15 @@ class PrivacyPolicyActivity : ComponentActivity() {
                 onDispose { }
             }
             BluetoothDisableTheme(darkTheme = dark) {
-                PrivacyPolicyScreen(language, onClose = ::finish)
+                PrivacyPolicyScreen(language, onClose = ::finish) { lang, cache ->
+                    val document = PolicyPdf.forLanguage(lang)
+                    OkHttpPrivacyTransport().use { transport ->
+                        val file = document.load(cache, transport) {
+                            assets.open("privacy/${document.language}.pdf").use { it.readBytes() }
+                        }
+                        renderPolicy(file)
+                    }
+                }
             }
         }
     }
@@ -129,9 +137,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
 internal fun PrivacyPolicyScreen(
     language: String,
     onClose: () -> Unit,
-    load: (String, java.io.File) -> List<android.graphics.Bitmap> = { lang, cache ->
-        OkHttpPrivacyTransport().use { renderPolicy(PolicyPdf.forLanguage(lang).load(cache, it)) }
-    },
+    load: (String, java.io.File) -> List<android.graphics.Bitmap>,
 ) {
     val context = LocalContext.current
     var attempt by remember { mutableStateOf(0) }

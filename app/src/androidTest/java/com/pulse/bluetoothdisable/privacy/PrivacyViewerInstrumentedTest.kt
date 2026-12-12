@@ -28,6 +28,25 @@ import org.junit.runner.RunWith
 class PrivacyViewerInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun bothBundledEditionsMatchTheSignedAppAndRender() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        for (document in listOf(PolicyPdf.ru, PolicyPdf.en)) {
+            val file = File.createTempFile("policy-test-", ".pdf", context.cacheDir)
+            try {
+                val bytes = context.assets.open("privacy/${document.language}.pdf").use { it.readBytes() }
+                assertEquals(document.size, bytes.size)
+                val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+                assertEquals(document.sha256, hash.joinToString("") { "%02x".format(it) })
+                file.writeBytes(bytes)
+                val pages = renderPolicy(file)
+                assertEquals(2, pages.size)
+                pages.forEach { it.recycle() }
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
     @Test fun failedLoadCanRetryRenderZoomAndClose() {
         val first = AtomicBoolean(true)
         val closed = AtomicBoolean()

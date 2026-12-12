@@ -28,11 +28,30 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
         return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } == sha256
     }
 
-    fun load(cache: File, transport: PrivacyTransport): File {
+    fun load(cache: File, transport: PrivacyTransport, bundled: (() -> ByteArray)? = null): File {
         val target = File(cache, "policy-$sha256.pdf")
         if (target.length() == size.toLong() && verified(target.readBytes())) return target
+        val bytes = try {
+            download(transport)
+        } catch (failure: IOException) {
+            // A missing deployment or offline first launch must not hide this edition.
+            val local = bundled?.invoke() ?: throw failure
+            if (!verified(local)) throw IOException("Bundled policy integrity", failure)
+            local
+        }
+        val tmp = File.createTempFile("policy-", ".part", cache)
+        try {
+            tmp.writeBytes(bytes)
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            tmp.delete()
+        }
+        return target
+    }
+
+    private fun download(transport: PrivacyTransport): ByteArray {
         val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${EDITION}-print.pdf")
-        val bytes = transport.get(uri).use { reply ->
+        return transport.get(uri).use { reply ->
             if (reply.code() != 200 || reply.header("Content-Type")?.substringBefore(';')?.trim() != "application/pdf")
                 throw IOException("Unexpected policy response")
             reply.header("Content-Length")?.let { if (it.toLongOrNull() != size.toLong()) throw IOException("Policy length") }
@@ -43,14 +62,6 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
                 data
             }
         }
-        val tmp = File.createTempFile("policy-", ".part", cache)
-        try {
-            tmp.writeBytes(bytes)
-            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-            tmp.delete()
-        }
-        return target
     }
 }
 
