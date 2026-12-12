@@ -12,7 +12,18 @@ class PolicyPdfTest {
     private val source = "%PDF-fixture"
     private val doc = PolicyPdf("ru", source.length, MessageDigest.getInstance("SHA-256")
         .digest(source.toByteArray()).joinToString("") { "%02x".format(it) })
-    private val url = "https://bluetoothdisable.app/privacy/ru/policy-v2-print.pdf"
+    private val url = "https://bluetoothdisable.app/privacy/ru/policy-v3-print.pdf"
+
+    @Test fun firstOfflineOpenVerifiesBundledBytesAndReusesCache() {
+        val transport = FakePrivacyTransport().apply { failure = IOException("offline") }
+        assertThrows(IOException::class.java) {
+            doc.load(folder.root, transport) { "%PDF-altered".toByteArray() }
+        }
+        val file = doc.load(folder.root, transport) { source.toByteArray() }
+        assertEquals(source, file.readText())
+        assertEquals(file, doc.load(folder.root, transport) { error("cache should win") })
+        assertEquals(listOf(url, url), transport.requests)
+    }
 
     @Test fun validatesCacheAndRejectsChangedResponses() {
         val transport = FakePrivacyTransport()

@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
+import com.pulse.bluetoothdisable.policy.Restriction
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,6 +109,8 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     tourKind: MainTourKind = MainTourKind.NONE,
     onTourDismiss: () -> Unit = {},
+    cardStates: Map<Restriction, ProtectionUiState> = emptyMap(),
+    onCardChange: (Restriction, Boolean?) -> Unit = { _, _ -> },
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
@@ -146,6 +149,12 @@ fun MainScreen(
         }
     }
 
+    var domainsOpen by rememberSaveable { mutableStateOf(false) }
+    if (domainsOpen && uiState.isDeviceOwner && Restriction.DOMAINS.visible) {
+        com.pulse.bluetoothdisable.domainblocker.DomainBlockerScreen(true) { domainsOpen = false }
+        return
+    }
+
     if (aboutOpen) {
         AboutAppScreen(
             appVersion = appVersion,
@@ -179,15 +188,41 @@ fun MainScreen(
                                 .testTag("device_owner_protection_title"),
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        Box(modifier = targetModifier(MainTourTarget.PROTECTION)) {
-                            DeviceOwnerProtectionCard(
-                                uiState = uiState,
-                                onEnableProtection = onEnableProtection,
-                                onDisableProtection = onDisableProtection,
-                                onRefresh = onRefresh,
-                            )
+                        val labels = mapOf(
+                            Restriction.BLUETOOTH to stringResource(R.string.owner_bluetooth_title),
+                            Restriction.CAMERAS to stringResource(R.string.owner_cameras),
+                            Restriction.MICROPHONE to stringResource(R.string.owner_microphone),
+                            Restriction.LOCATION to stringResource(R.string.owner_location),
+                            Restriction.WIFI to stringResource(R.string.owner_wifi),
+                            Restriction.DOMAINS to stringResource(R.string.domain_title),
+                        )
+                        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                        val collator = remember(locale) { java.text.Collator.getInstance(locale) }
+                        val visible = labels.keys.filter { it.visible }.sortedWith { a, b ->
+                            collator.compare(labels.getValue(a), labels.getValue(b))
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
+                        visible.forEach { kind ->
+                            val label = labels.getValue(kind)
+                            when (kind) {
+                                Restriction.BLUETOOTH -> Box(targetModifier(MainTourTarget.PROTECTION)) {
+                                    DeviceOwnerProtectionCard(kind, label, uiState,
+                                        onEnableProtection, onDisableProtection, onRefresh)
+                                }
+                                Restriction.DOMAINS -> androidx.compose.material3.Card(
+                                    onClick = { domainsOpen = true },
+                                    modifier = Modifier.fillMaxWidth().testTag("device_owner_domain_card"),
+                                ) {
+                                    Text(label, Modifier.padding(20.dp), style = MaterialTheme.typography.headlineSmall)
+                                }
+                                else -> DeviceOwnerProtectionCard(
+                                    kind, label, cardStates[kind] ?: ProtectionUiState(),
+                                    onEnableProtection = { onCardChange(kind, true) },
+                                    onDisableProtection = { onCardChange(kind, false) },
+                                    onRefresh = { onCardChange(kind, null) },
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
                     }
 
                     val policyPrefs = remember(context) {
@@ -360,7 +395,6 @@ fun MainScreen(
                 TourNavigationSheet(
                     targetModifier = ::navTargetModifier,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    showDragHandle = !uiState.isDeviceOwner,
                 )
             }
             val bounds = tourTarget?.let { anchors[it] }?.translate(-rootOrigin)
@@ -379,7 +413,6 @@ fun MainScreen(
 
     if (menuOpen && !tourActive && !aboutOpen) {
         MainNavigationSheet(
-            showDragHandle = !uiState.isDeviceOwner,
             onDismiss = { menuOpen = false },
             onSelect = { destination ->
                 menuOpen = false

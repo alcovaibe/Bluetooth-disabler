@@ -61,8 +61,8 @@ android {
         applicationId = "com.pulse.bluetoothdisable"
         minSdk = 26
         targetSdk = 37
-        versionCode = 42
-        versionName = "1.5.3"
+        versionCode = 43
+        versionName = "1.6"
 
         buildConfigField("String", "APP_VERSION", "\"$versionName\"")
         buildConfigField("boolean", "PUBLIC_UPDATE_CHECKS", "true")
@@ -156,6 +156,7 @@ androidComponents {
 
 dependencies {
     implementation(libs.okhttp)
+    implementation("com.google.guava:guava:33.5.0-android")
     implementation(libs.jsoup)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

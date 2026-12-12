@@ -9,4 +9,10 @@
     <string name="owner_blocking_disabling">Отключение блокировки…</string>
     <string name="owner_blocking_error">Не удалось проверить блокировку</string>
     <string name="owner_blocking_unknown">Состояние блокировки неизвестно</string>
+    <string name="owner_cameras">Камеры</string>
+    <string name="owner_microphone">Микрофон</string>
+    <string name="owner_location">Геолокация</string>
+    <string name="owner_wifi">Wi-Fi</string>
+    <string name="owner_switch_label">Блокировать %1$s</string>
+    <string name="owner_policy_unavailable">Проверьте статус Device Owner и поддержку функции на устройстве.</string>
 </resources>

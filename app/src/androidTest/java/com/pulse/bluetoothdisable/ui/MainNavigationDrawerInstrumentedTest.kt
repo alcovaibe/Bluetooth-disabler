@@ -25,7 +25,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.5.3",
+                    appVersion = "1.6",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,
@@ -73,7 +73,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.5.3",
+                    appVersion = "1.6",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,

@@ -132,6 +132,8 @@ class MainActivity : ComponentActivity() {
             BluetoothDisableTheme(darkTheme = darkTheme) {
                 MainScreen(
                     uiState = uiState,
+                    cardStates = viewModel.cards.collectAsState().value,
+                    onCardChange = viewModel::changeCard,
                     appVersion = BuildConfig.APP_VERSION,
                     launcherIconHidden = launcherIconHidden,
                     selectedLauncherStyle = selectedLauncherStyle,

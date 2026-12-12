@@ -1,6 +1,12 @@
 package com.pulse.bluetoothdisable.ui
 
 import android.content.Context
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import com.pulse.bluetoothdisable.admin.AppDeviceAdminReceiver
+import com.pulse.bluetoothdisable.policy.Restriction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,15 +50,50 @@ class DeviceOwnerUiInstrumentedTest {
                 assertEquals(false, state.isDeviceOwner)
                 assertEquals(ProtectionState.NOT_PROVISIONED, state.state)
             }
+            compose.onNodeWithTag("device_owner_camera_card").assertDoesNotExist()
             compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
             compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
             compose.onNodeWithText(LanguageManager.wrapContext(context)
                 .getString(com.pulse.bluetoothdisable.R.string.message_not_provisioned)).assertIsDisplayed()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
-            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("bottom_nav_cover_mode").assertIsDisplayed()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Change app icon").assertDoesNotExist()
+        }
+    }
+
+    @Test fun cameraPolicyRoundTripLeavesBluetoothUntouched() {
+        org.junit.Assume.assumeTrue(context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+        deviceOwner.provision()
+        val manager = context.getSystemService(DevicePolicyManager::class.java)
+        val admin = ComponentName(context, AppDeviceAdminReceiver::class.java)
+        // The fixture starts unmanaged. Check the effective system policy
+        // independently of the app's per-admin readback.
+        val initial = manager.getCameraDisabled(null)
+        val restrictions = manager.getUserRestrictions(admin)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var model: MainViewModel
+                scenario.onActivity { model = ViewModelProvider(it)[MainViewModel::class.java] }
+                fun awaitState(blocked: Boolean) {
+                    val expected = if (blocked) ProtectionState.PROTECTED else ProtectionState.READY
+                    compose.waitUntil(10_000) { model.cards.value[Restriction.CAMERAS]?.state == expected }
+                    assertEquals(blocked, manager.getCameraDisabled(null))
+                    if (android.os.Build.VERSION.SDK_INT != 34) {
+                        assertEquals(blocked, manager.getCameraDisabled(admin))
+                    }
+                }
+                awaitState(initial)
+                repeat(2) { pass ->
+                    compose.onNodeWithTag("camera_blocking_switch").performScrollTo().performClick()
+                    awaitState(if (pass == 0) !initial else initial)
+                    val key = android.os.UserManager.DISALLOW_BLUETOOTH
+                    assertEquals(restrictions.getBoolean(key), manager.getUserRestrictions(admin).getBoolean(key))
+                }
+            }
+        } finally {
+            manager.setCameraDisabled(admin, initial)
         }
     }
 
@@ -73,6 +114,7 @@ class DeviceOwnerUiInstrumentedTest {
             scenario.onActivity { model.refresh() }
             compose.waitUntil(10_000) { !model.uiState.value.isDeviceOwner }
             assertEquals(ProtectionState.NOT_PROVISIONED, model.uiState.value.state)
+            compose.onNodeWithTag("device_owner_camera_card").assertDoesNotExist()
             compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
             compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
             compose.onNodeWithTag("open_navigation_drawer").performClick()
