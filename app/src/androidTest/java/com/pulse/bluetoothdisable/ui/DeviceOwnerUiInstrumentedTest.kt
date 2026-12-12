@@ -68,7 +68,9 @@ class DeviceOwnerUiInstrumentedTest {
         deviceOwner.provision()
         val manager = context.getSystemService(DevicePolicyManager::class.java)
         val admin = ComponentName(context, AppDeviceAdminReceiver::class.java)
-        val initial = manager.getCameraDisabled(admin)
+        // The fixture starts unmanaged. Check the effective system policy
+        // independently of the app's per-admin readback.
+        val initial = manager.getCameraDisabled(null)
         val restrictions = manager.getUserRestrictions(admin)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -77,7 +79,10 @@ class DeviceOwnerUiInstrumentedTest {
                 fun awaitState(blocked: Boolean) {
                     val expected = if (blocked) ProtectionState.PROTECTED else ProtectionState.READY
                     compose.waitUntil(10_000) { model.cards.value[Restriction.CAMERAS]?.state == expected }
-                    assertEquals(blocked, manager.getCameraDisabled(admin))
+                    assertEquals(blocked, manager.getCameraDisabled(null))
+                    if (android.os.Build.VERSION.SDK_INT != 34) {
+                        assertEquals(blocked, manager.getCameraDisabled(admin))
+                    }
                 }
                 awaitState(initial)
                 repeat(2) { pass ->

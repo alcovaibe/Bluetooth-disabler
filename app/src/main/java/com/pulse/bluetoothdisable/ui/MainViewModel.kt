@@ -52,10 +52,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeCard(kind: Restriction, block: Boolean?) {
-        if (kind !in Restriction.additional || cardJobs[kind]?.isActive == true) return
+        if (kind !in Restriction.additional || !_uiState.value.isDeviceOwner) return
+        if (block == null && cardJobs[kind]?.isActive == true) return
         val current = _cards.value[kind]?.state
         if (block == true && current != ProtectionState.READY) return
         if (block == false && current != ProtectionState.PROTECTED) return
+        // A refresh must not swallow a tap on an enabled switch. The state
+        // checks above already reject taps while a write is in progress.
+        cardJobs[kind]?.cancel()
         cardJobs[kind] = viewModelScope.launch {
             if (block != null) {
                 val transition = if (block) ProtectionState.ENABLING else ProtectionState.DISABLING

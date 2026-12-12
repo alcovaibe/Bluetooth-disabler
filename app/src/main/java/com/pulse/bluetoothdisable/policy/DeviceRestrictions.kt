@@ -48,7 +48,14 @@ internal class DeviceRestrictions(private val app: Context) {
                     delay(100)
                 }
             }
-            val active = read(kind)
+            var active = read(kind)
+            if (kind == Restriction.CAMERAS && block != null) {
+                for (attempt in 1..10) {
+                    if (active == block) break
+                    delay(100)
+                    active = read(kind)
+                }
+            }
             when {
                 block != null && active != block -> ProtectionUiState(ProtectionState.ERROR,
                     if (block) ProtectionError.ENABLE_NOT_CONFIRMED else ProtectionError.DISABLE_NOT_CONFIRMED)
@@ -69,7 +76,12 @@ internal class DeviceRestrictions(private val app: Context) {
     }
 
     private fun read(kind: Restriction): Boolean = when (kind) {
-        Restriction.CAMERAS -> dpm.getCameraDisabled(admin)
+        // Early Android 14 builds only query the local policy for a non-null
+        // admin, even though a Device Owner writes a global restriction. Its
+        // own restriction bundle includes both scopes. Never claim another
+        // administrator's block by relying on getCameraDisabled(null) alone.
+        Restriction.CAMERAS -> dpm.getCameraDisabled(admin) ||
+            (Build.VERSION.SDK_INT == 34 && restricted("no_camera") && dpm.getCameraDisabled(null))
         Restriction.MICROPHONE -> restricted(UserManager.DISALLOW_UNMUTE_MICROPHONE)
         Restriction.LOCATION -> restricted(UserManager.DISALLOW_SHARE_LOCATION)
         Restriction.WIFI -> if (Build.VERSION.SDK_INT >= 33) {
