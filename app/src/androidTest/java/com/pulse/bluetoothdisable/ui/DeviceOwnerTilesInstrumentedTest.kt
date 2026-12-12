@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
+import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
@@ -51,6 +52,8 @@ class DeviceOwnerTilesInstrumentedTest {
         onEnable: () -> Unit = {},
         onDisable: () -> Unit = {},
         onRefresh: () -> Unit = {},
+        camera: MutableState<ProtectionUiState> = mutableStateOf(ProtectionUiState()),
+        onCamera: (Boolean?) -> Unit = {},
     ): Context {
         val configuration = Configuration(app.resources.configuration).apply {
             setLocales(LocaleList(Locale.forLanguageTag(language)))
@@ -66,13 +69,18 @@ class DeviceOwnerTilesInstrumentedTest {
             ) {
                 BluetoothDisableTheme(darkTheme = dark) {
                     MainScreen(
-                        uiState = state.value, appVersion = "1.5.3",
+                        uiState = state.value, appVersion = "1.6",
                         launcherIconHidden = false, selectedLauncherStyle = LauncherStyle.DEFAULT,
                         tileAdded = true, canRequestTile = true,
                         selectedLanguage = language,
                         selectedTheme = if (dark) ThemeManager.DARK else ThemeManager.LIGHT,
                         showHideAction = false, onHideToCover = {},
                         onLanguageSelected = {}, onThemeSelected = {},
+                        cardStates = mapOf(Restriction.CAMERAS to camera.value),
+                        onCardChange = { kind, block ->
+                            assertEquals(Restriction.CAMERAS, kind)
+                            onCamera(block)
+                        },
                         onEnableProtection = onEnable, onDisableProtection = onDisable, onRefresh = onRefresh,
                         onLauncherStyleSelected = {}, onRequestAddTile = {},
                         allowLauncherWithoutDeviceOwner = allowLauncherWithoutDeviceOwner,
@@ -119,6 +127,30 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText("Blocking inactive").assertIsDisplayed()
     }
 
+    @Test fun cameraSwitchIsIndependentAndRequiresConfirmation() {
+        val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
+        val camera = mutableStateOf(ProtectionUiState(ProtectionState.READY))
+        val requests = mutableListOf<Boolean?>()
+        render(bluetooth, camera = camera, onCamera = {
+            requests.add(it)
+            camera.value = ProtectionUiState(if (it == true) ProtectionState.ENABLING else ProtectionState.DISABLING)
+        })
+        val toggle = compose.onNodeWithTag("camera_blocking_switch")
+        toggle.performScrollTo().assertIsOff().performClick()
+        toggle.assertIsNotEnabled()
+        compose.onNodeWithTag("bluetooth_blocking_switch").assertIsOff().assertIsEnabled()
+        compose.runOnIdle { camera.value = ProtectionUiState(ProtectionState.PROTECTED) }
+        toggle.assertIsOn().performClick()
+        toggle.assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(listOf(true, false), requests)
+            camera.value = ProtectionUiState(ProtectionState.ERROR)
+        }
+        toggle.assertIsNotEnabled()
+        compose.onNodeWithTag("camera_policy_refresh").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf(true, false, null), requests) }
+    }
+
     private fun verifyLanguageAndTheme(language: String, dark: Boolean) {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.PROTECTED, isDeviceOwner = true))
         val localized = render(state, language, dark)
@@ -126,6 +158,16 @@ class DeviceOwnerTilesInstrumentedTest {
         val inactive = if (language == "ru") "Блокировка неактивна" else "Blocking inactive"
         compose.onNodeWithText(if (language == "ru") "Защита устройства" else "Device protection").assertIsDisplayed()
         compose.onNodeWithText("Bluetooth").assertIsDisplayed()
+        compose.onNodeWithTag("bluetooth_app_icon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(if (language == "ru") "Камеры" else "Cameras").assertExists()
+        for (tag in listOf("domain", "wifi", "microphone", "location")) {
+            compose.onNodeWithTag("device_owner_${tag}_card").assertDoesNotExist()
+        }
+        if (language == "en") {
+            val first = compose.onNodeWithTag("device_owner_bluetooth_card").getUnclippedBoundsInRoot()
+            val second = compose.onNodeWithTag("device_owner_camera_card").getUnclippedBoundsInRoot()
+            assertTrue(first.bottom <= second.top)
+        }
         compose.onNodeWithTag("bluetooth_blocking_status").assertTextEquals(active)
         compose.onNodeWithTag("bluetooth_blocking_switch").assertIsOn()
             .assertContentDescriptionEquals(localized.getString(R.string.owner_bluetooth_switch))
@@ -181,7 +223,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText(localized.getString(R.string.message_unsupported)).assertIsDisplayed()
     }
 
-    @Test fun losingOwnershipRestoresTheLegacySetupScreenAndMenuHandle() {
+    @Test fun losingOwnershipRestoresSetupAndKeepsTheSameMenu() {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
         val localized = render(state)
         compose.onNodeWithTag("device_owner_bluetooth_card").assertIsDisplayed()
@@ -198,7 +240,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText(localized.getString(R.string.provisioning_help)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
-        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun unmanagedStatesRetainLegacyMessagesAndButtons() {
@@ -212,6 +254,7 @@ class DeviceOwnerTilesInstrumentedTest {
         )
         for ((value, expected) in cases) {
             compose.runOnIdle { state.value = ProtectionUiState(value, isDeviceOwner = false) }
+            compose.onNodeWithTag("device_owner_camera_card").assertDoesNotExist()
             compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
             compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
             compose.onNodeWithText(localized.getString(expected.first)).assertExists()
@@ -226,7 +269,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
         compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
-        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
         compose.onNodeWithText("Change app icon").assertIsDisplayed()
     }

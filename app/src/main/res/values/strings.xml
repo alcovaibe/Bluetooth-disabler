@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Bluetooth Disable</string>
     <string name="device_admin_label">Bluetooth Disable device administrator</string>
-    <string name="device_admin_description">Allows Bluetooth Disable to apply the Bluetooth restriction when this app is the device owner.</string>
+    <string name="device_admin_description">Allows Bluetooth Disable to manage Bluetooth and camera restrictions when this app is the device owner.</string>
 
     <string name="protection_title">Bluetooth protection</string>
     <string name="status_ready">OFF</string>

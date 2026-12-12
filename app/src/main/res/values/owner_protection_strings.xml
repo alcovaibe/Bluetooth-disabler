@@ -9,4 +9,10 @@
     <string name="owner_blocking_disabling">Disabling blocking…</string>
     <string name="owner_blocking_error">Could not check blocking</string>
     <string name="owner_blocking_unknown">Blocking status unknown</string>
+    <string name="owner_cameras">Cameras</string>
+    <string name="owner_microphone">Microphone</string>
+    <string name="owner_location">Location</string>
+    <string name="owner_wifi">Wi-Fi</string>
+    <string name="owner_switch_label">Block %1$s</string>
+    <string name="owner_policy_unavailable">Check Device Owner status and device support.</string>
 </resources>

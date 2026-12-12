@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
+import com.pulse.bluetoothdisable.policy.Restriction
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -41,8 +42,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val operationMutex = Mutex()
     private var operationJob: Job? = null
 
+    private val restrictions = com.pulse.bluetoothdisable.policy.DeviceRestrictions(application)
+    private val _cards = MutableStateFlow<Map<Restriction, ProtectionUiState>>(emptyMap())
+    val cards = _cards.asStateFlow()
+    private val cardJobs = mutableMapOf<Restriction, Job>()
+
     init {
         refresh()
+    }
+
+    fun changeCard(kind: Restriction, block: Boolean?) {
+        if (kind !in Restriction.additional || cardJobs[kind]?.isActive == true) return
+        val current = _cards.value[kind]?.state
+        if (block == true && current != ProtectionState.READY) return
+        if (block == false && current != ProtectionState.PROTECTED) return
+        cardJobs[kind] = viewModelScope.launch {
+            if (block != null) {
+                val transition = if (block) ProtectionState.ENABLING else ProtectionState.DISABLING
+                _cards.value += kind to ProtectionUiState(transition)
+            }
+            val result = withContext(Dispatchers.IO) { restrictions.applyOrRead(kind, block) }
+            if (_uiState.value.isDeviceOwner) _cards.value += kind to result
+        }
     }
 
     fun refresh() {
@@ -71,10 +92,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             applyResult(result, isDeviceOwner)
+            if (isDeviceOwner) Restriction.additional.forEach { changeCard(it, null) }
         }
     }
 
     private fun applyResult(result: ProtectionResult, isDeviceOwner: Boolean) {
+        if (!isDeviceOwner) _cards.value = emptyMap()
         _uiState.value = when (result) {
             is ProtectionResult.Success -> ProtectionUiState(
                 state = result.state,

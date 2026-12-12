@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Bluetooth Disable</string>
     <string name="device_admin_label">Администратор устройства Bluetooth Disable</string>
-    <string name="device_admin_description">Позволяет Bluetooth Disable применять системное ограничение Bluetooth, когда приложение назначено владельцем устройства.</string>
+    <string name="device_admin_description">Позволяет Bluetooth Disable управлять системными ограничениями Bluetooth и камер, когда приложение назначено владельцем устройства.</string>
 
     <string name="protection_title">Защита Bluetooth</string>
     <string name="status_ready">ВЫКЛЮЧЕНА</string>

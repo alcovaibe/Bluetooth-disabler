@@ -34,7 +34,6 @@ internal enum class BottomDestination { THEME, LANGUAGE, ABOUT, COVER_MODE, UPDA
 internal fun MainNavigationSheet(
     onDismiss: () -> Unit,
     onSelect: (BottomDestination) -> Unit,
-    showDragHandle: Boolean = true,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -42,9 +41,7 @@ internal fun MainNavigationSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.testTag("main_navigation_drawer"),
-        dragHandle = if (showDragHandle) {
-            { BottomSheetDefaults.DragHandle(Modifier.testTag("main_navigation_drag_handle")) }
-        } else null,
+        dragHandle = null,
     ) {
         NavigationRows(enabled = true, onSelect = onSelect, targetModifier = { Modifier })
     }
@@ -56,7 +53,6 @@ internal fun MainNavigationSheet(
 internal fun TourNavigationSheet(
     targetModifier: (MainTourTarget) -> Modifier,
     modifier: Modifier = Modifier,
-    showDragHandle: Boolean = true,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().fillMaxHeight(0.58f),
@@ -64,11 +60,6 @@ internal fun TourNavigationSheet(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.navigationBarsPadding()) {
-            if (showDragHandle) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    BottomSheetDefaults.DragHandle(Modifier.testTag("main_navigation_drag_handle"))
-                }
-            }
             NavigationRows(enabled = false, onSelect = {}, targetModifier = targetModifier)
         }
     }

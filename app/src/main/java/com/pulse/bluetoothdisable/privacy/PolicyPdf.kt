@@ -15,11 +15,11 @@ import kotlin.math.sqrt
 /** Immutable policy edition. The expected bytes travel with the signed APK. */
 internal data class PolicyPdf(val language: String, val size: Int, val sha256: String) {
     companion object {
-        const val EDITION = 2
+        const val EDITION = 3
         const val PREFS = "privacy_policy"
         const val VIEWED = "viewed_edition"
-        val ru = PolicyPdf("ru", 57942, "8e9b43ce7b16dced5468d3399a1f7a44d480b457798659065156f969f5ad8736")
-        val en = PolicyPdf("en", 48282, "5c99bc213c6066ab64cb90f337dfc146233c000552186dd6cd685f9fa0b61992")
+        val ru = PolicyPdf("ru", 55087, "7e05ec56ba312170474e75475ff0f4012a1bd76684f9c63d46e6ed71b2e2bcf1")
+        val en = PolicyPdf("en", 46814, "1b8e8164cf28b2d1924f787547fbbf46f2e6f0186dc3365ad592f89661a4e898")
         fun forLanguage(language: String) = if (language == "ru") ru else en
     }
 

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="domain_title">Блокировка доменов</string>
+    <string name="domain_back">Назад</string>
+    <string name="domain_enable">Включить блокировку доменов</string>
+    <string name="domain_off">Модуль выключен</string>
+    <string name="domain_no_owner">Для применения или снятия политик требуются права Device Owner.</string>
+    <string name="domain_no_chrome">Google Chrome не установлен.</string>
+    <string name="domain_old_chrome">Chrome отключён или его версия ниже 86.</string>
+    <string name="domain_sent">Политика передана Chrome и прочитана обратно; проверьте chrome://policy.</string>
+    <string name="domain_allowlist">Политика передана; существующий URLAllowlist может переопределять блокировку.</string>
+    <string name="domain_error">Ошибка политики или хранилища. Обновите состояние; ограничения могли сохраниться.</string>
+    <string name="domain_chrome_available">Google Chrome: совместим</string>
+    <string name="domain_samsung_unsupported">Samsung Internet: не поддерживается (необходимы лицензия и права Knox).</string>
+    <string name="domain_samsung_absent">Samsung Internet: не установлен; интеграция Knox недоступна.</string>
+    <string name="domain_scope">Только навигация в браузере. Другие браузеры, приложения и WebView не охвачены.</string>
+    <string name="domain_count">Включено правил: %1$d / %2$d</string>
+    <string name="domain_add">Добавить</string>
+    <string name="domain_clear">Очистить</string>
+    <string name="domain_refresh">Обновить</string>
+    <string name="domain_search">Поиск доменов</string>
+    <string name="domain_edit">Изменить</string>
+    <string name="domain_delete">Удалить</string>
+    <string name="domain_input">Домен или HTTP(S)-адрес</string>
+    <string name="domain_invalid">Некорректный, слишком широкий или повторяющийся домен.</string>
+    <string name="domain_save">Сохранить</string>
+    <string name="domain_cancel">Отмена</string>
+    <string name="domain_clear_confirm">Удалить все правила и принадлежащие модулю ограничения Chrome?</string>
+</resources>
