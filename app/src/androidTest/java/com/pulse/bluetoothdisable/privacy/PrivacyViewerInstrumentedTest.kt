@@ -39,7 +39,7 @@ class PrivacyViewerInstrumentedTest {
                 assertEquals(document.sha256, hash.joinToString("") { "%02x".format(it) })
                 file.writeBytes(bytes)
                 val pages = renderPolicy(file)
-                assertEquals(2, pages.size)
+                assertEquals(3, pages.size)
                 pages.forEach { it.recycle() }
             } finally {
                 file.delete()
