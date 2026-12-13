@@ -11,7 +11,7 @@ internal data class RenderedPolicy(val edition: Int, val pages: List<Bitmap>)
 
 internal object PolicyUpdates {
     // Base64 X.509 SPKI. A build without a pin is strictly local.
-    private const val PIN = ""
+    private const val PIN = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExd8w02U2o3hxWQYpUpBjYmmqn37JLJbttyJpPABEnDV4L29SdpLZvMnWx9CDauEfvHe9ooBrw8/+nfbxgNeY/g=="
     private const val SIGNED = "signed_manifest"
     private const val NEXT = "next_policy_check"
     private const val HOUR = 3600000L
