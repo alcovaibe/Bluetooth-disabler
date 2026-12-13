@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LaunchedEffect(mainTour.kind) {
                 if (mainTour.kind == MainTourKind.NONE && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                    updates.controller.enterMain()
+                    updates.enterMain()
                 }
             }
             val uiState by viewModel.uiState.collectAsState()
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) updates.controller.enterMain()
+        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) updates.enterMain()
         if (::viewModel.isInitialized) {
             refreshStatus()
         }

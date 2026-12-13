@@ -228,21 +228,25 @@ fun MainScreen(
                     val policyPrefs = remember(context) {
                         context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
                     }
+                    var availableEdition by remember(policyPrefs) {
+                        mutableIntStateOf(policyPrefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION))
+                    }
                     var viewedEdition by remember(policyPrefs) {
                         mutableIntStateOf(policyPrefs.getInt(PolicyPdf.VIEWED, 0))
                     }
                     DisposableEffect(policyPrefs) {
                         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
+                            availableEdition = prefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION)
                             viewedEdition = prefs.getInt(PolicyPdf.VIEWED, 0)
                         }
                         policyPrefs.registerOnSharedPreferenceChangeListener(listener)
                         onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
                     }
-                    if (!tourActive && viewedEdition < PolicyPdf.EDITION) {
+                    if (!tourActive && viewedEdition < availableEdition) {
                         TextButton(onClick = {
                             context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
                         }) {
-                            Text(stringResource(R.string.privacy_new_edition, PolicyPdf.EDITION))
+                            Text(stringResource(R.string.privacy_new_edition, availableEdition))
                         }
                     }
 

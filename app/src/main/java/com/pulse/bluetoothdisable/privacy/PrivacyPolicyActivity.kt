@@ -111,13 +111,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
             }
             BluetoothDisableTheme(darkTheme = dark) {
                 PrivacyPolicyScreen(language, onClose = ::finish) { lang, cache ->
-                    val document = PolicyPdf.forLanguage(lang)
-                    OkHttpPrivacyTransport().use { transport ->
-                        val file = document.load(cache, transport) {
-                            assets.open("privacy/${document.language}.pdf").use { it.readBytes() }
-                        }
-                        renderPolicy(file)
-                    }
+                    PolicyUpdates.open(applicationContext, lang, cache)
                 }
             }
         }
@@ -137,7 +131,7 @@ class PrivacyPolicyActivity : ComponentActivity() {
 internal fun PrivacyPolicyScreen(
     language: String,
     onClose: () -> Unit,
-    load: (String, java.io.File) -> List<android.graphics.Bitmap>,
+    load: (String, java.io.File) -> RenderedPolicy,
 ) {
     val context = LocalContext.current
     var attempt by remember { mutableStateOf(0) }
@@ -150,9 +144,12 @@ internal fun PrivacyPolicyScreen(
     var isBackButtonVisible by remember(language, attempt) { mutableStateOf(true) }
     LaunchedEffect(language, attempt) {
         try {
-            bitmaps = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
-            context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
-                .edit().putInt(PolicyPdf.VIEWED, PolicyPdf.EDITION).apply()
+            val rendered = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
+            bitmaps = rendered.pages
+            val prefs = context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+            if (rendered.edition > prefs.getInt(PolicyPdf.VIEWED, 0)) {
+                prefs.edit().putInt(PolicyPdf.VIEWED, rendered.edition).apply()
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

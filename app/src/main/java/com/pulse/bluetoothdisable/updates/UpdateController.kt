@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pulse.bluetoothdisable.BuildConfig
+import com.pulse.bluetoothdisable.privacy.PolicyUpdates
 import java.io.IOException
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +179,13 @@ internal class UpdateController(
 }
 
 internal class UpdateViewModel(application: Application) : AndroidViewModel(application) {
+    fun enterMain() {
+        controller.enterMain()
+        if (BuildConfig.PUBLIC_UPDATE_CHECKS && BuildConfig.APPLICATION_ID == UpdateUrls.APPLICATION_ID) {
+            viewModelScope.launch(Dispatchers.IO) { PolicyUpdates.check(getApplication<Application>()) }
+        }
+    }
+
     private val source = SiteUpdateSource()
     private val downloader = GithubUpdateDownloader(application)
     private val preferences = application.getSharedPreferences("app_update_check", Context.MODE_PRIVATE)

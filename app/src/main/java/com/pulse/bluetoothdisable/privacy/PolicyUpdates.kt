@@ -1,0 +1,105 @@
+package com.pulse.bluetoothdisable.privacy
+
+import android.content.Context
+import android.graphics.Bitmap
+import java.io.DataInputStream
+import java.io.File
+import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
+
+internal data class RenderedPolicy(val edition: Int, val pages: List<Bitmap>)
+
+internal object PolicyUpdates {
+    // Base64 X.509 SPKI. A build without a pin is strictly local.
+    private const val PIN = ""
+    private const val SIGNED = "signed_manifest"
+    private const val NEXT = "next_policy_check"
+    private const val HOUR = 3600000L
+    private const val WEEK = 168 * HOUR
+    private val checking = AtomicBoolean()
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+
+    private fun directory(context: Context) =
+        File(context.noBackupFilesDir, "policies").apply { mkdirs() }
+
+    private fun PolicyManifest.documents() = listOf(
+        PolicyPdf("ru", ruSize, ruHash, edition),
+        PolicyPdf("en", enSize, enHash, edition),
+    )
+
+    private fun active(context: Context): PolicyManifest? {
+        val signed = prefs(context).getString(SIGNED, null) ?: return null
+        return PolicyManifest.verify(signed, PIN).also {
+            require(it.edition > PolicyPdf.EDITION && it.edition == prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
+        }
+    }
+
+    internal fun fetch(transport: PrivacyTransport): String =
+        transport.get(URI("${PublicSiteUrls.ORIGIN}/privacy/manifest.json")).use { reply ->
+            require(reply.code() == 200 && reply.header("Content-Type")?.substringBefore(';')?.trim() == "application/json")
+            val input = DataInputStream(reply.body())
+            val bytes = ByteArray(PolicyManifest.LIMIT + 1)
+            var count = 0
+            while (count < bytes.size) {
+                val n = input.read(bytes, count, bytes.size - count)
+                if (n < 0) break
+                count += n
+            }
+            require(count in 1..PolicyManifest.LIMIT)
+            String(bytes, 0, count, Charsets.US_ASCII)
+        }
+
+    // Only on entry to the normal public app. No background work in cover mode.
+    fun check(context: Context) {
+        if (PIN.isEmpty() || !checking.compareAndSet(false, true)) return
+        try {
+            val state = prefs(context)
+            val now = System.currentTimeMillis()
+            if (state.getLong(NEXT, 0) - now in 1L..WEEK) return
+            state.edit().putLong(NEXT, now + HOUR).apply()
+            val current = active(context)
+            OkHttpPrivacyTransport().use { transport ->
+                val json = fetch(transport)
+                val candidate = PolicyManifest.verify(json, PIN)
+                require(candidate.edition >= state.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION))
+                if (current != null) require(candidate.canReplace(current))
+                val edit = state.edit().putLong(NEXT, now + WEEK)
+                if (candidate.edition == PolicyPdf.EDITION) {
+                    require(candidate.documents() == listOf(PolicyPdf.ru, PolicyPdf.en))
+                    edit.apply()
+                    return
+                }
+                val dir = directory(context)
+                val files = candidate.documents().map { document ->
+                    document.load(dir, transport).also { file ->
+                        renderPolicy(file).forEach { it.recycle() }
+                    }
+                }
+                if (edit.putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition).commit()) {
+                    dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
+                }
+            }
+        } catch (_: Exception) {
+            // Keep the last complete pair and retry on a subsequent visit.
+        } finally {
+            checking.set(false)
+        }
+    }
+
+    fun open(context: Context, language: String, cache: File): RenderedPolicy {
+        val bundled = PolicyPdf.forLanguage(language)
+        try {
+            val remote = active(context)?.documents()?.first { it.language == bundled.language }
+            if (remote != null) {
+                val file = requireNotNull(remote.cached(directory(context)))
+                return RenderedPolicy(remote.edition, renderPolicy(file))
+            }
+        } catch (_: Exception) {
+            prefs(context).edit().remove(NEXT).apply()
+        }
+        val file = bundled.store(cache, context.assets.open("privacy/${bundled.language}.pdf").use { it.readBytes() })
+        return RenderedPolicy(bundled.edition, renderPolicy(file))
+    }
+}
