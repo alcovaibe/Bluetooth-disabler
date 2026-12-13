@@ -4,13 +4,13 @@
   "channel": "stable",
   "applicationId": "com.pulse.bluetoothdisable",
   "release": {
-    "versionCode": 42,
-    "versionName": "1.5.3",
+    "versionCode": 43,
+    "versionName": "1.6",
     "minSdk": 26,
-    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.5.3",
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.6",
     "notes": {
-      "ru": "Новый главный экран Device Owner: плитка Bluetooth, переключатель блокировки, адаптация к темам и языкам.",
-      "en": "Redesigned Device Owner home screen with a Bluetooth tile, blocking switch, and theme and language support."
+      "ru": "Добавлена независимая блокировка камер в режиме Device Owner. Обновлены экран защиты и меню. Политика конфиденциальности доступна без сети с первого запуска.",
+      "en": "Added independent camera blocking in Device Owner mode. Updated the protection screen and menu. The privacy policy is available offline from first launch."
     }
   }
 }
