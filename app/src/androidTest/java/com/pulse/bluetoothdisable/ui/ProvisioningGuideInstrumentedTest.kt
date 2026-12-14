@@ -58,8 +58,12 @@ class ProvisioningGuideInstrumentedTest {
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("adb_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_qr").performScrollTo().performClick()
+        compose.onNodeWithTag("qr_guide_screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
+        compose.onNodeWithTag("qr_back").performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         val entries = listOf(
-            "qr" to R.string.guide_qr,
             "requirements" to R.string.guide_requirements,
             "troubleshooting" to R.string.guide_troubleshooting,
             "verify" to R.string.guide_verify,
