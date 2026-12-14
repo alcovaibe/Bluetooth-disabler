@@ -53,8 +53,12 @@ class ProvisioningGuideInstrumentedTest {
         compose.onNodeWithTag("guide_information_card").assertExists()
         compose.onNodeWithText(localized.getString(R.string.guide_adb_subtitle)).assertExists()
         compose.onNodeWithText(localized.getString(R.string.guide_qr_subtitle)).assertExists()
+        compose.onNodeWithTag("guide_adb").performScrollTo().performClick()
+        compose.onNodeWithTag("adb_guide_screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
+        compose.onNodeWithTag("adb_back").performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         val entries = listOf(
-            "adb" to R.string.guide_adb,
             "qr" to R.string.guide_qr,
             "requirements" to R.string.guide_requirements,
             "troubleshooting" to R.string.guide_troubleshooting,

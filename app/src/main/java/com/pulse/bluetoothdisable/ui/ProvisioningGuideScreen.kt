@@ -15,6 +15,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +47,7 @@ private val informationItems = listOf(
     GuideItem("verify", R.drawable.ic_guide_verify, R.string.guide_verify),
 )
 
-/** Offline menu only. Section navigation and actual status checks are intentionally deferred. */
+/** Offline guide. Other sections remain placeholders until their designs are approved. */
 @Composable
 internal fun ProvisioningGuideScreen(
     onBack: () -> Unit,
@@ -53,6 +57,11 @@ internal fun ProvisioningGuideScreen(
 ) {
     val context = LocalContext.current
     val pending = stringResource(R.string.guide_section_pending)
+    var adbOpen by rememberSaveable { mutableStateOf(false) }
+    if (adbOpen) {
+        AdbGuideScreen(onBack = { adbOpen = false }, showToast = showToast)
+        return
+    }
     BackHandler(onBack = onBack)
     Surface(
         modifier = Modifier.fillMaxSize().testTag("provisioning_guide_screen"),
@@ -79,7 +88,9 @@ internal fun ProvisioningGuideScreen(
             ) {
                 Text(stringResource(R.string.guide_intro), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(24.dp))
-                GuideCard(setupItems, "guide_setup_card") { showToast(context, pending) }
+                GuideCard(setupItems, "guide_setup_card") { item ->
+                    if (item.tag == "adb") adbOpen = true else showToast(context, pending)
+                }
                 Spacer(Modifier.height(28.dp))
                 Text(
                     stringResource(R.string.guide_information),
@@ -94,7 +105,7 @@ internal fun ProvisioningGuideScreen(
 }
 
 @Composable
-private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: () -> Unit) {
+private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().testTag(tag),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -111,7 +122,7 @@ private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: () -> Unit)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = if (item.subtitle != null) 76.dp else 64.dp)
                         .testTag("guide_${item.tag}")
-                        .clickable(role = Role.Button, onClick = onSelect)
+                        .clickable(role = Role.Button, onClick = { onSelect(item) })
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

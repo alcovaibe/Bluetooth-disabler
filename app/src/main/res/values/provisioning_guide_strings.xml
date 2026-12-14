@@ -11,4 +11,24 @@
     <string name="guide_troubleshooting">Troubleshooting</string>
     <string name="guide_verify">Verify assignment</string>
     <string name="guide_section_pending">This section is not available yet</string>
+    <string name="adb_header">Assignment via ADB</string>
+    <string name="adb_intro">Set up using a computer and ADB.</string>
+    <string name="adb_steps">Step-by-step instructions</string>
+    <string name="adb_step_tools">Install Android Platform Tools</string>
+    <string name="adb_step_tools_detail">Download and extract the official Android SDK Platform Tools on your computer (Windows, Linux or macOS). Open a terminal in the platform-tools folder.</string>
+    <string name="adb_step_developer">Enable developer options</string>
+    <string name="adb_step_developer_detail">Open Settings → About phone and tap Build number seven times. The path may differ by device.</string>
+    <string name="adb_step_usb">Enable USB debugging</string>
+    <string name="adb_step_usb_detail">Open Settings → Developer options → USB debugging and enable debugging.</string>
+    <string name="adb_step_connect">Connect your device</string>
+    <string name="adb_step_connect_detail">Connect the phone to a trusted computer via USB and approve the debugging prompt. Run adb devices: the status must be device, not unauthorized.</string>
+    <string name="adb_step_owner">Assign the app as device owner</string>
+    <string name="adb_step_owner_detail">Run the command below in the computer terminal. In PowerShell use .\\adb instead of adb if ADB is not in PATH; on Linux or macOS use ./adb. Return to the app after success. Disable USB debugging when no longer needed.</string>
+    <string name="adb_command_title">ADB command</string>
+    <string name="adb_copy">Copy</string>
+    <string name="adb_copied">Command copied</string>
+    <string name="adb_important">Important</string>
+    <string name="adb_warning">Assignment may be unavailable when accounts, other users, a work profile or an existing Device Owner are present. Requirements depend on Android and the firmware. Back up your data before any factory reset.</string>
+    <string name="adb_expanded">Expanded</string>
+    <string name="adb_collapsed">Collapsed</string>
 </resources>

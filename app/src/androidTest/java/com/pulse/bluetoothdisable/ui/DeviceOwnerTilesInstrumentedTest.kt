@@ -313,6 +313,8 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("open_provisioning_guide").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_adb").performScrollTo().performClick()
+        compose.onNodeWithTag("adb_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("adb_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_back").performClick()
         compose.onNodeWithTag("main_screen").assertIsDisplayed()
