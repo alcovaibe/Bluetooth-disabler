@@ -159,10 +159,17 @@ internal object CallMicrophonePolicy {
     }
 }
 
+class MicrophonePhoneStateReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+            runCatching { CallMicrophonePolicy.receive(context, intent) }
+        }
+    }
+}
+
 class MicrophoneCallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        // All accepted external events are system broadcasts; the timeout targets this
-        // non-exported component using an immutable PendingIntent.
+        // The timeout targets this non-exported component with an immutable PendingIntent.
         runCatching { CallMicrophonePolicy.receive(context, intent) }
     }
 }
