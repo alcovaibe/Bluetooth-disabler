@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
@@ -206,43 +209,39 @@ internal fun QrGuideScreen(
                                     }
                                     Text(stringResource(R.string.qr_refresh))
                                 }
-                                // Flow naturally on compact screens rather than clipping localized labels.
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            try {
-                                                if (saveRequest != null) saveRequest(qr)
-                                                else {
-                                                    pendingSave = qr
-                                                    saver.launch("bluetooth-disable-device-owner-${qr.tag}.png")
-                                                }
-                                            } catch (_: Exception) {
-                                                pendingSave = null
-                                                showToast(context, exportFailed)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().testTag("qr_save"),
-                                        border = BorderStroke(1.dp, accent),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = accent),
-                                    ) {
-                                        Icon(Icons.Default.Download, null, Modifier.size(20.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.qr_save))
+                                val saveAction: () -> Unit = {
+                                    try {
+                                        if (saveRequest != null) saveRequest(qr)
+                                        else {
+                                            pendingSave = qr
+                                            saver.launch("bluetooth-disable-device-owner-${qr.tag}.png")
+                                        }
+                                    } catch (_: Exception) {
+                                        pendingSave = null
+                                        showToast(context, exportFailed)
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            try {
-                                                copyQr(context, qr)
-                                                showToast(context, copied)
-                                            } catch (_: Exception) { showToast(context, exportFailed) }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().testTag("qr_copy"),
-                                        border = BorderStroke(1.dp, accent),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = accent),
-                                    ) {
-                                        Icon(Icons.Default.ContentCopy, null, Modifier.size(20.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.adb_copy))
+                                }
+                                val copyAction: () -> Unit = {
+                                    try {
+                                        copyQr(context, qr)
+                                        showToast(context, copied)
+                                    } catch (_: Exception) { showToast(context, exportFailed) }
+                                }
+                                val wide = LocalConfiguration.current.screenWidthDp >= 360 &&
+                                    LocalDensity.current.fontScale <= 1.1f
+                                if (wide) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        QrExportButton(Modifier.weight(1f), "qr_save", R.string.qr_save,
+                                            Icons.Default.Download, accent, saveAction)
+                                        QrExportButton(Modifier.weight(1f), "qr_copy", R.string.adb_copy,
+                                            Icons.Default.ContentCopy, accent, copyAction)
+                                    }
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        QrExportButton(Modifier.fillMaxWidth(), "qr_save", R.string.qr_save,
+                                            Icons.Default.Download, accent, saveAction)
+                                        QrExportButton(Modifier.fillMaxWidth(), "qr_copy", R.string.adb_copy,
+                                            Icons.Default.ContentCopy, accent, copyAction)
                                     }
                                 }
                             }
@@ -263,6 +262,25 @@ internal fun QrGuideScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QrExportButton(
+    modifier: Modifier, tag: String, title: Int, icon: ImageVector,
+    accent: Color, onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.testTag(tag),
+        border = BorderStroke(1.dp, accent),
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = accent),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(stringResource(title))
     }
 }
 
