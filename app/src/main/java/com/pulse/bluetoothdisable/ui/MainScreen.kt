@@ -111,6 +111,8 @@ fun MainScreen(
     onTourDismiss: () -> Unit = {},
     cardStates: Map<Restriction, ProtectionUiState> = emptyMap(),
     onCardChange: (Restriction, Boolean?) -> Unit = { _, _ -> },
+    microphoneCallPaused: Boolean = false,
+    onMicrophoneCallAction: (() -> Unit)? = null,
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
@@ -219,6 +221,8 @@ fun MainScreen(
                                     onEnableProtection = { onCardChange(kind, true) },
                                     onDisableProtection = { onCardChange(kind, false) },
                                     onRefresh = { onCardChange(kind, null) },
+                                    microphoneCallPaused = kind == Restriction.MICROPHONE && microphoneCallPaused,
+                                    onMicrophoneCallAction = if (kind == Restriction.MICROPHONE) onMicrophoneCallAction else null,
                                 )
                             }
                             Spacer(Modifier.height(12.dp))

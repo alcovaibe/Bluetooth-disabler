@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 
 enum class Restriction(val tag: String, val visible: Boolean = false) {
     BLUETOOTH("bluetooth", true), CAMERAS("camera", true), DOMAINS("domain"),
-    LOCATION("location"), MICROPHONE("microphone"), WIFI("wifi");
+    LOCATION("location"), MICROPHONE("microphone", true), WIFI("wifi");
 
     companion object {
         val additional = entries.filter { it.visible && it != BLUETOOTH && it != DOMAINS }
@@ -27,6 +27,7 @@ enum class Restriction(val tag: String, val visible: Boolean = false) {
 internal class DeviceRestrictions(private val app: Context) {
     private val dpm = app.getSystemService(DevicePolicyManager::class.java)
     private val admin = ComponentName(app, AppDeviceAdminReceiver::class.java)
+    private val audio by lazy { app.getSystemService(android.media.AudioManager::class.java) }
     private val wifi by lazy { app.getSystemService(WifiManager::class.java) }
 
     suspend fun applyOrRead(kind: Restriction, block: Boolean?): ProtectionUiState {
@@ -39,6 +40,10 @@ internal class DeviceRestrictions(private val app: Context) {
             check(dpm.isDeviceOwnerApp(app.packageName))
             if (kind == Restriction.CAMERAS &&
                 !app.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+                return ProtectionUiState(ProtectionState.UNSUPPORTED)
+            }
+            if (kind == Restriction.MICROPHONE &&
+                !app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
                 return ProtectionUiState(ProtectionState.UNSUPPORTED)
             }
             if (block != null) write(kind, block)
@@ -55,6 +60,13 @@ internal class DeviceRestrictions(private val app: Context) {
                     delay(100)
                     active = read(kind)
                 }
+            }
+            if (kind == Restriction.MICROPHONE && active) {
+                for (attempt in 1..10) {
+                    if (audio.isMicrophoneMute) break
+                    delay(100)
+                }
+                check(audio.isMicrophoneMute) { "Microphone mute not confirmed" }
             }
             when {
                 block != null && active != block -> ProtectionUiState(ProtectionState.ERROR,
@@ -82,7 +94,7 @@ internal class DeviceRestrictions(private val app: Context) {
         // administrator's block by relying on getCameraDisabled(null) alone.
         Restriction.CAMERAS -> dpm.getCameraDisabled(admin) ||
             (Build.VERSION.SDK_INT == 34 && restricted("no_camera") && dpm.getCameraDisabled(null))
-        Restriction.MICROPHONE -> restricted(UserManager.DISALLOW_UNMUTE_MICROPHONE)
+        Restriction.MICROPHONE -> CallMicrophonePolicy.isBlocked(app)
         Restriction.LOCATION -> restricted(UserManager.DISALLOW_SHARE_LOCATION)
         Restriction.WIFI -> if (Build.VERSION.SDK_INT >= 33) {
             restricted(UserManager.DISALLOW_CHANGE_WIFI_STATE).also {
@@ -96,7 +108,7 @@ internal class DeviceRestrictions(private val app: Context) {
     private fun write(kind: Restriction, block: Boolean) {
         when (kind) {
             Restriction.CAMERAS -> dpm.setCameraDisabled(admin, block)
-            Restriction.MICROPHONE -> restrict(UserManager.DISALLOW_UNMUTE_MICROPHONE, block)
+            Restriction.MICROPHONE -> CallMicrophonePolicy.setBlocked(app, block)
             Restriction.LOCATION -> {
                 if (block && !restricted(UserManager.DISALLOW_SHARE_LOCATION)) {
                     if (Build.VERSION.SDK_INT >= 30) dpm.setLocationEnabled(admin, false)

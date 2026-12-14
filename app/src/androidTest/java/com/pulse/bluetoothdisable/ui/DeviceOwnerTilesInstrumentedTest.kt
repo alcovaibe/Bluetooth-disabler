@@ -54,6 +54,8 @@ class DeviceOwnerTilesInstrumentedTest {
         onRefresh: () -> Unit = {},
         camera: MutableState<ProtectionUiState> = mutableStateOf(ProtectionUiState()),
         onCamera: (Boolean?) -> Unit = {},
+        microphone: MutableState<ProtectionUiState> = mutableStateOf(ProtectionUiState()),
+        onMicrophone: (Boolean?) -> Unit = {},
     ): Context {
         val configuration = Configuration(app.resources.configuration).apply {
             setLocales(LocaleList(Locale.forLanguageTag(language)))
@@ -76,10 +78,13 @@ class DeviceOwnerTilesInstrumentedTest {
                         selectedTheme = if (dark) ThemeManager.DARK else ThemeManager.LIGHT,
                         showHideAction = false, onHideToCover = {},
                         onLanguageSelected = {}, onThemeSelected = {},
-                        cardStates = mapOf(Restriction.CAMERAS to camera.value),
+                        cardStates = mapOf(Restriction.CAMERAS to camera.value, Restriction.MICROPHONE to microphone.value),
                         onCardChange = { kind, block ->
-                            assertEquals(Restriction.CAMERAS, kind)
-                            onCamera(block)
+                            when (kind) {
+                                Restriction.CAMERAS -> onCamera(block)
+                                Restriction.MICROPHONE -> onMicrophone(block)
+                                else -> error("Unexpected card $kind")
+                            }
                         },
                         onEnableProtection = onEnable, onDisableProtection = onDisable, onRefresh = onRefresh,
                         onLauncherStyleSelected = {}, onRequestAddTile = {},
@@ -151,6 +156,23 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.runOnIdle { assertEquals(listOf(true, false, null), requests) }
     }
 
+    @Test fun microphoneSwitchIsIndependent() {
+        val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
+        val microphone = mutableStateOf(ProtectionUiState(ProtectionState.READY))
+        val requests = mutableListOf<Boolean?>()
+        render(bluetooth, microphone = microphone, onMicrophone = {
+            requests.add(it)
+            microphone.value = ProtectionUiState(if (it == true) ProtectionState.ENABLING else ProtectionState.DISABLING)
+        })
+        val toggle = compose.onNodeWithTag("microphone_blocking_switch")
+        toggle.performScrollTo().assertIsOff().performClick()
+        toggle.assertIsNotEnabled()
+        compose.onNodeWithTag("bluetooth_blocking_switch").assertIsOff()
+        compose.runOnIdle { microphone.value = ProtectionUiState(ProtectionState.PROTECTED) }
+        toggle.assertIsOn().performClick()
+        compose.runOnIdle { assertEquals(listOf(true, false), requests) }
+    }
+
     private fun verifyLanguageAndTheme(language: String, dark: Boolean) {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.PROTECTED, isDeviceOwner = true))
         val localized = render(state, language, dark)
@@ -160,9 +182,11 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText("Bluetooth").assertIsDisplayed()
         compose.onNodeWithTag("bluetooth_app_icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(if (language == "ru") "Камеры" else "Cameras").assertExists()
-        for (tag in listOf("domain", "wifi", "microphone", "location")) {
+        for (tag in listOf("domain", "wifi", "location")) {
             compose.onNodeWithTag("device_owner_${tag}_card").assertDoesNotExist()
         }
+        compose.onNodeWithTag("device_owner_microphone_card").assertExists()
+        compose.onNodeWithText(if (language == "ru") "Микрофон" else "Microphone").assertExists()
         if (language == "en") {
             val first = compose.onNodeWithTag("device_owner_bluetooth_card").getUnclippedBoundsInRoot()
             val second = compose.onNodeWithTag("device_owner_camera_card").getUnclippedBoundsInRoot()
