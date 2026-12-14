@@ -71,7 +71,7 @@ class DeviceOwnerTilesInstrumentedTest {
             ) {
                 BluetoothDisableTheme(darkTheme = dark) {
                     MainScreen(
-                        uiState = state.value, appVersion = "1.6",
+                        uiState = state.value, appVersion = "1.6.1",
                         launcherIconHidden = false, selectedLauncherStyle = LauncherStyle.DEFAULT,
                         tileAdded = true, canRequestTile = true,
                         selectedLanguage = language,
@@ -179,7 +179,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val active = if (language == "ru") "Блокировка активна" else "Blocking active"
         val inactive = if (language == "ru") "Блокировка неактивна" else "Blocking inactive"
         compose.onNodeWithText(if (language == "ru") "Защита устройства" else "Device protection").assertIsDisplayed()
-        compose.onNodeWithText("Bluetooth").assertIsDisplayed()
+        // The localized alphabetical order may place Bluetooth below the fold.
         compose.onNodeWithTag("bluetooth_app_icon", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(if (language == "ru") "Камеры" else "Cameras").assertExists()
         for (tag in listOf("domain", "wifi", "location")) {
@@ -187,12 +187,32 @@ class DeviceOwnerTilesInstrumentedTest {
         }
         compose.onNodeWithTag("device_owner_microphone_card").assertExists()
         compose.onNodeWithText(if (language == "ru") "Микрофон" else "Microphone").assertExists()
-        if (language == "en") {
-            val first = compose.onNodeWithTag("device_owner_bluetooth_card").getUnclippedBoundsInRoot()
-            val second = compose.onNodeWithTag("device_owner_camera_card").getUnclippedBoundsInRoot()
-            assertTrue(first.bottom <= second.top)
+        val expectedOrder = listOf(
+            "bluetooth" to localized.getString(R.string.owner_bluetooth_title),
+            "camera" to localized.getString(R.string.owner_cameras),
+            "microphone" to localized.getString(R.string.owner_microphone),
+        ).sortedWith { a, b -> java.text.Collator.getInstance(Locale.forLanguageTag(language)).compare(a.second, b.second) }
+        val bounds = expectedOrder.map { (tag, _) ->
+            compose.onNodeWithTag("device_owner_${tag}_card").getUnclippedBoundsInRoot()
         }
-        compose.onNodeWithTag("bluetooth_blocking_status").assertTextEquals(active)
+        bounds.zipWithNext().forEach { (first, second) ->
+            assertTrue("Cards must follow the localized alphabetical order", first.bottom <= second.top)
+        }
+        val screen = compose.onNodeWithTag("main_screen").getUnclippedBoundsInRoot()
+        val menu = compose.onNodeWithTag("open_navigation_drawer").getUnclippedBoundsInRoot()
+        val heading = compose.onNodeWithTag("device_owner_protection_title").getUnclippedBoundsInRoot()
+        assertTrue(menu.left >= (screen.left + screen.right) / 2)
+        assertTrue(menu.top < (screen.top + screen.bottom) / 2)
+        assertTrue("Heading must leave room for the original top-right menu", heading.right <= menu.left)
+
+        // Exercise real scrolling rather than weakening visibility assertions.
+        expectedOrder.forEach { (tag, title) ->
+            compose.onNodeWithTag("device_owner_${tag}_card").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithTag("device_owner_bluetooth_card").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Bluetooth").assertIsDisplayed()
+        compose.onNodeWithTag("bluetooth_blocking_status").assertIsDisplayed().assertTextEquals(active)
         compose.onNodeWithTag("bluetooth_blocking_switch").assertIsOn()
             .assertContentDescriptionEquals(localized.getString(R.string.owner_bluetooth_switch))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, active))
@@ -203,19 +223,14 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("domain_blocker_screen").assertDoesNotExist()
         compose.onNodeWithText("Блокировка доменов").assertDoesNotExist()
         compose.onNodeWithText("Domain blocking").assertDoesNotExist()
-        val screen = compose.onNodeWithTag("main_screen").getUnclippedBoundsInRoot()
-        val menu = compose.onNodeWithTag("open_navigation_drawer").getUnclippedBoundsInRoot()
-        val heading = compose.onNodeWithTag("device_owner_protection_title").getUnclippedBoundsInRoot()
-        assertTrue(menu.left >= (screen.left + screen.right) / 2)
-        assertTrue(menu.top < (screen.top + screen.bottom) / 2)
-        assertTrue("Heading must leave room for the original top-right menu", heading.right <= menu.left)
         val activeColor = tileColor()
         assertTrue("The active tile must retain its blue accent", activeColor.blue > activeColor.red)
         assertTrue(if (dark) activeColor.luminance() < 0.2f else activeColor.luminance() > 0.6f)
         capture("owner-main-$language-${if (dark) "dark" else "light"}-active.png")
 
         compose.runOnIdle { state.value = state.value.copy(state = ProtectionState.READY) }
-        compose.onNodeWithTag("bluetooth_blocking_status").assertTextEquals(inactive)
+        compose.onNodeWithTag("device_owner_bluetooth_card").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("bluetooth_blocking_status").assertIsDisplayed().assertTextEquals(inactive)
         compose.onNodeWithTag("bluetooth_blocking_switch").assertIsOff()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, inactive))
         assertNotEquals(activeColor.toArgb(), tileColor().toArgb())
