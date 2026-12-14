@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Device Owner setup</string>
+    <string name="guide_intro">To block system functions, the app must be assigned as the device owner (Device Owner).</string>
+    <string name="guide_adb">Via ADB</string>
+    <string name="guide_adb_subtitle">Using a computer</string>
+    <string name="guide_qr">Via QR code</string>
+    <string name="guide_qr_subtitle">During initial setup</string>
+    <string name="guide_information">Additional information</string>
+    <string name="guide_requirements">Device requirements</string>
+    <string name="guide_troubleshooting">Troubleshooting</string>
+    <string name="guide_verify">Verify assignment</string>
+    <string name="guide_section_pending">This section is not available yet</string>
+</resources>

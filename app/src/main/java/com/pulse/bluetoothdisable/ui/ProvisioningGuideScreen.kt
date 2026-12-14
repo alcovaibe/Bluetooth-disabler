@@ -1,0 +1,139 @@
+package com.pulse.bluetoothdisable.ui
+
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.pulse.bluetoothdisable.R
+
+private data class GuideItem(
+    val tag: String,
+    @DrawableRes val icon: Int,
+    @StringRes val title: Int,
+    @StringRes val subtitle: Int? = null,
+)
+
+private val setupItems = listOf(
+    GuideItem("adb", R.drawable.ic_guide_adb, R.string.guide_adb, R.string.guide_adb_subtitle),
+    GuideItem("qr", R.drawable.ic_guide_qr, R.string.guide_qr, R.string.guide_qr_subtitle),
+)
+private val informationItems = listOf(
+    GuideItem("requirements", R.drawable.ic_guide_device, R.string.guide_requirements),
+    GuideItem("troubleshooting", R.drawable.ic_guide_help, R.string.guide_troubleshooting),
+    GuideItem("verify", R.drawable.ic_guide_verify, R.string.guide_verify),
+)
+
+/** Offline menu only. Section navigation and actual status checks are intentionally deferred. */
+@Composable
+internal fun ProvisioningGuideScreen(
+    onBack: () -> Unit,
+    showToast: (Context, String) -> Unit = { context, message ->
+        Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
+    },
+) {
+    val context = LocalContext.current
+    val pending = stringResource(R.string.guide_section_pending)
+    BackHandler(onBack = onBack)
+    Surface(
+        modifier = Modifier.fillMaxSize().testTag("provisioning_guide_screen"),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("guide_back")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.about_back))
+                }
+                Text(
+                    stringResource(R.string.guide_title),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            ) {
+                Text(stringResource(R.string.guide_intro), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(24.dp))
+                GuideCard(setupItems, "guide_setup_card") { showToast(context, pending) }
+                Spacer(Modifier.height(28.dp))
+                Text(
+                    stringResource(R.string.guide_information),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(12.dp))
+                GuideCard(informationItems, "guide_information_card") { showToast(context, pending) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column {
+            items.forEachIndexed { index, item ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = if (item.subtitle != null) 76.dp else 64.dp)
+                        .testTag("guide_${item.tag}")
+                        .clickable(role = Role.Button, onClick = onSelect)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(item.icon), null, Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.width(20.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(item.title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        item.subtitle?.let {
+                            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

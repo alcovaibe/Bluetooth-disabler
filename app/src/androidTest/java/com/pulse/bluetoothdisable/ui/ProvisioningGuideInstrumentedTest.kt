@@ -1,0 +1,75 @@
+package com.pulse.bluetoothdisable.ui
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.core.app.ApplicationProvider
+import com.pulse.bluetoothdisable.R
+import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class ProvisioningGuideInstrumentedTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun russianDarkMenuAndToastActions() = verify("ru", true)
+    @Test fun russianLightMenuAndToastActions() = verify("ru", false)
+    @Test fun englishDarkMenuAndToastActions() = verify("en", true)
+    @Test fun englishLightMenuAndToastActions() = verify("en", false)
+
+    private fun verify(language: String, dark: Boolean) {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val configuration = Configuration(app.resources.configuration).apply {
+            setLocales(LocaleList(Locale.forLanguageTag(language)))
+        }
+        val localized = app.createConfigurationContext(configuration)
+        val messages = mutableListOf<String>()
+        var backs = 0
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalConfiguration provides configuration,
+                LocalResources provides localized.resources,
+            ) {
+                BluetoothDisableTheme(darkTheme = dark) {
+                    ProvisioningGuideScreen(
+                        onBack = { backs++ },
+                        showToast = { _, message -> messages.add(message) },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText(localized.getString(R.string.guide_title)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.guide_intro)).assertIsDisplayed()
+        compose.onNodeWithTag("guide_setup_card").assertExists()
+        compose.onNodeWithTag("guide_information_card").assertExists()
+        compose.onNodeWithText(localized.getString(R.string.guide_adb_subtitle)).assertExists()
+        compose.onNodeWithText(localized.getString(R.string.guide_qr_subtitle)).assertExists()
+        val entries = listOf(
+            "adb" to R.string.guide_adb,
+            "qr" to R.string.guide_qr,
+            "requirements" to R.string.guide_requirements,
+            "troubleshooting" to R.string.guide_troubleshooting,
+            "verify" to R.string.guide_verify,
+        )
+        entries.forEachIndexed { index, (tag, title) ->
+            compose.onNodeWithTag("guide_" + tag).performScrollTo().assertIsDisplayed()
+                .assertTextContains(localized.getString(title)).performClick()
+            compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+            compose.runOnIdle {
+                assertEquals(List(index + 1) { localized.getString(R.string.guide_section_pending) }, messages)
+                assertEquals(0, backs)
+            }
+        }
+        compose.onNodeWithTag("guide_back").performClick()
+        compose.runOnIdle { assertEquals(1, backs) }
+    }
+}

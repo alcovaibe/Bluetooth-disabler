@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Настройка Device Owner</string>
+    <string name="guide_intro">Для системной блокировки функций необходимо назначить приложение владельцем устройства (Device Owner).</string>
+    <string name="guide_adb">Через ADB</string>
+    <string name="guide_adb_subtitle">С помощью компьютера</string>
+    <string name="guide_qr">Через QR-код</string>
+    <string name="guide_qr_subtitle">При первоначальной настройке</string>
+    <string name="guide_information">Дополнительная информация</string>
+    <string name="guide_requirements">Требования к устройству</string>
+    <string name="guide_troubleshooting">Решение проблем</string>
+    <string name="guide_verify">Проверка назначения</string>
+    <string name="guide_section_pending">Раздел пока недоступен</string>
+</resources>

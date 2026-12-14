@@ -277,7 +277,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
         compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.provisioning_help)).assertIsDisplayed()
-        compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -286,7 +286,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false))
         val localized = render(state)
         val cases = listOf(
-            ProtectionState.NOT_PROVISIONED to (R.string.message_not_provisioned to R.string.action_refresh),
+            ProtectionState.NOT_PROVISIONED to (R.string.message_not_provisioned to null),
             ProtectionState.READY to (R.string.message_ready to R.string.action_enable),
             ProtectionState.PROTECTED to (R.string.message_protected to R.string.action_disable),
             ProtectionState.ERROR to (R.string.message_error to R.string.action_refresh),
@@ -297,8 +297,36 @@ class DeviceOwnerTilesInstrumentedTest {
             compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
             compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
             compose.onNodeWithText(localized.getString(expected.first)).assertExists()
-            compose.onNodeWithText(localized.getString(expected.second)).assertExists()
+            val action = expected.second
+            if (action == null) {
+                compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
+                compose.onNodeWithTag("open_provisioning_guide").assertIsDisplayed()
+            } else {
+                compose.onNodeWithText(localized.getString(action)).assertExists()
+            }
         }
+    }
+
+    @Test fun unprovisionedHelpOpensLocalGuideAndReturnsToMain() {
+        val localized = render(mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false)))
+        compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
+        compose.onNodeWithTag("open_provisioning_guide").performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_adb").performScrollTo().performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_back").performClick()
+        compose.onNodeWithTag("main_screen").assertIsDisplayed()
+        compose.onNodeWithTag("open_provisioning_guide").assertIsDisplayed()
+    }
+
+    @Test fun aboutOpensSameGuideEvenWhenDeviceOwnerAndReturnsToAbout() {
+        render(mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true)))
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
+        compose.onNodeWithTag("bottom_nav_about").performClick()
+        compose.onNodeWithTag("about_open_provisioning_guide").performScrollTo().performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_back").performClick()
+        compose.onNodeWithTag("about_app_screen").assertIsDisplayed()
     }
 
     @Test fun internalLauncherAllowanceDoesNotEnableTheOwnerRedesign() {
