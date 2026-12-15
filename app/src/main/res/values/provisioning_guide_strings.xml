@@ -31,4 +31,27 @@
     <string name="adb_warning">Assignment may be unavailable when accounts, other users, a work profile or an existing Device Owner are present. Requirements depend on Android and the firmware. Back up your data before any factory reset.</string>
     <string name="adb_expanded">Expanded</string>
     <string name="adb_collapsed">Collapsed</string>
+    <string name="qr_header">Assignment via QR code</string>
+    <string name="qr_intro">Set up using the Android system scanner.</string>
+    <string name="qr_step_prepare">Prepare the QR code</string>
+    <string name="qr_step_prepare_detail">Save the QR code on another device or print it before resetting. Check that the release is current: provisioning requires internet access to download the APK.</string>
+    <string name="qr_step_reset">Reset the device</string>
+    <string name="qr_step_reset_detail">A configured device may need a factory reset. Back up your data, ensure access to your accounts, and prepare the QR code on another screen first.</string>
+    <string name="qr_step_start">Start setup</string>
+    <string name="qr_step_start_detail">On the Android welcome screen, try tapping a blank area six times to open QR provisioning. Connect to Wi-Fi. The procedure varies by manufacturer and firmware.</string>
+    <string name="qr_step_scan">Scan the QR code</string>
+    <string name="qr_step_scan_detail">Scan the prepared QR code with the system scanner on the device being configured. Android will download the APK and verify its checksum. Review the device management terms.</string>
+    <string name="qr_step_finish">Finish setup</string>
+    <string name="qr_step_finish_detail">Follow Android instructions to complete initial setup. Open Bluetooth Disable and verify that system restrictions are available. If assignment fails, check the requirements before resetting again.</string>
+    <string name="qr_warning">This method is intended for initial setup of a new or factory-reset device. A reset erases data. Support depends on firmware; internet is required to download the APK.</string>
+    <string name="qr_version">Version: %1$s</string>
+    <string name="qr_snapshot">Bundled QR code. It may be outdated; check before resetting.</string>
+    <string name="qr_checked">Retrieved from the latest stable GitHub release.</string>
+    <string name="qr_refresh">Check latest QR</string>
+    <string name="qr_refresh_failed">Unable to retrieve the latest QR. The previously available code is shown; its currency is unconfirmed.</string>
+    <string name="qr_save">Save</string>
+    <string name="qr_copied">QR code copied</string>
+    <string name="qr_saved">QR code saved</string>
+    <string name="qr_export_failed">Could not save or copy the QR code</string>
+    <string name="qr_image_description">Device Owner provisioning QR code</string>
 </resources>

@@ -58,6 +58,11 @@ internal fun ProvisioningGuideScreen(
     val context = LocalContext.current
     val pending = stringResource(R.string.guide_section_pending)
     var adbOpen by rememberSaveable { mutableStateOf(false) }
+    var qrOpen by rememberSaveable { mutableStateOf(false) }
+    if (qrOpen) {
+        QrGuideScreen(onBack = { qrOpen = false }, showToast = showToast)
+        return
+    }
     if (adbOpen) {
         AdbGuideScreen(onBack = { adbOpen = false }, showToast = showToast)
         return
@@ -89,7 +94,11 @@ internal fun ProvisioningGuideScreen(
                 Text(stringResource(R.string.guide_intro), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(24.dp))
                 GuideCard(setupItems, "guide_setup_card") { item ->
-                    if (item.tag == "adb") adbOpen = true else showToast(context, pending)
+                    when (item.tag) {
+                        "adb" -> adbOpen = true
+                        "qr" -> qrOpen = true
+                        else -> showToast(context, pending)
+                    }
                 }
                 Spacer(Modifier.height(28.dp))
                 Text(

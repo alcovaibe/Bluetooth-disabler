@@ -3,12 +3,14 @@ package com.pulse.bluetoothdisable.ui
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
@@ -18,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class ProvisioningGuideInstrumentedTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun russianDarkMenuAndToastActions() = verify("ru", true)
     @Test fun russianLightMenuAndToastActions() = verify("ru", false)
@@ -33,8 +35,11 @@ class ProvisioningGuideInstrumentedTest {
         val localized = app.createConfigurationContext(configuration)
         val messages = mutableListOf<String>()
         var backs = 0
+        val registryOwner = compose.activity
         compose.setContent {
             CompositionLocalProvider(
+                // Preserve the host registry while using localized application resources.
+                LocalActivityResultRegistryOwner provides registryOwner,
                 LocalContext provides localized,
                 LocalConfiguration provides configuration,
                 LocalResources provides localized.resources,
@@ -58,8 +63,12 @@ class ProvisioningGuideInstrumentedTest {
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("adb_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_qr").performScrollTo().performClick()
+        compose.onNodeWithTag("qr_guide_screen").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
+        compose.onNodeWithTag("qr_back").performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         val entries = listOf(
-            "qr" to R.string.guide_qr,
             "requirements" to R.string.guide_requirements,
             "troubleshooting" to R.string.guide_troubleshooting,
             "verify" to R.string.guide_verify,
