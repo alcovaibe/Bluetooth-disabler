@@ -56,6 +56,8 @@ internal fun DeviceOwnerProtectionCard(
     onDisableProtection: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    microphoneCallPaused: Boolean = false,
+    onMicrophoneCallAction: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
@@ -113,9 +115,9 @@ internal fun DeviceOwnerProtectionCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (kind == Restriction.BLUETOOTH)
+                        color = if (kind in setOf(Restriction.BLUETOOTH, Restriction.CAMERAS, Restriction.MICROPHONE))
                             androidx.compose.ui.res.colorResource(R.color.ic_launcher_background) else accent,
-                        contentColor = onAccent,
+                        contentColor = if (kind in setOf(Restriction.CAMERAS, Restriction.MICROPHONE)) Color.White else onAccent,
                     ) {
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             if (kind == Restriction.BLUETOOTH) {
@@ -167,6 +169,16 @@ internal fun DeviceOwnerProtectionCard(
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     if (compact) BlockingSwitch()
+                }
+                if (kind == Restriction.MICROPHONE && uiState.state != ProtectionState.UNSUPPORTED) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(if (microphoneCallPaused) R.string.mic_call_paused else R.string.mic_block_explanation),
+                        style = MaterialTheme.typography.bodyMedium)
+                    if (active && onMicrophoneCallAction != null) {
+                        TextButton(onClick = onMicrophoneCallAction, modifier = Modifier.testTag("microphone_call_action")) {
+                            Text(stringResource(R.string.mic_call_action))
+                        }
+                    }
                 }
                 if (uiState.state == ProtectionState.ERROR || uiState.state == ProtectionState.UNSUPPORTED) {
                     Spacer(Modifier.height(8.dp))
