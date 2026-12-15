@@ -4,13 +4,15 @@ import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.LocaleList
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.provisioning.PublishedQr
@@ -27,7 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class QrGuideInstrumentedTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun russianDark() = verify("ru", true)
     @Test fun russianLight() = verify("ru", false)
@@ -47,8 +49,11 @@ class QrGuideInstrumentedTest {
         val messages = mutableListOf<String>()
         var attempts = 0
         var backs = 0
+        val registryOwner = compose.activity
         compose.setContent {
             CompositionLocalProvider(
+                // Preserve the host registry while using localized application resources.
+                LocalActivityResultRegistryOwner provides registryOwner,
                 LocalContext provides localized,
                 LocalConfiguration provides configuration,
                 LocalResources provides localized.resources,
