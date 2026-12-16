@@ -53,6 +53,9 @@ class LauncherIconController(context: Context) {
     }
 
     private fun applyStyle(style: LauncherStyle?) {
+        if (style != LauncherStyle.DEFAULT) {
+            com.pulse.bluetoothdisable.policy.CallMicrophonePolicy.cancelPrompt(appContext)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val settings = LauncherStyle.entries.map { candidate ->
                 PackageManager.ComponentEnabledSetting(

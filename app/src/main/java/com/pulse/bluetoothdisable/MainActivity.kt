@@ -1,6 +1,10 @@
 package com.pulse.bluetoothdisable
 
 import android.app.StatusBarManager
+import android.Manifest
+import android.content.pm.PackageManager
+import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
+import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -107,6 +111,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val uiState by viewModel.uiState.collectAsState()
+            val microphoneCallPaused by CallMicrophonePolicy.paused.collectAsState()
+            LaunchedEffect(microphoneCallPaused) { viewModel.changeCard(Restriction.MICROPHONE, null) }
             val testAccessState by testAccess.state.collectAsState()
             val systemDarkTheme = isSystemInDarkTheme()
             val darkTheme = when (selectedTheme) {
@@ -134,6 +140,8 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     cardStates = viewModel.cards.collectAsState().value,
                     onCardChange = viewModel::changeCard,
+                    microphoneCallPaused = microphoneCallPaused,
+                    onMicrophoneCallAction = ::handleMicrophoneCallAction,
                     appVersion = BuildConfig.APP_VERSION,
                     launcherIconHidden = launcherIconHidden,
                     selectedLauncherStyle = selectedLauncherStyle,
@@ -248,6 +256,33 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         TileStateStore.preferences(this).unregisterOnSharedPreferenceChangeListener(tileStateListener)
         super.onStop()
+    }
+
+    private fun handleMicrophoneCallAction() {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            val permissions = mutableListOf(Manifest.permission.READ_PHONE_STATE)
+            if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(permissions.toTypedArray(), 742)
+            return
+        }
+        if (!CallMicrophonePolicy.inCall(this)) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 743)
+            }
+            Toast.makeText(this, R.string.mic_call_no_call, Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_call_action)
+            .setMessage(R.string.mic_call_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val allowed = CallMicrophonePolicy.allowForCall(this)
+                viewModel.changeCard(Restriction.MICROPHONE, null)
+                Toast.makeText(this, if (allowed) R.string.mic_call_paused else R.string.mic_call_failed,
+                    Toast.LENGTH_LONG).show()
+            }.show()
     }
 
     @Suppress("DEPRECATION")

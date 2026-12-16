@@ -15,4 +15,12 @@
     <string name="owner_wifi">Wi-Fi</string>
     <string name="owner_switch_label">Block %1$s</string>
     <string name="owner_policy_unavailable">Check Device Owner status and device support.</string>
+    <string name="mic_block_explanation">When blocked, recordings and voice messages may contain silence. Calls may also be affected, including emergency calls. Disable blocking before recording or calling if needed.</string>
+    <string name="mic_call_action">Allow for a call / enable call prompts</string>
+    <string name="mic_call_confirm">Temporarily remove the device-wide microphone restriction? Other apps may also record audio. Blocking returns when the call ends or after approximately 15 minutes. Android can delay background recovery.</string>
+    <string name="mic_call_paused">Temporarily unblocked for a call. Turn blocking on now to end the exception.</string>
+    <string name="mic_call_no_call">No managed call detected. If permissions and notifications are enabled, call prompts are available. For voice messages and other calls, use the manual switch.</string>
+    <string name="mic_call_failed">Could not safely suspend microphone blocking. Check the policy and use the manual switch if needed.</string>
+    <string name="mic_call_notification_title">Microphone blocking is active</string>
+    <string name="mic_call_notification_text">Open device protection to review a temporary call exception.</string>
 </resources>

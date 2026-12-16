@@ -72,7 +72,6 @@ import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.privacy.PolicyPdf
-import com.pulse.bluetoothdisable.privacy.GitHubHelpLauncher
 import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import com.pulse.bluetoothdisable.ui.theme.AppColors
@@ -111,9 +110,12 @@ fun MainScreen(
     onTourDismiss: () -> Unit = {},
     cardStates: Map<Restriction, ProtectionUiState> = emptyMap(),
     onCardChange: (Restriction, Boolean?) -> Unit = { _, _ -> },
+    microphoneCallPaused: Boolean = false,
+    onMicrophoneCallAction: (() -> Unit)? = null,
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var provisioningGuideOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val canChangeLauncher = uiState.isDeviceOwner || allowLauncherWithoutDeviceOwner
@@ -155,11 +157,17 @@ fun MainScreen(
         return
     }
 
+    if (provisioningGuideOpen) {
+        ProvisioningGuideScreen(onBack = { provisioningGuideOpen = false })
+        return
+    }
+
     if (aboutOpen) {
         AboutAppScreen(
             appVersion = appVersion,
             selectedLanguage = selectedLanguage,
             onBack = { aboutOpen = false },
+            onProvisioningGuide = { provisioningGuideOpen = true },
         )
         return
     }
@@ -219,6 +227,8 @@ fun MainScreen(
                                     onEnableProtection = { onCardChange(kind, true) },
                                     onDisableProtection = { onCardChange(kind, false) },
                                     onRefresh = { onCardChange(kind, null) },
+                                    microphoneCallPaused = kind == Restriction.MICROPHONE && microphoneCallPaused,
+                                    onMicrophoneCallAction = if (kind == Restriction.MICROPHONE) onMicrophoneCallAction else null,
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
@@ -250,7 +260,7 @@ fun MainScreen(
                         }
                     }
 
-                    // Keep the entire legacy setup/unmanaged UI unchanged.
+                    // Keep legacy unmanaged states; setup now opens the local guide.
                     if (!uiState.isDeviceOwner) {
                         val statusText = when (uiState.state) {
                             ProtectionState.NOT_PROVISIONED -> null
@@ -293,9 +303,8 @@ fun MainScreen(
                         if (uiState.state == ProtectionState.NOT_PROVISIONED) {
                             Spacer(modifier = Modifier.height(8.dp))
                             TextButton(
-                                onClick = {
-                                    GitHubHelpLauncher.open(context, selectedLanguage)
-                                },
+                                onClick = { provisioningGuideOpen = true },
+                                modifier = Modifier.testTag("open_provisioning_guide"),
                             ) {
                                 Text(stringResource(R.string.provisioning_help), color = AppColors.ProvisioningLink)
                             }
@@ -323,13 +332,13 @@ fun MainScreen(
                                 modifier = targetModifier(MainTourTarget.PROTECTION),
                             )
 
-                            ProtectionState.NOT_PROVISIONED,
                             ProtectionState.ERROR -> ActionButton(
                                 text = stringResource(R.string.action_refresh),
                                 onClick = onRefresh,
                                 modifier = targetModifier(MainTourTarget.PROTECTION),
                             )
 
+                            ProtectionState.NOT_PROVISIONED,
                             ProtectionState.ENABLING,
                             ProtectionState.DISABLING,
                             ProtectionState.UNSUPPORTED -> Unit
