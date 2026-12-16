@@ -63,7 +63,9 @@ internal object PolicyManager {
         val compat = NotificationManagerCompat.from(context)
         if (!compat.areNotificationsEnabled()) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.pc_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.pc_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = context.getString(R.string.pc_channel_description)
+        })
         if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending = PendingIntent.getActivity(context, NOTIFICATION, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -71,7 +73,7 @@ internal object PolicyManager {
             compat.notify(NOTIFICATION, NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(context.getString(R.string.pc_update_title))
-                .setContentText(context.getString(R.string.pc_notification, version))
+                .setContentText(context.getString(R.string.pc_notification, state.getString(PolicyUpdates.NAME, "$version.0") ?: "$version.0"))
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setContentIntent(pending).setAutoCancel(true).build())
             state.edit().putInt(NOTIFIED, version).apply()

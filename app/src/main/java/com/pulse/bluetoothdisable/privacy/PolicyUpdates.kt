@@ -64,7 +64,9 @@ internal object PolicyUpdates {
             val now = System.currentTimeMillis()
             if (!retry && state.getLong(NEXT, 0) - now in 1L..WEEK) return true
             state.edit().putLong(NEXT, now + HOUR).apply()
-            val current = active(context)
+            // A corrupted envelope must not permanently prevent recovery. The independently
+            // persisted highest edition and revision still reject rollback.
+            val current = runCatching { active(context) }.getOrNull()
             OkHttpPrivacyTransport().use { transport ->
                 val json = fetch(transport)
                 val candidate = PolicyManifest.verify(json, PIN)

@@ -10,6 +10,7 @@
     <string name="pc_accept">Принять</string>
     <string name="pc_decline">Отклонить</string>
     <string name="pc_channel">Обновления политики</string>
-    <string name="pc_notification">Доступна редакция политики конфиденциальности %1$d.</string>
+    <string name="pc_notification">Доступна редакция политики конфиденциальности %1$s.</string>
     <string name="pc_accept_error">Это не последняя проверенная редакция. Повторите попытку, когда обновление будет доступно.</string>
+    <string name="pc_channel_description">Уведомления об изменениях политики конфиденциальности.</string>
 </resources>

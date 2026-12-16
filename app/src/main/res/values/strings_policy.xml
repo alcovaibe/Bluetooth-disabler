@@ -10,6 +10,7 @@
     <string name="pc_accept">Accept</string>
     <string name="pc_decline">Decline</string>
     <string name="pc_channel">Policy updates</string>
-    <string name="pc_notification">Privacy policy edition %1$d is available.</string>
+    <string name="pc_notification">Privacy policy edition %1$s is available.</string>
     <string name="pc_accept_error">This is not the latest verified edition. Try again when the update is available.</string>
+    <string name="pc_channel_description">Notifications about changes to the privacy policy.</string>
 </resources>

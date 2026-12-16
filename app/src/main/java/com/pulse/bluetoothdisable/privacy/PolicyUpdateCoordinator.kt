@@ -37,6 +37,6 @@ class PolicyUpdateWorker(context: Context, params: WorkerParameters) : Coroutine
         if (!PolicyManager.publicBuild() || !PolicyManager.normalLauncher(applicationContext)) return@withContext Result.success()
         val ok = PolicyUpdates.check(applicationContext, retry = runAttemptCount > 0)
         PolicyManager.notifyIfNeeded(applicationContext)
-        if (ok || runAttemptCount >= 2) Result.success() else Result.retry()
+        if (ok) Result.success() else if (runAttemptCount >= 2) Result.failure() else Result.retry()
     }
 }
