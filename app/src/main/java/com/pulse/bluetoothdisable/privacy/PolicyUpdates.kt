@@ -52,12 +52,12 @@ internal object PolicyUpdates {
         }
 
     // Only on entry to the normal public app. No background work in cover mode.
-    fun check(context: Context) {
-        if (PIN.isEmpty() || !checking.compareAndSet(false, true)) return
+    fun check(context: Context, retry: Boolean = false): Boolean {
+        if (PIN.isEmpty() || !checking.compareAndSet(false, true)) return true
         try {
             val state = prefs(context)
             val now = System.currentTimeMillis()
-            if (state.getLong(NEXT, 0) - now in 1L..WEEK) return
+            if (!retry && state.getLong(NEXT, 0) - now in 1L..WEEK) return true
             state.edit().putLong(NEXT, now + HOUR).apply()
             val current = active(context)
             OkHttpPrivacyTransport().use { transport ->
@@ -69,7 +69,7 @@ internal object PolicyUpdates {
                 if (candidate.edition == PolicyPdf.EDITION) {
                     require(candidate.documents() == listOf(PolicyPdf.ru, PolicyPdf.en))
                     edit.apply()
-                    return
+                    return true
                 }
                 val dir = directory(context)
                 val files = candidate.documents().map { document ->
@@ -77,12 +77,13 @@ internal object PolicyUpdates {
                         renderPolicy(file).forEach { it.recycle() }
                     }
                 }
-                if (edit.putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition).commit()) {
-                    dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
-                }
+                if (!edit.putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition).commit()) return false
+                dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
             }
+            return true
         } catch (_: Exception) {
             // Keep the last complete pair and retry on a subsequent visit.
+            return false
         } finally {
             checking.set(false)
         }

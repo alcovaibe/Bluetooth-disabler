@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_first_title">Welcome!</string>
+    <string name="pc_first_message">Please read the privacy policy before using the application.</string>
+    <string name="pc_update_title">Privacy policy update</string>
+    <string name="pc_update_message">The privacy policy has been updated. Please read the new version and confirm your acceptance.</string>
+    <string name="pc_decline_title">Privacy policy not accepted</string>
+    <string name="pc_decline_message">You can review the policy again later. Existing device restrictions and recovery controls remain available.</string>
+    <string name="pc_read">Read policy</string>
+    <string name="pc_accept">Accept</string>
+    <string name="pc_decline">Decline</string>
+    <string name="pc_channel">Policy updates</string>
+    <string name="pc_notification">Privacy policy edition %1$d is available.</string>
+    <string name="pc_accept_error">This is not the latest verified edition. Try again when the update is available.</string>
+</resources>
