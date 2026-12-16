@@ -21,6 +21,8 @@ internal object PolicyUpdates {
     private const val HOUR = 3600000L
     private const val WEEK = 168 * HOUR
     private val checking = AtomicBoolean()
+    private val cacheLock = Any()
+    private fun <T> withPolicyLock(action: () -> T): T = synchronized(cacheLock, action)
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
@@ -33,9 +35,9 @@ internal object PolicyUpdates {
         PolicyPdf("en", enSize, enHash, edition),
     )
 
-    private fun active(context: Context): PolicyManifest? {
+    private fun active(context: Context, pin: String): PolicyManifest? {
         val signed = prefs(context).getString(SIGNED, null) ?: return null
-        val manifest = PolicyManifest.verify(signed, PIN)
+        val manifest = PolicyManifest.verify(signed, pin)
         if (manifest.edition < PolicyPdf.EDITION) return null // Newer bundled APK supersedes older cache.
         require(manifest.edition == prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
         return manifest
@@ -56,59 +58,86 @@ internal object PolicyUpdates {
             String(bytes, 0, count, Charsets.US_ASCII)
         }
 
-    // Only on entry to the normal public app. No background work in cover mode.
+    // Only the normal public launcher may access the remote policy service.
     fun check(context: Context, retry: Boolean = false): Boolean {
+        if (!PolicyManager.publicBuild() || !PolicyManager.normalLauncher(context)) return true
         if (PIN.isEmpty() || !checking.compareAndSet(false, true)) return true
         try {
             val state = prefs(context)
             val now = System.currentTimeMillis()
             if (!retry && state.getLong(NEXT, 0) - now in 1L..WEEK) return true
             state.edit().putLong(NEXT, now + HOUR).apply()
-            // A corrupted envelope must not permanently prevent recovery. The independently
-            // persisted highest edition and revision still reject rollback.
-            val current = runCatching { active(context) }.getOrNull()
             OkHttpPrivacyTransport().use { transport ->
-                val json = fetch(transport)
-                val candidate = PolicyManifest.verify(json, PIN)
-                require(candidate.edition >= maxOf(PolicyPdf.EDITION, state.getInt(PolicyPdf.AVAILABLE, 0)))
-                require(candidate.revision >= state.getInt(REVISION, 0))
-                if (current != null) require(candidate.canReplace(current))
-                val edit = state.edit().putLong(NEXT, now + WEEK)
-                    .putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition)
-                    .putInt(REVISION, candidate.revision).putBoolean(REACCEPT, candidate.requiresReaccept)
-                    .putBoolean(NOTIFY, candidate.notificationEnabled).putString(NAME, candidate.versionName)
-                if (candidate.edition == PolicyPdf.EDITION) {
-                    require(candidate.documents() == listOf(PolicyPdf.ru, PolicyPdf.en))
-                    return edit.commit()
+                return activate(context, fetch(transport), PIN, transport, now) {
+                    PolicyManager.normalLauncher(context)
                 }
-                val dir = directory(context)
-                val files = candidate.documents().map { document ->
-                    document.load(dir, transport).also { file ->
-                        renderPolicy(file).forEach { it.recycle() }
-                    }
-                }
-                if (!edit.commit()) return false
-                dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
             }
-            return true
         } catch (_: Exception) {
-            // Keep the last complete pair and retry on a subsequent visit.
             return false
         } finally {
             checking.set(false)
         }
     }
 
-    fun open(context: Context, language: String, cache: File): RenderedPolicy {
+    /** The production caller supplies the pinned key; tests use an isolated disposable signer. */
+    internal fun activate(
+        context: Context, json: String, pin: String, transport: PrivacyTransport,
+        now: Long = System.currentTimeMillis(), canProceed: () -> Boolean = { true },
+    ): Boolean {
+        val state = prefs(context)
+        val current = withPolicyLock { runCatching { active(context, pin) }.getOrNull() }
+        val candidate = PolicyManifest.verify(json, pin)
+        require(candidate.edition >= maxOf(PolicyPdf.EDITION, state.getInt(PolicyPdf.AVAILABLE, 0)))
+        require(candidate.revision >= state.getInt(REVISION, 0))
+        if (current != null) require(candidate.canReplace(current))
+        if (!canProceed()) return false
+        val edit = state.edit().putLong(NEXT, now + WEEK)
+            .putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition)
+            .putInt(REVISION, candidate.revision).putBoolean(REACCEPT, candidate.requiresReaccept)
+            .putBoolean(NOTIFY, candidate.notificationEnabled).putString(NAME, candidate.versionName)
+        if (candidate.edition == PolicyPdf.EDITION) {
+            require(candidate.documents() == listOf(PolicyPdf.ru, PolicyPdf.en))
+            return withPolicyLock { canProceed() && edit.commit() }
+        }
+        val dir = directory(context)
+        val files = candidate.documents().map { document ->
+            if (!canProceed()) return false
+            document.load(dir, transport).also { file ->
+                renderPolicy(file).forEach { it.recycle() }
+            }
+        }
+        return withPolicyLock {
+            if (!canProceed() || !edit.commit()) return@withPolicyLock false
+            dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
+            true
+        }
+    }
+
+    private fun openRemote(context: Context, language: String, pin: String): RenderedPolicy? = withPolicyLock {
+        val remote = active(context, pin)?.takeIf { it.edition > PolicyPdf.EDITION }
+            ?.documents()?.first { it.language == language }
+        if (remote == null) {
+            require(PolicyManager.available(context) == PolicyPdf.EDITION)
+            return@withPolicyLock null
+        }
+        val file = requireNotNull(remote.cached(directory(context)))
+        RenderedPolicy(remote.edition, renderPolicy(file))
+    }
+
+    fun open(context: Context, language: String, cache: File): RenderedPolicy =
+        openVerified(context, language, cache, PIN, repair = true)
+
+    internal fun openVerified(context: Context, language: String, cache: File, pin: String, repair: Boolean = false): RenderedPolicy {
         val bundled = PolicyPdf.forLanguage(language)
         try {
-            val remote = active(context)?.takeIf { it.edition > PolicyPdf.EDITION }?.documents()?.first { it.language == bundled.language }
-            if (remote != null) {
-                val file = requireNotNull(remote.cached(directory(context)))
-                return RenderedPolicy(remote.edition, renderPolicy(file))
-            }
+            openRemote(context, bundled.language, pin)?.let { return it }
         } catch (_: Exception) {
             prefs(context).edit().remove(NEXT).apply()
+            // Never fetch for a hidden/cover launcher. The bundled copy stays readable.
+            if (repair && PolicyManager.publicBuild() && PolicyManager.normalLauncher(context)) {
+                check(context)
+                runCatching { openRemote(context, bundled.language, pin) }.getOrNull()?.let { return it }
+            }
         }
         val file = bundled.store(cache, context.assets.open("privacy/${bundled.language}.pdf").use { it.readBytes() })
         return RenderedPolicy(bundled.edition, renderPolicy(file))

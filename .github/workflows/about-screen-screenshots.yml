@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/src/main/java/com/pulse/bluetoothdisable/ui/AboutAppScreen.kt'
       - 'app/src/main/java/com/pulse/bluetoothdisable/ui/MainScreen.kt'
+      - 'app/src/main/java/com/pulse/bluetoothdisable/privacy/PolicyDialogs.kt'
       - 'app/src/androidTest/java/com/pulse/bluetoothdisable/ui/AboutScreenScreenshotsInstrumentedTest.kt'
       - '.github/workflows/about-screen-screenshots.yml'
       - 'scripts/capture_about_previews.sh'
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   real-emulator-screenshots:
-    name: Capture five real Android screens
+    name: Capture eleven real Android screens
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -65,7 +66,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Capture five screens from Android 15 emulator
+      - name: Capture eleven screens from Android 15 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -79,7 +80,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: bash scripts/capture_about_previews.sh
 
-      - name: Upload five genuine emulator PNGs
+      - name: Upload eleven genuine emulator PNGs
         if: always()
         uses: actions/upload-artifact@v7
         with:

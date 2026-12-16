@@ -139,7 +139,17 @@ internal fun PrivacyPolicyScreen(
     var failed by remember(language, attempt) { mutableStateOf(false) }
     var renderedEdition by remember(language, attempt) { androidx.compose.runtime.mutableIntStateOf(0) }
     var acceptedEdition by remember { androidx.compose.runtime.mutableIntStateOf(PolicyManager.accepted(context)) }
-    var acceptanceFailed by remember { mutableStateOf(false) }
+    var acceptanceFailed by remember(language, attempt) { mutableStateOf(false) }
+    var availableEdition by remember { androidx.compose.runtime.mutableIntStateOf(PolicyManager.available(context)) }
+    DisposableEffect(context) {
+        val prefs = PolicyManager.prefs(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            availableEdition = PolicyManager.available(context)
+            acceptedEdition = PolicyManager.accepted(context)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val listState = rememberLazyListState()
     var scale by remember(language, attempt) { mutableFloatStateOf(1f) }
     var offset by remember(language, attempt) { mutableStateOf(Offset.Zero) }
@@ -244,7 +254,14 @@ internal fun PrivacyPolicyScreen(
                             contentScale = ContentScale.FillWidth,
                         )
                     }
-                    if (PolicyManager.publicBuild() && renderedEdition > acceptedEdition) {
+                    if (renderedEdition < availableEdition) {
+                        item(key = "policy_stale") {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.pc_stale_edition, renderedEdition, availableEdition), color = Color.Black)
+                                Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
+                            }
+                        }
+                    } else if (PolicyManager.publicBuild() && renderedEdition > acceptedEdition) {
                         item(key = "policy_accept") {
                             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Button(onClick = {

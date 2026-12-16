@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -99,6 +100,38 @@ class AboutScreenScreenshotsInstrumentedTest {
         compose.onNodeWithTag("about_version").assertIsDisplayed()
         compose.onNodeWithTag("about_app_logo").assertIsDisplayed()
         capture("05-about-app.png")
+    }
+
+    @Test fun captureSixPrivacyDialogScreens() {
+        val first = androidx.compose.runtime.mutableStateOf(true)
+        val dark = androidx.compose.runtime.mutableStateOf(false)
+        val reset = androidx.compose.runtime.mutableIntStateOf(0)
+        val application = ApplicationProvider.getApplicationContext<Context>()
+        val configuration = Configuration(application.resources.configuration).apply {
+            setLocales(LocaleList(Locale.forLanguageTag("ru")))
+        }
+        val localized = application.createConfigurationContext(configuration)
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides localized, LocalConfiguration provides configuration, LocalResources provides localized.resources) {
+                BluetoothDisableTheme(darkTheme = dark.value) {
+                    androidx.compose.runtime.key(reset.intValue) {
+                        com.pulse.bluetoothdisable.privacy.PolicyDialog(first.value, {}, {})
+                    }
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            val suffix = if (isDark) "dark" else "light"
+            compose.runOnIdle { dark.value = isDark; first.value = true; reset.intValue++ }
+            compose.onNodeWithText(localized.getString(R.string.pc_first_title)).assertIsDisplayed()
+            capture("privacy-first-$suffix.png")
+            compose.runOnIdle { first.value = false; reset.intValue++ }
+            compose.onNodeWithText(localized.getString(R.string.pc_update_message)).assertIsDisplayed()
+            capture("privacy-update-$suffix.png")
+            compose.onNodeWithText(localized.getString(R.string.pc_decline)).performClick()
+            compose.onNodeWithText(localized.getString(R.string.pc_decline_title)).assertIsDisplayed()
+            capture("privacy-decline-$suffix.png")
+        }
     }
 
     private fun capture(name: String) {

@@ -44,9 +44,13 @@ internal object PolicyManager {
     fun normalLauncher(context: Context) = CoverModeManager(context).activeMode() == CoverMode.DEFAULT &&
         !LauncherIconController(context).isHidden()
     @Synchronized
-    fun acceptVerified(context: Context, renderedEdition: Int): Boolean {
+    internal fun recordAcceptance(context: Context, renderedEdition: Int): Boolean {
         if (renderedEdition != available(context) || renderedEdition <= 0) return false
-        if (!prefs(context).edit().putInt(ACCEPTED, maxOf(accepted(context), renderedEdition)).commit()) return false
+        return prefs(context).edit().putInt(ACCEPTED, maxOf(accepted(context), renderedEdition)).commit()
+    }
+
+    fun acceptVerified(context: Context, renderedEdition: Int): Boolean {
+        if (!recordAcceptance(context, renderedEdition)) return false
         NotificationManagerCompat.from(context).cancel(NOTIFICATION)
         PolicyUpdateCoordinator.checkNow(context)
         return true
@@ -56,6 +60,7 @@ internal object PolicyManager {
         if (!publicBuild() || !normalLauncher(context)) return
         val version = available(context)
         val state = prefs(context)
+        val localized = com.pulse.bluetoothdisable.localization.LanguageManager.wrapContext(context)
         if (!state.getBoolean(PolicyUpdates.NOTIFY, true)) { cancelNotification(context); return }
         if (accepted(context) == 0 || version <= accepted(context) || version <= state.getInt(NOTIFIED, 0)) return
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -63,8 +68,8 @@ internal object PolicyManager {
         val compat = NotificationManagerCompat.from(context)
         if (!compat.areNotificationsEnabled()) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.pc_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = context.getString(R.string.pc_channel_description)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, localized.getString(R.string.pc_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = localized.getString(R.string.pc_channel_description)
         })
         if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -72,8 +77,8 @@ internal object PolicyManager {
         try {
             compat.notify(NOTIFICATION, NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(context.getString(R.string.pc_update_title))
-                .setContentText(context.getString(R.string.pc_notification, state.getString(PolicyUpdates.NAME, "$version.0") ?: "$version.0"))
+                .setContentTitle(localized.getString(R.string.pc_update_title))
+                .setContentText(localized.getString(R.string.pc_notification, state.getString(PolicyUpdates.NAME, "$version.0") ?: "$version.0"))
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setContentIntent(pending).setAutoCancel(true).build())
             state.edit().putInt(NOTIFIED, version).apply()

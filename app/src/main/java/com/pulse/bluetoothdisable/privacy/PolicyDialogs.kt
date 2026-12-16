@@ -33,7 +33,10 @@ internal fun PolicyDialog(first: Boolean, onRead: () -> Unit, onDecline: () -> U
                     Spacer(Modifier.height(16.dp))
                 }
                 Text(stringResource(if (finalDecline) R.string.pc_decline_message else if (first) R.string.pc_first_message else R.string.pc_update_message),
-                    fontSize = if (first && !finalDecline) 14.sp else 16.sp, lineHeight = 22.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = if (first && !finalDecline) 14.sp else 16.sp,
+                    lineHeight = if (first && !finalDecline) 20.sp else 22.sp,
+                    color = if (first && !finalDecline) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(24.dp))
                 if (!finalDecline) {
@@ -45,7 +48,7 @@ internal fun PolicyDialog(first: Boolean, onRead: () -> Unit, onDecline: () -> U
                 }
                 if (!first || finalDecline) {
                     Spacer(Modifier.height(8.dp))
-                    PolicyButton(R.string.pc_decline, { if (finalDecline) onDecline() else finalDecline = true }, Color(0xFFE53935))
+                    PolicyButton(R.string.pc_decline, { if (finalDecline) onDecline() else finalDecline = true }, Color(0xFFE53935), bottomPadding = if (finalDecline) 0 else 12)
                 }
                 if (first && !finalDecline) {
                     // Device Owner recovery must remain reachable even before acceptance.
@@ -57,8 +60,8 @@ internal fun PolicyDialog(first: Boolean, onRead: () -> Unit, onDecline: () -> U
 }
 
 @Composable
-private fun PolicyButton(label: Int, action: () -> Unit, color: Color? = null) {
-    Button(onClick = action, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+private fun PolicyButton(label: Int, action: () -> Unit, color: Color? = null, bottomPadding: Int = 0) {
+    Button(onClick = action, modifier = Modifier.fillMaxWidth().padding(bottom = bottomPadding.dp), shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(12.dp),
         colors = if (color == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White)) {
         Text(stringResource(label), fontWeight = FontWeight.SemiBold)
