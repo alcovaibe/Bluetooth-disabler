@@ -17,6 +17,7 @@ class BluetoothDisablerApplication : Application() {
         // calculator launcher style, which did not yet have an access code.
         CoverModeManager(this).recoverInterruptedSetup()
         GalleryTrashCleanupService.initialize(this)
+        com.pulse.bluetoothdisable.privacy.PolicyUpdateCoordinator.schedule(this)
         com.pulse.bluetoothdisable.policy.CallMicrophonePolicy.recoverOnStartup(this)
     }
 }

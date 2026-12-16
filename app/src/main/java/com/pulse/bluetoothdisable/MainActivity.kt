@@ -20,6 +20,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.pulse.bluetoothdisable.privacy.PolicyManager
+import com.pulse.bluetoothdisable.privacy.PolicyDialog
+import com.pulse.bluetoothdisable.privacy.PolicyUpdateCoordinator
+import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -107,7 +114,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             LaunchedEffect(mainTour.kind) {
                 if (mainTour.kind == MainTourKind.NONE && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                    updates.controller.enterMain()
+                    updates.enterMain()
+                    PolicyUpdateCoordinator.checkNow(this@MainActivity)
                 }
             }
             val uiState by viewModel.uiState.collectAsState()
@@ -173,6 +181,46 @@ class MainActivity : ComponentActivity() {
                     onTourDismiss = mainTour::dismiss,
                 )
 
+                val policyPrefs = remember { PolicyManager.prefs(this@MainActivity) }
+                var acceptedPolicy by remember { mutableStateOf(PolicyManager.accepted(this@MainActivity)) }
+                var availablePolicy by remember { mutableStateOf(PolicyManager.available(this@MainActivity)) }
+                var requiresReaccept by remember { mutableStateOf(PolicyManager.requiresReaccept(this@MainActivity)) }
+                var deferredPolicy by rememberSaveable { mutableStateOf(0) }
+                var viewerOpen by rememberSaveable { mutableStateOf(false) }
+                DisposableEffect(policyPrefs) {
+                    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                        acceptedPolicy = PolicyManager.accepted(this@MainActivity)
+                        availablePolicy = PolicyManager.available(this@MainActivity)
+                        requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
+                    }
+                    policyPrefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
+                val policyViewer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+                    viewerOpen = false
+                    acceptedPolicy = PolicyManager.accepted(this@MainActivity)
+                    availablePolicy = PolicyManager.available(this@MainActivity)
+                    requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
+                }
+                val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) PolicyUpdateCoordinator.checkNow(this@MainActivity)
+                }
+                LaunchedEffect(acceptedPolicy, availablePolicy, viewerOpen, mainTour.kind) {
+                    if (!viewerOpen && mainTour.kind == MainTourKind.NONE && acceptedPolicy >= availablePolicy &&
+                        PolicyManager.shouldRequestNotificationPermission(this@MainActivity)) {
+                        PolicyManager.markNotificationPermissionRequested(this@MainActivity)
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+                if (mainTour.kind == MainTourKind.NONE && PolicyManager.publicBuild() &&
+                    !viewerOpen && deferredPolicy != availablePolicy && PolicyManager.needsAcceptance(acceptedPolicy, availablePolicy, requiresReaccept) &&
+                    !showCalculatorCoverConfirmation && !showCalendarCoverConfirmation && !showNotesCoverConfirmation && !showGalleryCoverConfirmation && !showCalculatorCoverSetup) {
+                    PolicyDialog(first = acceptedPolicy == 0, onRead = {
+                        viewerOpen = true
+                        policyViewer.launch(PrivacyPolicyActivity.intent(this@MainActivity, selectedLanguage))
+                    }, onDecline = { deferredPolicy = availablePolicy })
+                }
+
                 if (showCalculatorCoverConfirmation) {
                     CalculatorCoverConfirmationDialog(
                         onContinue = {
@@ -237,7 +285,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) updates.controller.enterMain()
+        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) {
+            updates.enterMain()
+            PolicyUpdateCoordinator.checkNow(this)
+        }
         if (::viewModel.isInitialized) {
             refreshStatus()
         }

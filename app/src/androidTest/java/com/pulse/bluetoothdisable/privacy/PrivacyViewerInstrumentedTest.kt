@@ -71,7 +71,7 @@ class PrivacyViewerInstrumentedTest {
                         } finally {
                             doc.close()
                         }
-                        renderPolicy(file)
+                        RenderedPolicy(PolicyPdf.EDITION, renderPolicy(file))
                     } finally {
                         file.delete()
                     }
