@@ -24,6 +24,26 @@ class PolicyManifestTest {
         assertThrows(Exception::class.java) { PolicyManifest.verify(v4, "") }
     }
 
+    @Test fun v2FlagsAndRevisionAreSigned() {
+        val pair = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair()
+        val key = java.util.Base64.getEncoder().encodeToString(pair.public.encoded)
+        fun signed(revision: Int, notify: Int, accept: Int): PolicyManifest {
+            val payload = "bluetoothdisable-policy-v2|4|$revision|4.0|$notify|$accept|${PolicyPdf.ru.size}|${PolicyPdf.ru.sha256}|${PolicyPdf.en.size}|${PolicyPdf.en.sha256}".toByteArray()
+            val sig = java.security.Signature.getInstance("SHA256withECDSA").run {
+                initSign(pair.private); update(payload); sign()
+            }
+            val enc = java.util.Base64.getUrlEncoder().withoutPadding()
+            return PolicyManifest.verify("""{"payload":"${enc.encodeToString(payload)}","signature":"${enc.encodeToString(sig)}"}""", key)
+        }
+        val original = signed(4, 1, 1)
+        val changed = signed(5, 0, 0)
+        assertFalse(changed.notificationEnabled)
+        assertFalse(changed.requiresReaccept)
+        assertTrue(changed.canReplace(original))
+        assertFalse(original.canReplace(changed))
+        assertFalse(signed(4, 0, 0).canReplace(original))
+    }
+
     @Test fun boundedJsonOnly() {
         val url = "https://bluetoothdisable.app/privacy/manifest.json"
         val client = FakePrivacyTransport()

@@ -241,18 +241,18 @@ fun MainScreen(
                     var availableEdition by remember(policyPrefs) {
                         mutableIntStateOf(policyPrefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION))
                     }
-                    var viewedEdition by remember(policyPrefs) {
+                    var acceptedEdition by remember(policyPrefs) {
                         mutableIntStateOf(policyPrefs.getInt(com.pulse.bluetoothdisable.privacy.PolicyManager.ACCEPTED, 0))
                     }
                     DisposableEffect(policyPrefs) {
                         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
                             availableEdition = prefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION)
-                            viewedEdition = prefs.getInt(com.pulse.bluetoothdisable.privacy.PolicyManager.ACCEPTED, 0)
+                            acceptedEdition = prefs.getInt(com.pulse.bluetoothdisable.privacy.PolicyManager.ACCEPTED, 0)
                         }
                         policyPrefs.registerOnSharedPreferenceChangeListener(listener)
                         onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
                     }
-                    if (!tourActive && com.pulse.bluetoothdisable.privacy.PolicyManager.publicBuild() && viewedEdition < availableEdition) {
+                    if (!tourActive && com.pulse.bluetoothdisable.privacy.PolicyManager.publicBuild() && acceptedEdition < availableEdition) {
                         TextButton(onClick = {
                             context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
                         }) {

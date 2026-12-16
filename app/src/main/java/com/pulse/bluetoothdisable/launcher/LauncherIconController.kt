@@ -45,6 +45,7 @@ class LauncherIconController(context: Context) {
     }
 
     fun hide() {
+        com.pulse.bluetoothdisable.privacy.PolicyManager.cancelNotification(appContext)
         applyStyle(null)
     }
 

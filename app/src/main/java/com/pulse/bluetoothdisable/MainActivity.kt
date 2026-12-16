@@ -184,12 +184,14 @@ class MainActivity : ComponentActivity() {
                 val policyPrefs = remember { PolicyManager.prefs(this@MainActivity) }
                 var acceptedPolicy by remember { mutableStateOf(PolicyManager.accepted(this@MainActivity)) }
                 var availablePolicy by remember { mutableStateOf(PolicyManager.available(this@MainActivity)) }
+                var requiresReaccept by remember { mutableStateOf(PolicyManager.requiresReaccept(this@MainActivity)) }
                 var deferredPolicy by rememberSaveable { mutableStateOf(0) }
                 var viewerOpen by rememberSaveable { mutableStateOf(false) }
                 DisposableEffect(policyPrefs) {
                     val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
                         acceptedPolicy = PolicyManager.accepted(this@MainActivity)
                         availablePolicy = PolicyManager.available(this@MainActivity)
+                        requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
                     }
                     policyPrefs.registerOnSharedPreferenceChangeListener(listener)
                     onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -198,9 +200,20 @@ class MainActivity : ComponentActivity() {
                     viewerOpen = false
                     acceptedPolicy = PolicyManager.accepted(this@MainActivity)
                     availablePolicy = PolicyManager.available(this@MainActivity)
+                    requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
+                }
+                val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) PolicyUpdateCoordinator.checkNow(this@MainActivity)
+                }
+                LaunchedEffect(acceptedPolicy, availablePolicy, viewerOpen, mainTour.kind) {
+                    if (!viewerOpen && mainTour.kind == MainTourKind.NONE && acceptedPolicy >= availablePolicy &&
+                        PolicyManager.shouldRequestNotificationPermission(this@MainActivity)) {
+                        PolicyManager.markNotificationPermissionRequested(this@MainActivity)
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
                 }
                 if (mainTour.kind == MainTourKind.NONE && PolicyManager.publicBuild() &&
-                    !viewerOpen && deferredPolicy != availablePolicy && PolicyManager.needsAcceptance(acceptedPolicy, availablePolicy) &&
+                    !viewerOpen && deferredPolicy != availablePolicy && PolicyManager.needsAcceptance(acceptedPolicy, availablePolicy, requiresReaccept) &&
                     !showCalculatorCoverConfirmation && !showCalendarCoverConfirmation && !showNotesCoverConfirmation && !showGalleryCoverConfirmation && !showCalculatorCoverSetup) {
                     PolicyDialog(first = acceptedPolicy == 0, onRead = {
                         viewerOpen = true

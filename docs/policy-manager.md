@@ -6,6 +6,6 @@ Explicit acceptance is separate from viewed_edition; migration never converts a 
 
 WorkManager schedules unique weekly work, initially Sunday 09:00, with a six-hour flex and network constraints. Main entry also requests unique work; the existing persisted weekly throttle and hourly failure delay apply. Notifications are optional and deduplicated.
 
-The public manifest format remains compatible with the existing website signature and pinned key. All new integer editions require explicit acknowledgement. A browser restriction is not authentication: an APK cannot keep a shared secret. Strict client-only access requires a separate authenticated enrollment/attestation architecture.
+The public manifest supports signed v1 (both flags default true) and v2 (monotonic revision, versionName, notificationEnabled, requiresReaccept). New PDF editions require explicit acknowledgement when requiresReaccept is true; optional editions remain reviewable. The first launch always requires explicit acknowledgement to dismiss the prompt permanently. A browser restriction is not authentication: an APK cannot keep a shared secret. Strict client-only access requires a separate authenticated enrollment/attestation architecture.
 
 Before merge: verify production manifest, run public/internal unit and instrumentation tests, test migration from edition 4, offline, broken signature/PDF, rollback, notification denial, cover and Device Owner recovery. No production deployment is performed by this branch.

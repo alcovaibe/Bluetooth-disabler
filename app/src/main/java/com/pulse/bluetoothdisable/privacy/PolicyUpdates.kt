@@ -14,6 +14,10 @@ internal object PolicyUpdates {
     private const val PIN = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExd8w02U2o3hxWQYpUpBjYmmqn37JLJbttyJpPABEnDV4L29SdpLZvMnWx9CDauEfvHe9ooBrw8/+nfbxgNeY/g=="
     private const val SIGNED = "signed_manifest"
     private const val NEXT = "next_policy_check"
+    const val REVISION = "last_verified_manifest_revision"
+    const val REACCEPT = "policy_requires_reaccept"
+    const val NOTIFY = "policy_notification_enabled"
+    const val NAME = "policy_version_name"
     private const val HOUR = 3600000L
     private const val WEEK = 168 * HOUR
     private val checking = AtomicBoolean()
@@ -31,9 +35,10 @@ internal object PolicyUpdates {
 
     private fun active(context: Context): PolicyManifest? {
         val signed = prefs(context).getString(SIGNED, null) ?: return null
-        return PolicyManifest.verify(signed, PIN).also {
-            require(it.edition > PolicyPdf.EDITION && it.edition == prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
-        }
+        val manifest = PolicyManifest.verify(signed, PIN)
+        if (manifest.edition < PolicyPdf.EDITION) return null // Newer bundled APK supersedes older cache.
+        require(manifest.edition == prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
+        return manifest
     }
 
     internal fun fetch(transport: PrivacyTransport): String =
@@ -63,13 +68,16 @@ internal object PolicyUpdates {
             OkHttpPrivacyTransport().use { transport ->
                 val json = fetch(transport)
                 val candidate = PolicyManifest.verify(json, PIN)
-                require(candidate.edition >= state.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION))
+                require(candidate.edition >= maxOf(PolicyPdf.EDITION, state.getInt(PolicyPdf.AVAILABLE, 0)))
+                require(candidate.revision >= state.getInt(REVISION, 0))
                 if (current != null) require(candidate.canReplace(current))
                 val edit = state.edit().putLong(NEXT, now + WEEK)
+                    .putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition)
+                    .putInt(REVISION, candidate.revision).putBoolean(REACCEPT, candidate.requiresReaccept)
+                    .putBoolean(NOTIFY, candidate.notificationEnabled).putString(NAME, candidate.versionName)
                 if (candidate.edition == PolicyPdf.EDITION) {
                     require(candidate.documents() == listOf(PolicyPdf.ru, PolicyPdf.en))
-                    edit.apply()
-                    return true
+                    return edit.commit()
                 }
                 val dir = directory(context)
                 val files = candidate.documents().map { document ->
@@ -77,7 +85,7 @@ internal object PolicyUpdates {
                         renderPolicy(file).forEach { it.recycle() }
                     }
                 }
-                if (!edit.putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition).commit()) return false
+                if (!edit.commit()) return false
                 dir.listFiles()?.filter { it !in files }?.forEach { it.delete() }
             }
             return true
@@ -92,7 +100,7 @@ internal object PolicyUpdates {
     fun open(context: Context, language: String, cache: File): RenderedPolicy {
         val bundled = PolicyPdf.forLanguage(language)
         try {
-            val remote = active(context)?.documents()?.first { it.language == bundled.language }
+            val remote = active(context)?.takeIf { it.edition > PolicyPdf.EDITION }?.documents()?.first { it.language == bundled.language }
             if (remote != null) {
                 val file = requireNotNull(remote.cached(directory(context)))
                 return RenderedPolicy(remote.edition, renderPolicy(file))

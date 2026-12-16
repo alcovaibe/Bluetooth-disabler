@@ -26,7 +26,20 @@ internal object PolicyManager {
     fun prefs(context: Context) = context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
     fun accepted(context: Context) = prefs(context).getInt(ACCEPTED, 0)
     fun available(context: Context) = maxOf(PolicyPdf.EDITION, prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
-    fun needsAcceptance(accepted: Int, available: Int) = accepted < available
+    fun requiresReaccept(context: Context): Boolean {
+        val state = prefs(context)
+        return state.getInt(PolicyPdf.AVAILABLE, 0) < PolicyPdf.EDITION || state.getBoolean(PolicyUpdates.REACCEPT, true)
+    }
+    fun needsAcceptance(accepted: Int, available: Int, requiresReaccept: Boolean = true) =
+        accepted < available && (accepted == 0 || requiresReaccept)
+    private const val PERMISSION_REQUESTED = "policy_notification_permission_requested"
+    fun shouldRequestNotificationPermission(context: Context): Boolean = publicBuild() && normalLauncher(context) &&
+        Build.VERSION.SDK_INT >= 33 && accepted(context) > 0 && !prefs(context).getBoolean(PERMISSION_REQUESTED, false) &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    fun markNotificationPermissionRequested(context: Context) {
+        prefs(context).edit().putBoolean(PERMISSION_REQUESTED, true).apply()
+    }
+    fun cancelNotification(context: Context) { NotificationManagerCompat.from(context).cancel(NOTIFICATION) }
     fun publicBuild() = BuildConfig.PUBLIC_UPDATE_CHECKS && BuildConfig.APPLICATION_ID == "com.pulse.bluetoothdisable"
     fun normalLauncher(context: Context) = CoverModeManager(context).activeMode() == CoverMode.DEFAULT &&
         !LauncherIconController(context).isHidden()
@@ -43,6 +56,7 @@ internal object PolicyManager {
         if (!publicBuild() || !normalLauncher(context)) return
         val version = available(context)
         val state = prefs(context)
+        if (!state.getBoolean(PolicyUpdates.NOTIFY, true)) { cancelNotification(context); return }
         if (accepted(context) == 0 || version <= accepted(context) || version <= state.getInt(NOTIFIED, 0)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
