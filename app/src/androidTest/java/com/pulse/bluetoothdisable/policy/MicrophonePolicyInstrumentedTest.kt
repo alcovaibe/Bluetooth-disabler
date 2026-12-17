@@ -11,6 +11,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MicrophonePolicyInstrumentedTest {
+    @Test fun timedExceptionAndModeChangeRestoreRestriction() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val fixture = DeviceOwnerFixture(context)
+        fixture.requireUnmanaged()
+        try {
+            fixture.provision()
+            CallMicrophonePolicy.setBlocked(context, true)
+            assertTrue(CallMicrophonePolicy.setMode(context, MicrophoneMode.STRICT))
+            assertFalse(CallMicrophonePolicy.allowTemporarily(context, 60))
+            assertTrue(CallMicrophonePolicy.isBlocked(context))
+            assertTrue(CallMicrophonePolicy.setMode(context, MicrophoneMode.TIMED))
+            assertFalse(CallMicrophonePolicy.allowTemporarily(context, 31))
+            assertTrue(CallMicrophonePolicy.setTimedSeconds(context, 30))
+            assertTrue(CallMicrophonePolicy.allowTemporarily(context, 30))
+            assertFalse(CallMicrophonePolicy.isBlocked(context))
+            CallMicrophonePolicy.receive(context, android.content.Intent(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED))
+            assertFalse(CallMicrophonePolicy.isBlocked(context))
+            assertTrue(CallMicrophonePolicy.setMode(context, MicrophoneMode.MANUAL))
+            assertTrue(CallMicrophonePolicy.isBlocked(context))
+            assertTrue(CallMicrophonePolicy.setMode(context, MicrophoneMode.TIMED))
+            assertTrue(CallMicrophonePolicy.allowTemporarily(context, 60))
+            CallMicrophonePolicy.recoverOnStartup(context)
+            assertTrue(CallMicrophonePolicy.isBlocked(context))
+        } finally {
+            val dpm = context.getSystemService(DevicePolicyManager::class.java)
+            if (dpm.isDeviceOwnerApp(context.packageName)) {
+                try {
+                    CallMicrophonePolicy.setMode(context, MicrophoneMode.CALLS)
+                    CallMicrophonePolicy.setTimedSeconds(context, 60)
+                    CallMicrophonePolicy.setBlocked(context, false)
+                } finally { fixture.clear() }
+            } else fixture.clear()
+        }
+    }
+
     @Test fun ownRestrictionRoundTripAndCallExceptionRequiresAnActiveCall() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val fixture = DeviceOwnerFixture(context)

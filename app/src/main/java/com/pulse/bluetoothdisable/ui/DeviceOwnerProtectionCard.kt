@@ -174,9 +174,9 @@ internal fun DeviceOwnerProtectionCard(
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(if (microphoneCallPaused) R.string.mic_call_paused else R.string.mic_block_explanation),
                         style = MaterialTheme.typography.bodyMedium)
-                    if (active && onMicrophoneCallAction != null) {
+                    if (canToggle && onMicrophoneCallAction != null) {
                         TextButton(onClick = onMicrophoneCallAction, modifier = Modifier.testTag("microphone_call_action")) {
-                            Text(stringResource(R.string.mic_call_action))
+                            Text(stringResource(R.string.mic_options))
                         }
                     }
                 }

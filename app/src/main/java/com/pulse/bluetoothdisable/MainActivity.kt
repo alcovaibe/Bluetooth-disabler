@@ -4,6 +4,8 @@ import android.app.StatusBarManager
 import android.Manifest
 import android.content.pm.PackageManager
 import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
+import com.pulse.bluetoothdisable.policy.MicrophoneMode
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileService
 import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.ComponentName
 import android.content.Context
@@ -309,7 +311,97 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    private fun microphoneModeLabel(mode: MicrophoneMode): Int = when (mode) {
+        MicrophoneMode.STRICT -> R.string.mic_mode_strict
+        MicrophoneMode.CALLS -> R.string.mic_mode_calls
+        MicrophoneMode.TIMED -> R.string.mic_mode_timed
+        MicrophoneMode.MANUAL -> R.string.mic_mode_manual
+    }
+
     private fun handleMicrophoneCallAction() {
+        if (!CallMicrophonePolicy.available(this)) return
+        val mode = CallMicrophonePolicy.mode(this)
+        val labels = mutableListOf(getString(R.string.mic_choose_mode, getString(microphoneModeLabel(mode))))
+        val actions = mutableListOf<() -> Unit>({ chooseMicrophoneMode() })
+        if (mode == MicrophoneMode.CALLS) {
+            labels.add(getString(R.string.mic_call_action))
+            actions.add { handleManagedCall() }
+        }
+        if (mode == MicrophoneMode.TIMED) {
+            labels.add(getString(R.string.mic_timed_action))
+            actions.add { chooseMicrophoneDuration() }
+        }
+        labels.add(getString(R.string.mic_add_tile))
+        actions.add { requestMicrophoneTile() }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_options)
+            .setItems(labels.toTypedArray()) { _, index -> actions[index]() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseMicrophoneMode() {
+        val modes = MicrophoneMode.entries
+        var selected = modes.indexOf(CallMicrophonePolicy.mode(this))
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_mode_title)
+            .setSingleChoiceItems(modes.map { getString(microphoneModeLabel(it)) }.toTypedArray(), selected) { _, i ->
+                selected = i
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val ok = CallMicrophonePolicy.setMode(this, modes[selected])
+                viewModel.changeCard(Restriction.MICROPHONE, null)
+                if (!ok) Toast.makeText(this, R.string.mic_call_failed, Toast.LENGTH_LONG).show()
+            }.show()
+    }
+
+    private fun chooseMicrophoneDuration() {
+        val durations = CallMicrophonePolicy.durations
+        var selected = durations.indexOf(CallMicrophonePolicy.timedSeconds(this))
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_timed_action)
+            .setSingleChoiceItems(durations.map { seconds ->
+                if (seconds < 60) getString(R.string.mic_seconds, seconds)
+                else getString(R.string.mic_minutes, seconds / 60)
+            }.toTypedArray(), selected) { _, i -> selected = i }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val seconds = durations[selected]
+                android.app.AlertDialog.Builder(this)
+                    .setMessage(R.string.mic_timed_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        val ok = CallMicrophonePolicy.setTimedSeconds(this, seconds) &&
+                            CallMicrophonePolicy.allowTemporarily(this, seconds)
+                        viewModel.changeCard(Restriction.MICROPHONE, null)
+                        Toast.makeText(this, if (ok) R.string.mic_call_paused else R.string.mic_call_failed,
+                            Toast.LENGTH_LONG).show()
+                    }.show()
+            }.show()
+    }
+
+    private fun requestMicrophoneTile() {
+        if (!launcherIconController.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
+            Toast.makeText(this, R.string.mic_tile_cover, Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setMessage(R.string.mic_tile_explanation)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    getSystemService(StatusBarManager::class.java).requestAddTileService(
+                        ComponentName(this, MicrophoneTileService::class.java),
+                        getString(R.string.mic_tile_label),
+                        Icon.createWithResource(this, R.drawable.ic_qs_microphone),
+                        mainExecutor,
+                    ) { _ -> }
+                } else Toast.makeText(this, R.string.mic_tile_manual_add, Toast.LENGTH_LONG).show()
+            }.show()
+    }
+
+    private fun handleManagedCall() {
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
             val permissions = mutableListOf(Manifest.permission.READ_PHONE_STATE)
             if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
