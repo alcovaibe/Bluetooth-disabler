@@ -4,13 +4,13 @@
   "channel": "stable",
   "applicationId": "com.pulse.bluetoothdisable",
   "release": {
-    "versionCode": 43,
-    "versionName": "1.6",
+    "versionCode": 44,
+    "versionName": "1.6.1",
     "minSdk": 26,
-    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.6",
+    "releaseUrl": "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v1.6.1",
     "notes": {
-      "ru": "Добавлена независимая блокировка камер в режиме Device Owner. Обновлены экран защиты и меню. Политика конфиденциальности доступна без сети с первого запуска.",
-      "en": "Added independent camera blocking in Device Owner mode. Updated the protection screen and menu. The privacy policy is available offline from first launch."
+      "ru": "Добавлена блокировка микрофона, четыре режима, таймер, исключения для звонков и плитка быстрых настроек. Обновлены иконки камер и микрофона.",
+      "en": "Added microphone blocking, four modes, timed exceptions, call prompts and a Quick Settings tile. Updated camera and microphone icons."
     }
   }
 }
