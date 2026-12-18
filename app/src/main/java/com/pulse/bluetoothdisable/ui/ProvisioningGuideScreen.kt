@@ -58,6 +58,11 @@ internal fun ProvisioningGuideScreen(
     val pending = stringResource(R.string.guide_section_pending)
     var adbOpen by rememberSaveable { mutableStateOf(false) }
     var qrOpen by rememberSaveable { mutableStateOf(false) }
+    var requirementsOpen by rememberSaveable { mutableStateOf(false) }
+    if (requirementsOpen) {
+        DeviceRequirementsScreen(onBack = { requirementsOpen = false })
+        return
+    }
     if (qrOpen) {
         QrGuideScreen(onBack = { qrOpen = false }, showToast = showToast)
         return
@@ -104,7 +109,10 @@ internal fun ProvisioningGuideScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(12.dp))
-                GuideCard(informationItems, "guide_information_card") { showToast(context, pending) }
+                GuideCard(informationItems, "guide_information_card") { item ->
+                    if (item.tag == "requirements") requirementsOpen = true
+                    else showToast(context, pending)
+                }
             }
         }
     }
