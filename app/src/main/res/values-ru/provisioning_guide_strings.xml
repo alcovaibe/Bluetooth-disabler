@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="guide_title">Настройка Device Owner</string>
-    <string name="guide_intro">Для системной блокировки функций необходимо назначить приложение владельцем устройства (Device Owner).</string>
     <string name="guide_adb">Через ADB</string>
-    <string name="guide_adb_subtitle">С помощью компьютера</string>
     <string name="guide_qr">Через QR-код</string>
-    <string name="guide_qr_subtitle">При первоначальной настройке</string>
     <string name="guide_information">Дополнительная информация</string>
     <string name="guide_requirements">Требования к устройству</string>
     <string name="guide_troubleshooting">Решение проблем</string>
     <string name="guide_verify">Проверка назначения</string>
     <string name="guide_section_pending">Раздел пока недоступен</string>
     <string name="adb_header">Назначение через ADB</string>
-    <string name="adb_intro">Назначение с помощью компьютера и ADB.</string>
     <string name="adb_steps">Пошаговая инструкция</string>
     <string name="adb_step_tools">Установите Android Platform Tools</string>
     <string name="adb_step_tools_detail">Скачайте и распакуйте официальный пакет Android SDK Platform Tools на компьютере (Windows, Linux или macOS). Откройте терминал в папке platform-tools.</string>
@@ -32,7 +28,6 @@
     <string name="adb_expanded">Развёрнуто</string>
     <string name="adb_collapsed">Свёрнуто</string>
     <string name="qr_header">Назначение через QR-код</string>
-    <string name="qr_intro">Настройка через системный сканер Android.</string>
     <string name="qr_step_prepare">Подготовьте QR-код</string>
     <string name="qr_step_prepare_detail">Сохраните QR-код на другом устройстве или распечатайте его до сброса. Проверьте актуальность версии: загрузка APK при назначении требует интернета.</string>
     <string name="qr_step_reset">Сбросьте устройство</string>

@@ -102,12 +102,9 @@ internal fun AdbGuideScreen(
                             }
                         }
                         Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.adb_header),
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.adb_intro),
-                                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                        }
+                        Text(stringResource(R.string.adb_header),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                 }
                 Text(stringResource(R.string.adb_steps),
