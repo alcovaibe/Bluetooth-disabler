@@ -34,12 +34,11 @@ private data class GuideItem(
     val tag: String,
     @DrawableRes val icon: Int,
     @StringRes val title: Int,
-    @StringRes val subtitle: Int? = null,
 )
 
 private val setupItems = listOf(
-    GuideItem("adb", R.drawable.ic_guide_adb, R.string.guide_adb, R.string.guide_adb_subtitle),
-    GuideItem("qr", R.drawable.ic_guide_qr, R.string.guide_qr, R.string.guide_qr_subtitle),
+    GuideItem("adb", R.drawable.ic_guide_adb, R.string.guide_adb),
+    GuideItem("qr", R.drawable.ic_guide_qr, R.string.guide_qr),
 )
 private val informationItems = listOf(
     GuideItem("requirements", R.drawable.ic_guide_device, R.string.guide_requirements),
@@ -91,8 +90,6 @@ internal fun ProvisioningGuideScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
-                Text(stringResource(R.string.guide_intro), style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(24.dp))
                 GuideCard(setupItems, "guide_setup_card") { item ->
                     when (item.tag) {
                         "adb" -> adbOpen = true
@@ -129,7 +126,7 @@ private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem)
                     )
                 }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = if (item.subtitle != null) 76.dp else 64.dp)
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp)
                         .testTag("guide_${item.tag}")
                         .clickable(role = Role.Button, onClick = { onSelect(item) })
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -138,17 +135,12 @@ private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem)
                     Icon(painterResource(item.icon), null, Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(20.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(item.title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        item.subtitle?.let {
-                            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    Text(
+                        stringResource(item.title),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
