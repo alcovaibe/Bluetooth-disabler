@@ -66,12 +66,22 @@ class ProvisioningGuideInstrumentedTest {
         compose.onNodeWithTag("guide_adb").performScrollTo().assertIsDisplayed()
             .assertTextContains(localized.getString(R.string.guide_adb)).performClick()
         compose.onNodeWithTag("adb_guide_screen").assertIsDisplayed()
+        compose.onNodeWithText(
+            if (language == "ru") "Назначение с помощью компьютера и ADB."
+            else "Set up using a computer and ADB.",
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("adb_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_qr").performScrollTo().assertIsDisplayed()
             .assertTextContains(localized.getString(R.string.guide_qr)).performClick()
         compose.onNodeWithTag("qr_guide_screen").assertIsDisplayed()
+        compose.onNodeWithText(
+            if (language == "ru") "Настройка через системный сканер Android."
+            else "Set up using the Android system scanner.",
+            useUnmergedTree = true,
+        ).assertDoesNotExist()
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("qr_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
