@@ -53,17 +53,24 @@ class ProvisioningGuideInstrumentedTest {
             }
         }
         compose.onNodeWithText(localized.getString(R.string.guide_title)).assertIsDisplayed()
-        compose.onNodeWithText(localized.getString(R.string.guide_intro)).assertIsDisplayed()
         compose.onNodeWithTag("guide_setup_card").assertExists()
         compose.onNodeWithTag("guide_information_card").assertExists()
-        compose.onNodeWithText(localized.getString(R.string.guide_adb_subtitle)).assertExists()
-        compose.onNodeWithText(localized.getString(R.string.guide_qr_subtitle)).assertExists()
-        compose.onNodeWithTag("guide_adb").performScrollTo().performClick()
+        val removedTexts = if (language == "ru") {
+            listOf("Для системной блокировки функций", "С помощью компьютера", "При первоначальной настройке")
+        } else {
+            listOf("To block system functions", "Using a computer", "During initial setup")
+        }
+        removedTexts.forEach { text ->
+            compose.onNodeWithText(text, substring = true, useUnmergedTree = true).assertDoesNotExist()
+        }
+        compose.onNodeWithTag("guide_adb").performScrollTo().assertIsDisplayed()
+            .assertTextContains(localized.getString(R.string.guide_adb)).performClick()
         compose.onNodeWithTag("adb_guide_screen").assertIsDisplayed()
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("adb_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
-        compose.onNodeWithTag("guide_qr").performScrollTo().performClick()
+        compose.onNodeWithTag("guide_qr").performScrollTo().assertIsDisplayed()
+            .assertTextContains(localized.getString(R.string.guide_qr)).performClick()
         compose.onNodeWithTag("qr_guide_screen").assertIsDisplayed()
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("qr_back").performClick()
