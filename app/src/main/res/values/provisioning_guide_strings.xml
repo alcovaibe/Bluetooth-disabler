@@ -9,7 +9,6 @@
     <string name="guide_verify">Verify assignment</string>
     <string name="guide_section_pending">This section is not available yet</string>
     <string name="adb_header">Assignment via ADB</string>
-    <string name="adb_intro">Set up using a computer and ADB.</string>
     <string name="adb_steps">Step-by-step instructions</string>
     <string name="adb_step_tools">Install Android Platform Tools</string>
     <string name="adb_step_tools_detail">Download and extract the official Android SDK Platform Tools on your computer (Windows, Linux or macOS). Open a terminal in the platform-tools folder.</string>
@@ -29,7 +28,6 @@
     <string name="adb_expanded">Expanded</string>
     <string name="adb_collapsed">Collapsed</string>
     <string name="qr_header">Assignment via QR code</string>
-    <string name="qr_intro">Set up using the Android system scanner.</string>
     <string name="qr_step_prepare">Prepare the QR code</string>
     <string name="qr_step_prepare_detail">Save the QR code on another device or print it before resetting. Check that the release is current: provisioning requires internet access to download the APK.</string>
     <string name="qr_step_reset">Reset the device</string>
