@@ -180,7 +180,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
+          target: ${{ matrix.api-level == '37.2' && 'google_apis_ps16k' || 'google_apis' }}
           arch: ${{ matrix.arch }}
           disable-animations: true
           enable-hw-keyboard: true
