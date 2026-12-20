@@ -3,6 +3,9 @@
     <string name="owner_protection_title">Device protection</string>
     <string name="owner_not_assigned">The app has not yet been assigned as the device owner</string>
     <string name="owner_card_placeholder">Description will appear here</string>
+    <string name="owner_bluetooth_description">Blocks Bluetooth use. Apps will not be able to connect to Bluetooth devices or use a Bluetooth connection.</string>
+    <string name="owner_camera_description">Restricts apps' access to the camera. Apps will not be able to take photos or videos or use the camera for video calls.</string>
+    <string name="owner_microphone_description">Restricts apps' access to the microphone. Apps will not be able to record audio or use the microphone for voice calls.</string>
     <string name="owner_bluetooth_title">Bluetooth</string>
     <string name="owner_bluetooth_switch">Bluetooth blocking</string>
     <string name="owner_blocking_active">Blocking active</string>
