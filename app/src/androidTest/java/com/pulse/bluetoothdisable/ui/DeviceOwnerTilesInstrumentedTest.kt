@@ -156,6 +156,19 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.runOnIdle { assertEquals(listOf(true, false, null), requests) }
     }
 
+    @Test fun cardDescriptionsStartCollapsedAndExpandFromInfoButton() {
+        val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
+        render(bluetooth, language = "ru")
+        for (tag in listOf("bluetooth", "camera", "microphone")) {
+            compose.onNodeWithTag("device_owner_${tag}_card").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("${tag}_info_toggle").assertIsDisplayed()
+            compose.onNodeWithTag("${tag}_description").assertDoesNotExist()
+            compose.onNodeWithTag("${tag}_info_toggle").performClick()
+            compose.onNodeWithTag("${tag}_description").assertIsDisplayed()
+                .assertTextEquals("Здесь будет текст")
+        }
+    }
+
     @Test fun microphoneSwitchIsIndependent() {
         val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
         val microphone = mutableStateOf(ProtectionUiState(ProtectionState.READY))

@@ -181,7 +181,7 @@ fun MainScreen(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()
-                        .padding(start = 24.dp, top = 16.dp, end = 72.dp)
+                        .padding(start = 24.dp, top = 8.dp, end = 72.dp)
                         .testTag("device_owner_protection_title"),
                 )
                 Column(
