@@ -349,7 +349,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val localized = render(state, allowLauncherWithoutDeviceOwner = true)
         compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
-        compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.owner_not_assigned)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
