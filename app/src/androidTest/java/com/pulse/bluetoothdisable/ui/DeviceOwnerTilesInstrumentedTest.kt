@@ -272,10 +272,10 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("theme_selection_sheet_option_light").performClick()
 
         compose.runOnIdle { state.value = ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false) }
-        compose.onNodeWithTag("device_owner_protection_title").assertDoesNotExist()
+        compose.onNodeWithTag("device_owner_protection_title").assertIsDisplayed()
         compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
-        compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.owner_not_assigned)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.provisioning_help)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
@@ -286,7 +286,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false))
         val localized = render(state)
         val cases = listOf(
-            ProtectionState.NOT_PROVISIONED to (R.string.message_not_provisioned to null),
+            ProtectionState.NOT_PROVISIONED to (R.string.owner_not_assigned to null),
             ProtectionState.READY to (R.string.message_ready to R.string.action_enable),
             ProtectionState.PROTECTED to (R.string.message_protected to R.string.action_disable),
             ProtectionState.ERROR to (R.string.message_error to R.string.action_refresh),
