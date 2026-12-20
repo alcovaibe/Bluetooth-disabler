@@ -165,7 +165,11 @@ class DeviceOwnerTilesInstrumentedTest {
             compose.onNodeWithTag("${tag}_description").assertDoesNotExist()
             compose.onNodeWithTag("${tag}_info_toggle").performClick()
             compose.onNodeWithTag("${tag}_description").assertIsDisplayed()
-                .assertTextEquals("Здесь будет текст")
+                .assertTextEquals(when (tag) {
+                    "bluetooth" -> "Блокирует использование Bluetooth. Приложения не смогут подключаться к Bluetooth-устройствам и использовать Bluetooth-соединение."
+                    "camera" -> "Ограничивает доступ приложений к камере. Приложения не смогут делать фото и видео или использовать камеру для видеосвязи."
+                    else -> "Ограничивает доступ приложений к микрофону. Приложения не смогут записывать звук или использовать микрофон для голосовой связи."
+                })
         }
     }
 
