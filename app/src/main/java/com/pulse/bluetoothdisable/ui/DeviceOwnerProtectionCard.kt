@@ -208,7 +208,12 @@ internal fun DeviceOwnerProtectionCard(
                 }
                 if (descriptionExpanded) {
                     Text(
-                        text = stringResource(R.string.owner_card_placeholder),
+                        text = stringResource(when (kind) {
+                            Restriction.BLUETOOTH -> R.string.owner_bluetooth_description
+                            Restriction.CAMERAS -> R.string.owner_camera_description
+                            Restriction.MICROPHONE -> R.string.owner_microphone_description
+                            else -> R.string.owner_card_placeholder
+                        }),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                             .testTag("${kind.tag}_description"),
