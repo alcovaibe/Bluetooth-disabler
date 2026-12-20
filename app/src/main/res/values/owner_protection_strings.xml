@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="owner_protection_title">Device protection</string>
+    <string name="owner_not_assigned">The app has not yet been assigned as the device owner</string>
+    <string name="owner_card_placeholder">Description will appear here</string>
     <string name="owner_bluetooth_title">Bluetooth</string>
     <string name="owner_bluetooth_switch">Bluetooth blocking</string>
     <string name="owner_blocking_active">Blocking active</string>

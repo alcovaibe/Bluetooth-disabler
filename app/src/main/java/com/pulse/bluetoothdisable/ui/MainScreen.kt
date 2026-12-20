@@ -175,26 +175,27 @@ fun MainScreen(
     Surface(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().testTag("main_screen").onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
             Box(Modifier.fillMaxSize().then(if (tourActive) Modifier.clearAndSetSemantics { } else Modifier)) {
+                Text(
+                    text = stringResource(R.string.owner_protection_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()
+                        .padding(start = 24.dp, top = 8.dp, end = 72.dp)
+                        .testTag("device_owner_protection_title"),
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding()
-                        .then(if (uiState.isDeviceOwner) Modifier.statusBarsPadding() else Modifier)
+                        .statusBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 24.dp, top = if (uiState.isDeviceOwner) 20.dp else 44.dp,
+                        .padding(start = 24.dp, top = 72.dp,
                             end = 24.dp, bottom = 44.dp),
                     verticalArrangement = if (uiState.isDeviceOwner) Arrangement.Top else Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (uiState.isDeviceOwner) {
-                        Text(
-                            text = stringResource(R.string.owner_protection_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.fillMaxWidth().padding(end = 56.dp)
-                                .testTag("device_owner_protection_title"),
-                        )
                         Spacer(modifier = Modifier.height(24.dp))
                         val labels = mapOf(
                             Restriction.BLUETOOTH to stringResource(R.string.owner_bluetooth_title),
@@ -283,7 +284,7 @@ fun MainScreen(
                         }
 
                         val messageText = when (uiState.state) {
-                            ProtectionState.NOT_PROVISIONED -> stringResource(R.string.message_not_provisioned)
+                            ProtectionState.NOT_PROVISIONED -> stringResource(R.string.owner_not_assigned)
                             ProtectionState.READY -> stringResource(R.string.message_ready)
                             ProtectionState.ENABLING -> stringResource(R.string.message_enabling)
                             ProtectionState.PROTECTED -> stringResource(R.string.message_protected)

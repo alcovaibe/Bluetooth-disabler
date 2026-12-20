@@ -17,11 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -29,6 +31,10 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +65,7 @@ internal fun DeviceOwnerProtectionCard(
     microphoneCallPaused: Boolean = false,
     onMicrophoneCallAction: (() -> Unit)? = null,
 ) {
+    var descriptionExpanded by rememberSaveable(kind) { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     val accent = if (dark) Color(0xFF90CAF9) else Color(0xFF1976D2)
@@ -171,14 +178,41 @@ internal fun DeviceOwnerProtectionCard(
                     if (compact) BlockingSwitch()
                 }
                 if (kind == Restriction.MICROPHONE && uiState.state != ProtectionState.UNSUPPORTED) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(if (microphoneCallPaused) R.string.mic_call_paused else R.string.mic_block_explanation),
-                        style = MaterialTheme.typography.bodyMedium)
                     if (canToggle && onMicrophoneCallAction != null) {
                         TextButton(onClick = onMicrophoneCallAction, modifier = Modifier.testTag("microphone_call_action")) {
-                            Text(stringResource(R.string.mic_options))
+                            Text(stringResource(R.string.mic_options), color = accent)
                         }
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = { descriptionExpanded = !descriptionExpanded },
+                        modifier = Modifier.size(36.dp).testTag("${kind.tag}_info_toggle"),
+                    ) {
+                        Surface(
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = accent.copy(alpha = 0.12f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, accent),
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("i", color = accent, style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                if (descriptionExpanded) {
+                    Text(
+                        text = stringResource(R.string.owner_card_placeholder),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                            .testTag("${kind.tag}_description"),
+                    )
                 }
                 if (uiState.state == ProtectionState.ERROR || uiState.state == ProtectionState.UNSUPPORTED) {
                     Spacer(Modifier.height(8.dp))
