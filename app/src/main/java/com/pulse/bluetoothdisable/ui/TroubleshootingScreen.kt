@@ -37,9 +37,9 @@ internal data class TroubleshootingQuestion(
     val answer: String,
 )
 
-/** Temporary mockup data only. Replace this source when the remote config is implemented. */
+/** Preview-only mockup data. The real screen receives validated server content. */
 @Composable
-internal fun troubleshootingPlaceholderQuestions(): List<TroubleshootingQuestion> {
+private fun troubleshootingPlaceholderQuestions(): List<TroubleshootingQuestion> {
     val answer = stringResource(R.string.troubleshooting_placeholder_answer)
     return (1..5).map { number ->
         TroubleshootingQuestion(

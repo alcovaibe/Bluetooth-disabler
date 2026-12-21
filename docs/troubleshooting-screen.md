@@ -1,36 +1,36 @@
-# Troubleshooting screen
+# Troubleshooting — remotely gated
 
-Open Device Owner setup → Troubleshooting. The shared Android Compose screen
-uses the selected light/dark theme, a single rounded card, dividers, expandable
-question rows and a scrollable body. Both Russian and English are supported.
-One question can be open at a time; tapping it again collapses it. All questions
-start collapsed. The previews show the second row expanded, as in the mockup.
+The Compose design and both theme previews remain unchanged. Production no longer
+uses the sample questions; they are preview-only. The entry stays visible; each
+tap checks the remote flag asynchronously and opens the returned localized list
+only after successful hardware attestation and enabled=true. Disabled, missing,
+unauthenticated or malformed config and network failures show the localized
+"Этот раздел скоро станет доступным" / "This section will be available soon".
+No stale disk cache, permanent authorization, telemetry, APK-wide secret or
+fallback to unauthenticated config is used. A fresh check is needed upon reopening;
+a list already shown remains until the user leaves the screen.
 
-## Data boundary
+## Client protocol
 
-`TroubleshootingScreen(questions, onBack)` accepts a list of
-`TroubleshootingQuestion(id, question, answer)`. The caller supplies localized,
-ordered plain text with unique, stable IDs; the screen does not know where the
-data comes from. It keeps expansion state by ID, clears removed entries, and
-displays a localized empty state if the caller supplies an empty list.
+POST /api/troubleshooting/v1/challenge to bluetoothdisable.app over HTTPS.
+Generate a temporary P-256 AndroidKeyStore signing key with the challenge; submit
+the DER certificate chain and SHA256withECDSA signature of the raw challenge to
+POST /api/troubleshooting/v1/config. Delete the temporary key in finally.
+Server must check trusted CA chain, revocations, hardware security, locked verified
+boot, expected application ID and approved signing digest, challenge expiry and
+one-time usage. Android 8+ remains the minimum; unavailable attestation or
+untrusted roots (including some OEM devices) leaves this optional section locked.
+This does not modify any protection or Device Owner functionality.
 
-This UI-only phase deliberately uses five local mockup entries from
-`troubleshootingPlaceholderQuestions()` with generic titles and explicitly
-temporary answers. No actual support content, network calls, endpoint, remote
-repository, secrets, or authorization have been introduced.
+The backend is a separate Worker in Bluetooth-Disable-Website; its private KV
+holds the server flag and ordered question entries. Do not deploy it until the
+release signing fingerprint, private namespace and Worker secrets are configured
+and a real signed APK has passed the end-to-end verification.
 
-The subsequent configuration integration should replace only the placeholder
-source. Design repository access, server-side authorization, validation and
-caching separately. Any credential embedded in an APK can be extracted, so a
-private repository token must not be embedded in the Android application;
-application-only access requires a separately designed authorization boundary.
+## Tests
 
-## Verification
-
-- Two Compose previews show the light and dark variants.
-- `ProvisioningGuideInstrumentedTest` verifies localized navigation, toggling,
-  scrolling and returning from the new screen across themes and languages.
-- `TroubleshootingInstrumentedTest` checks injected content, mutually exclusive
-  expansion, stable IDs across reordering/removal, empty state and system Back.
-- Build and run the existing Android CI / `connectedDebugAndroidTest` on a
-  configured Android SDK, then compare the on-device layout with the mockup.
+- Localized disabled/enabled guide navigation and accordion behavior.
+- Config parser rejects invalid data, filters hidden questions, and handles
+  empty or disabled configurations.
+- Existing Android CI compiles and runs instrumentation; manual test on
+  a locked, supported device is needed for genuine hardware attestation.

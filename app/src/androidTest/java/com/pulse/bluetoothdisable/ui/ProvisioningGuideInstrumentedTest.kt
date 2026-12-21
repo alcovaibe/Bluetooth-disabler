@@ -35,6 +35,14 @@ class ProvisioningGuideInstrumentedTest {
         val localized = app.createConfigurationContext(configuration)
         val messages = mutableListOf<String>()
         var backs = 0
+        var faqEnabled = false
+        val faq = (1..5).map { number ->
+            TroubleshootingQuestion(
+                "placeholder_$number",
+                localized.getString(R.string.troubleshooting_placeholder_question, number),
+                localized.getString(R.string.troubleshooting_placeholder_answer),
+            )
+        }
         val registryOwner = compose.activity
         compose.setContent {
             CompositionLocalProvider(
@@ -48,6 +56,7 @@ class ProvisioningGuideInstrumentedTest {
                     ProvisioningGuideScreen(
                         onBack = { backs++ },
                         showToast = { _, message -> messages.add(message) },
+                        fetchTroubleshooting = { if (faqEnabled) faq else null },
                     )
                 }
             }
@@ -96,6 +105,14 @@ class ProvisioningGuideInstrumentedTest {
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_troubleshooting").performScrollTo().assertIsDisplayed()
             .assertTextContains(localized.getString(R.string.guide_troubleshooting)).performClick()
+        compose.waitUntil(5_000) { messages.isNotEmpty() }
+        compose.runOnIdle {
+            assertEquals(listOf(localized.getString(R.string.troubleshooting_coming_soon)), messages)
+            messages.clear()
+            faqEnabled = true
+        }
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_troubleshooting").performScrollTo().performClick()
         compose.onNodeWithTag("troubleshooting_screen").assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.guide_troubleshooting)).assertIsDisplayed()
         compose.onNodeWithTag("troubleshooting_questions").assertIsDisplayed()
