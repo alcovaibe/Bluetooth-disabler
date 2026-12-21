@@ -54,4 +54,9 @@
     <string name="owner_verification_assigned_message">Приложение успешно назначено владельцем устройства</string>
     <string name="owner_verification_not_assigned_message">Приложение не назначено владельцем устройства (Device Owner)</string>
     <string name="owner_verification_refresh">Проверить снова</string>
+    <string name="troubleshooting_placeholder_question">Вопрос %1$d</string>
+    <string name="troubleshooting_placeholder_answer">Краткий ответ появится после подключения конфигурации.</string>
+    <string name="troubleshooting_empty">Вопросы пока недоступны.</string>
+    <string name="troubleshooting_expanded">Развёрнуто</string>
+    <string name="troubleshooting_collapsed">Свёрнуто</string>
 </resources>

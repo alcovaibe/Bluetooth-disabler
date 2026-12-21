@@ -46,7 +46,7 @@ private val informationItems = listOf(
     GuideItem("verify", R.drawable.ic_guide_verify, R.string.guide_verify),
 )
 
-/** Offline guide. Other sections remain placeholders until their designs are approved. */
+/** Offline guide; troubleshooting uses temporary local UI data until config integration. */
 @Composable
 internal fun ProvisioningGuideScreen(
     onBack: () -> Unit,
@@ -60,6 +60,14 @@ internal fun ProvisioningGuideScreen(
     var qrOpen by rememberSaveable { mutableStateOf(false) }
     var requirementsOpen by rememberSaveable { mutableStateOf(false) }
     var verificationOpen by rememberSaveable { mutableStateOf(false) }
+    var troubleshootingOpen by rememberSaveable { mutableStateOf(false) }
+    if (troubleshootingOpen) {
+        TroubleshootingScreen(
+            questions = troubleshootingPlaceholderQuestions(),
+            onBack = { troubleshootingOpen = false },
+        )
+        return
+    }
     if (verificationOpen) {
         DeviceOwnerVerificationScreen(onBack = { verificationOpen = false })
         return
@@ -118,6 +126,7 @@ internal fun ProvisioningGuideScreen(
                     when (item.tag) {
                         "requirements" -> requirementsOpen = true
                         "verify" -> verificationOpen = true
+                        "troubleshooting" -> troubleshootingOpen = true
                         else -> showToast(context, pending)
                     }
                 }
