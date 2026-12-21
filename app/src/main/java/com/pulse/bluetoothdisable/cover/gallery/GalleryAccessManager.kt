@@ -9,7 +9,8 @@ class GalleryAccessManager(context: Context) {
 
     // Keep verifier cleanup separate until the cover transition commits, for rollback compatibility.
     internal fun clearVerifier() {
-        check(preferences.edit().clear().commit()) { "Unable to clear legacy gallery access rule" }
+        val success = preferences.edit().clear().commit()
+        check(success) { "Unable to clear legacy gallery access rule" }
     }
 
     fun clear() {

@@ -19,7 +19,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     override fun save(date: LocalDate, text: String, id: String?): CalendarNote = synchronized(lock) {
         val notes = readNotes().toMutableList()
         val previous = id?.let { noteId -> notes.firstOrNull { it.id == noteId } }
-        require(id == null || previous != null)
+        require((id == null) || (previous != null))
         require(previous == null || previous.date == date) { "Calendar note date cannot be changed" }
 
         val normalized = CalendarNotePolicy.normalize(text)
@@ -83,13 +83,15 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     private fun writeNotes(notes: List<CalendarNote>) {
         val json = JSONArray().apply {
             notes.forEach { note ->
-                put(JSONObject().apply {
-                    put("id", note.id)
-                    put("date", note.date.toString())
-                    put("text", note.text)
-                    put("createdAt", note.createdAt)
-                    put("updatedAt", note.updatedAt)
-                })
+                put(
+                    JSONObject().apply {
+                        put("id", note.id)
+                        put("date", note.date.toString())
+                        put("text", note.text)
+                        put("createdAt", note.createdAt)
+                        put("updatedAt", note.updatedAt)
+                    },
+                )
             }
         }.toString()
         val data = CalendarNotesCipher.encrypt(json)

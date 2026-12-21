@@ -26,7 +26,7 @@ class CalculatorCoverActivity : FragmentActivity() {
     private lateinit var recovery: CoverRecoveryManager
     private lateinit var authenticator: CoverDeviceAuthenticator
     private var recoveryState by mutableStateOf(CoverRecoveryManager.State.IDLE)
-    private var resumed by mutableStateOf(false)
+    private var resumed by mutableStateOf(value = false)
     private lateinit var viewModel: CalculatorViewModel
 
     override fun attachBaseContext(newBase: Context) {
@@ -59,7 +59,7 @@ class CalculatorCoverActivity : FragmentActivity() {
             CoverTheme(this) {
                 CalculatorScreen(
                     viewModel = viewModel,
-                    recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,
+                    recoveryEnabled = (resumed && recoveryState == CoverRecoveryManager.State.IDLE),
                     onRecoveryHold = ::beginRecovery,
                     onUnlock = {
                         CoverModeNavigator.openMainFromCover(this, CoverMode.CALCULATOR)

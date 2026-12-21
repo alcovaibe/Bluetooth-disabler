@@ -25,7 +25,7 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
     }
 
     private fun verified(bytes: ByteArray): Boolean {
-        if (bytes.size != size || !bytes.take(5).toByteArray().contentEquals("%PDF-".toByteArray())) return false
+        if ((bytes.size != size) || (!bytes.take(5).toByteArray().contentEquals("%PDF-".toByteArray()))) return false
         return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } == sha256
     }
 
@@ -60,8 +60,8 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
     }
 
     private fun download(transport: PrivacyTransport): ByteArray {
-        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${edition}-print.pdf")
-        return transport.get(uri).use { reply ->
+        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v$edition-print.pdf")
+        return transport[uri].use { reply ->
             if (reply.code() != 200 || reply.header("Content-Type")?.substringBefore(';')?.trim() != "application/pdf")
                 throw IOException("Unexpected policy response")
             reply.header("Content-Length")?.let { if (it.toLongOrNull() != size.toLong()) throw IOException("Policy length") }
@@ -89,8 +89,11 @@ internal fun renderPolicy(file: File): List<Bitmap> {
                 val h = page.height
                 require(w > 0 && h > 0)
                 val scale = minOf(1.5, sqrt(pixelBudget / (w.toDouble() * h)), 4096.0 / maxOf(w, h))
-                val bitmap = Bitmap.createBitmap(maxOf(1, (w * scale).toInt()),
-                    maxOf(1, (h * scale).toInt()), Bitmap.Config.ARGB_8888)
+                val bitmap = Bitmap.createBitmap(
+                    maxOf(1, (w * scale).toInt()),
+                    maxOf(1, (h * scale).toInt()),
+                    Bitmap.Config.ARGB_8888,
+                )
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmap

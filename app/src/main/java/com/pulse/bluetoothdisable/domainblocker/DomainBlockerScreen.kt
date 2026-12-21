@@ -24,7 +24,7 @@ internal fun DomainBlockerScreen(ownerSignal: Boolean, onBack: () -> Unit) {
     val controller = remember(context) { DomainBlockerController(context) }
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(DomainBlockerState()) }
-    var busy by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(value = true) }
     var search by rememberSaveable { mutableStateOf("") }
     var editOpen by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -35,7 +35,7 @@ internal fun DomainBlockerScreen(ownerSignal: Boolean, onBack: () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
-            try { state = withContext(Dispatchers.IO) { operation() } }
+            state = try { withContext(Dispatchers.IO) { operation() } }
             finally { busy = false }
         }
     }
@@ -48,8 +48,10 @@ internal fun DomainBlockerScreen(ownerSignal: Boolean, onBack: () -> Unit) {
     val editable = !busy && state.storageReadable
     val settings = state.settings
     Surface(Modifier.fillMaxSize().testTag("domain_blocker_screen")) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack, enabled = !busy) { Text(stringResource(R.string.domain_back)) }
                 Text(stringResource(R.string.domain_title), style = MaterialTheme.typography.titleLarge)
@@ -81,7 +83,7 @@ internal fun DomainBlockerScreen(ownerSignal: Boolean, onBack: () -> Unit) {
             Text(stringResource(R.string.domain_scope), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.domain_count, settings.rules.count { it.enabled }, settings.rules.size))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(enabled = editable && settings.rules.size < ChromePolicyController.MAX_ENTRIES,
+                TextButton(enabled = editable && (settings.rules.size < ChromePolicyController.MAX_ENTRIES),
                     onClick = { editing = null; input = ""; invalid = false; editOpen = true }) {
                     Text(stringResource(R.string.domain_add))
                 }

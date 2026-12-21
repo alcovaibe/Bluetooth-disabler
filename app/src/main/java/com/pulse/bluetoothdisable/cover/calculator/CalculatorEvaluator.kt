@@ -19,7 +19,7 @@ internal object CalculatorEvaluator {
         val left = evaluate(node.left)
 
         if ((node.operator == BinaryOperator.ADD || node.operator == BinaryOperator.SUBTRACT) &&
-            node.right is PercentNode
+            (node.right is PercentNode)
         ) {
             val percent = evaluate(node.right)
             val delta = left.multiply(percent)

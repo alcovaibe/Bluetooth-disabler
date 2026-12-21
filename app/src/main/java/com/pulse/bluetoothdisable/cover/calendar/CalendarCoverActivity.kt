@@ -26,7 +26,7 @@ class CalendarCoverActivity : FragmentActivity() {
     private lateinit var recovery: CoverRecoveryManager
     private lateinit var authenticator: CoverDeviceAuthenticator
     private var recoveryState by mutableStateOf(CoverRecoveryManager.State.IDLE)
-    private var resumed by mutableStateOf(false)
+    private var resumed by mutableStateOf(value = false)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LanguageManager.wrapContext(newBase))
@@ -35,9 +35,10 @@ class CalendarCoverActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!CoverModeManager(this).isCalendarReady()) {
-            startActivity(Intent(this, MainActivity::class.java).apply {
+            val intent = Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            })
+            }
+            startActivity(intent)
             finish()
             return
         }
@@ -57,7 +58,7 @@ class CalendarCoverActivity : FragmentActivity() {
             CalendarCoverTheme(this) {
                 CalendarScreen(
                     viewModel,
-                    recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,
+                    recoveryEnabled = resumed && (recoveryState == CoverRecoveryManager.State.IDLE),
                     onRecoveryHold = ::beginRecovery,
                 ) {
                     CoverModeNavigator.openMainFromCover(this, CoverMode.CALENDAR)

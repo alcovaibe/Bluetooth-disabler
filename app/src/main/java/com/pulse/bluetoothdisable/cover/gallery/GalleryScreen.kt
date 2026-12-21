@@ -106,7 +106,7 @@ fun GalleryScreen(
     val state = viewModel.uiState
     var section by remember { mutableStateOf(GallerySection.PHOTOS) }
     var selectedAlbumId by remember { mutableStateOf<String?>(null) }
-    var showCreateAlbum by remember { mutableStateOf(false) }
+    var showCreateAlbum by remember { mutableStateOf(value = false) }
     var viewerToolbarExpanded by rememberSaveable { mutableStateOf(true) }
 
     state.photoError?.let { error ->
@@ -240,7 +240,7 @@ fun GalleryScreen(
                     )
                 }
 
-                section == GallerySection.PHOTOS && state.images.isEmpty() -> {
+                (section == GallerySection.PHOTOS) && state.images.isEmpty() -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.gallery_empty))

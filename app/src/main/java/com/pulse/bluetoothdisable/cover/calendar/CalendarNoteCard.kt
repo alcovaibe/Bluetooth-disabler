@@ -40,8 +40,7 @@ internal fun CalendarNoteCard(
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-) {
-    var expanded by remember(note.id) { mutableStateOf(false) }
+) {    var expanded by remember(note.id) { mutableStateOf(value = false) }
     OutlinedCard(onClick = onClick, enabled = !busy) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             // Identical UI for ordinary notes and notes matching the access rule.

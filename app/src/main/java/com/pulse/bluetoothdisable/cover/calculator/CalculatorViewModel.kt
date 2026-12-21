@@ -165,7 +165,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         if (uiState.error != null) return false
         if (uiState.afterResult) {
             val operation = repeatOperation ?: return false
-            return repeatEquals(operation)
+            repeatEquals(operation)
+            return false
         }
 
         val raw = uiState.expression
@@ -201,13 +202,13 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         return false
     }
 
-    private fun repeatEquals(operation: CalculatorRepeatOperation): Boolean {
+    private fun repeatEquals(operation: CalculatorRepeatOperation) {
         val current = try {
             BigDecimal(uiState.expression)
         } catch (_: NumberFormatException) {
             repeatOperation = null
             uiState = uiState.copy(error = CalculatorEngineError.INVALID_EXPRESSION)
-            return false
+            return
         }
 
         when (val evaluation = engine.evaluateRepeat(current, operation)) {
@@ -229,7 +230,6 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                 uiState = uiState.copy(error = evaluation.error)
             }
         }
-        return false
     }
 
     private fun autoCloseParentheses(expression: String): String {

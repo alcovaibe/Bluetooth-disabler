@@ -28,7 +28,7 @@ internal object CalculatorTokenizer {
             val char = input[index]
             when {
                 char.isWhitespace() -> index++
-                char.isDigit() || char == '.' || char == ',' -> {
+                char.isDigit() || (char == '.') || (char == ',') -> {
                     val number = StringBuilder()
                     var decimalSeen = false
                     var digitSeen = false

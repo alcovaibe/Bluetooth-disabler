@@ -30,7 +30,7 @@ class GalleryCoverActivity : FragmentActivity() {
     private lateinit var recovery: CoverRecoveryManager
     private lateinit var authenticator: CoverDeviceAuthenticator
     private var recoveryState by mutableStateOf(CoverRecoveryManager.State.IDLE)
-    private var resumed by mutableStateOf(false)
+    private var resumed by mutableStateOf(value = false)
 
     private val picker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (::viewModel.isInitialized) viewModel.importUris(uris)
@@ -65,7 +65,7 @@ class GalleryCoverActivity : FragmentActivity() {
             CoverTheme(this) {
                 GalleryScreen(
                     viewModel = viewModel,
-                    recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,
+                    recoveryEnabled = resumed && (recoveryState == CoverRecoveryManager.State.IDLE),
                     onRecoveryHold = ::beginRecovery,
                     onAddPhotos = {
                         try {

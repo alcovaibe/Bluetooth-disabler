@@ -58,7 +58,7 @@ class GalleryTrashCleanupService : JobService() {
                 val latency = (expiresAt - System.currentTimeMillis()).coerceAtLeast(0)
                 val job = JobInfo.Builder(JOB_ID, ComponentName(context, GalleryTrashCleanupService::class.java))
                     .setMinimumLatency(latency)
-                    .setOverrideDeadline(latency + 60 * 60 * 1000)
+                    .setOverrideDeadline(latency + (60 * 60 * 1000))
                     .setPersisted(true)
                     .build()
                 scheduler.schedule(job)

@@ -102,6 +102,7 @@ fun CalculatorCoverSetupDialog(
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
 private fun AccessCodeField(
     value: String,

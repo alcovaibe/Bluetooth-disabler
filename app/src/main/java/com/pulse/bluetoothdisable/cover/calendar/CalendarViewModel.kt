@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 data class CalendarUiState(
     val selectedDate: LocalDate = LocalDate.now(),
@@ -127,10 +128,6 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         uiState = uiState.copy(viewingNote = null)
     }
 
-    fun clearNoteError() {
-        uiState = uiState.copy(noteError = null)
-    }
-
     fun click(note: CalendarNote, onUnlock: () -> Unit) {
         if (uiState.busy) return
         uiState = uiState.copy(busy = true, noteError = null)
@@ -230,7 +227,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val snapshot = draftSnapshot() ?: return
         draftWriteJob?.cancel()
         draftWriteJob = viewModelScope.launch {
-            delay(DRAFT_WRITE_DELAY_MILLIS)
+            delay(DRAFT_WRITE_DELAY_MILLIS.milliseconds)
             val result = withContext(Dispatchers.IO) {
                 runCatching { writeDraft(snapshot) }
             }

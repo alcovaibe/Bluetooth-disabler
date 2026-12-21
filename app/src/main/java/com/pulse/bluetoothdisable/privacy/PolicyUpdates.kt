@@ -44,8 +44,8 @@ internal object PolicyUpdates {
     }
 
     internal fun fetch(transport: PrivacyTransport): String =
-        transport.get(URI("${PublicSiteUrls.ORIGIN}/privacy/manifest.json")).use { reply ->
-            require(reply.code() == 200 && reply.header("Content-Type")?.substringBefore(';')?.trim() == "application/json")
+        transport[URI("${PublicSiteUrls.ORIGIN}/privacy/manifest.json")].use { reply ->
+            require((reply.code() == 200) && (reply.header("Content-Type")?.substringBefore(';')?.trim() == "application/json"))
             val input = DataInputStream(reply.body())
             val bytes = ByteArray(PolicyManifest.LIMIT + 1)
             var count = 0
@@ -89,7 +89,7 @@ internal object PolicyUpdates {
         val candidate = PolicyManifest.verify(json, pin)
         require(candidate.edition >= maxOf(PolicyPdf.EDITION, state.getInt(PolicyPdf.AVAILABLE, 0)))
         require(candidate.revision >= state.getInt(REVISION, 0))
-        if (current != null) require(candidate.canReplace(current))
+        current?.let { require(candidate.canReplace(it)) }
         if (!canProceed()) return false
         val edit = state.edit().putLong(NEXT, now + WEEK)
             .putString(SIGNED, json).putInt(PolicyPdf.AVAILABLE, candidate.edition)

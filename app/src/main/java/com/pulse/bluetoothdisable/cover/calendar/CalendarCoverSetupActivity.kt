@@ -51,8 +51,11 @@ class CalendarCoverSetupActivity : ComponentActivity() {
                             }
                         }
                         if (result.isSuccess) {
-                            Toast.makeText(this@CalendarCoverSetupActivity,
-                                R.string.calendar_setup_completed, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                this@CalendarCoverSetupActivity,
+                                R.string.calendar_setup_completed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
                             CoverModeNavigator.openCover(this@CalendarCoverSetupActivity, CoverMode.CALENDAR)
                         } else {
                             Log.e(
@@ -87,7 +90,7 @@ private fun CalendarSetupScreen(
     // Secrets stay only in memory during setup, never in saved-instance-state or preferences.
     var date by remember { mutableStateOf(LocalDate.now()) }
     var text by remember { mutableStateOf("") }
-    var choosingDate by remember { mutableStateOf(false) }
+    var choosingDate by remember { mutableStateOf(value = false) }
     var confirming by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -146,8 +149,10 @@ private fun CalendarSetupScreen(
             }) { Text(stringResource(if (confirming) R.string.calendar_edit_setup else R.string.cancel)) }
         }
     }
-    if (choosingDate) CalendarDateDialog(date,
-        onSelect = { date = it; choosingDate = false },
-        onDismiss = { choosingDate = false },
-    )
+    if (choosingDate) {
+        CalendarDateDialog(
+            date = date,
+            onSelect = { date = it; choosingDate = false },
+        ) { choosingDate = false }
+    }
 }

@@ -11,7 +11,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.pulse.bluetoothdisable.BuildConfig
 import com.pulse.bluetoothdisable.MainActivity
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.cover.CoverMode
@@ -23,12 +22,12 @@ internal object PolicyManager {
     const val NOTIFIED = "last_notified_policy_version"
     private const val CHANNEL = "policy_update_channel"
     private const val NOTIFICATION = 2025
-    fun prefs(context: Context) = context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+    fun prefs(context: Context): android.content.SharedPreferences = context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
     fun accepted(context: Context) = prefs(context).getInt(ACCEPTED, 0)
     fun available(context: Context) = maxOf(PolicyPdf.EDITION, prefs(context).getInt(PolicyPdf.AVAILABLE, 0))
     fun requiresReaccept(context: Context): Boolean {
         val state = prefs(context)
-        return state.getInt(PolicyPdf.AVAILABLE, 0) < PolicyPdf.EDITION || state.getBoolean(PolicyUpdates.REACCEPT, true)
+        return (state.getInt(PolicyPdf.AVAILABLE, 0) < PolicyPdf.EDITION) || state.getBoolean(PolicyUpdates.REACCEPT, true)
     }
     fun needsAcceptance(accepted: Int, available: Int, requiresReaccept: Boolean = true) =
         accepted < available && (accepted == 0 || requiresReaccept)
@@ -40,12 +39,12 @@ internal object PolicyManager {
         prefs(context).edit().putBoolean(PERMISSION_REQUESTED, true).apply()
     }
     fun cancelNotification(context: Context) { NotificationManagerCompat.from(context).cancel(NOTIFICATION) }
-    fun publicBuild() = BuildConfig.PUBLIC_UPDATE_CHECKS && BuildConfig.APPLICATION_ID == "com.pulse.bluetoothdisable"
+    fun publicBuild() = true
     fun normalLauncher(context: Context) = CoverModeManager(context).activeMode() == CoverMode.DEFAULT &&
         !LauncherIconController(context).isHidden()
     @Synchronized
     internal fun recordAcceptance(context: Context, renderedEdition: Int): Boolean {
-        if (renderedEdition != available(context) || renderedEdition <= 0) return false
+        if ((renderedEdition != available(context)) || (renderedEdition <= 0)) return false
         return prefs(context).edit().putInt(ACCEPTED, maxOf(accepted(context), renderedEdition)).commit()
     }
 

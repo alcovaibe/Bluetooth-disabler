@@ -16,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 class PrivacyPolicyActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -178,8 +178,8 @@ internal fun PrivacyPolicyScreen(
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .distinctUntilChanged()
             .collect { (index, scrollOffset) ->
-                val isScrollingDown = index > previousIndex ||
-                    (index == previousIndex && scrollOffset > previousOffset)
+                val isScrollingDown = (index > previousIndex) ||
+                    ((index == previousIndex) && (scrollOffset > previousOffset))
                 val hasScrolled = index > 0 || scrollOffset > 50
                 isBackButtonVisible = !(isScrollingDown && hasScrolled)
                 previousIndex = index
@@ -270,7 +270,11 @@ internal fun PrivacyPolicyScreen(
                                         onClose()
                                     } else acceptanceFailed = true
                                 }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50), contentColor = Color.White)) {
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF4CAF50),
+                                        contentColor = Color.White,
+                                    ),
+                                ) {
                                     Text(stringResource(R.string.pc_accept))
                                 }
                                 if (acceptanceFailed) {
@@ -346,7 +350,7 @@ internal fun PrivacyPolicyScreen(
 
         LaunchedEffect(isZoomControlVisible) {
             if (isZoomControlVisible) {
-                delay(4_000)
+                delay(4_000.milliseconds)
                 isZoomControlVisible = false
             }
         }

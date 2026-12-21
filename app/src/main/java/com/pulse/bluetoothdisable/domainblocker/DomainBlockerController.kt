@@ -30,14 +30,19 @@ internal class DomainBlockerController(context: Context) {
     }
     fun saveRule(old: String?, domain: String) = change {
         require(DomainNormalizer.normalize(domain) == domain)
-        require(it.rules.none { rule -> rule.domain == domain && rule.domain != old })
+        require(it.rules.none { rule -> (rule.domain == domain) && (rule.domain != old) })
         require(old != null || it.rules.size < ChromePolicyController.MAX_ENTRIES)
-        it.copy(rules = if (old == null) it.rules + DomainRule(domain)
-            else it.rules.map { rule -> if (rule.domain == old) rule.copy(domain = domain) else rule })
+        it.copy(
+            rules = if (old == null) {
+                it.rules + DomainRule(domain)
+            } else {
+                it.rules.map { rule -> if (rule.domain == old) rule.copy(domain = domain) else rule }
+            },
+        )
     }
 
     // Intended for any future production owner-removal flow, before releasing Device Owner.
-    fun clearBeforeOwnerRemoval(): Boolean = setEnabled(false).let {
+    fun clearBeforeOwnerRemoval(): Boolean = setEnabled(enabled = false).let {
         it.storageReadable && it.settings.owned.isEmpty() && it.status == DomainStatus.OFF
     }
 

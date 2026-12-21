@@ -18,8 +18,8 @@ internal class BrowserCapabilities(private val context: Context) {
         } catch (_: PackageManager.NameNotFoundException) {
             return ChromeAvailability.NOT_INSTALLED
         }
-        return if ((info.versionName?.substringBefore('.')?.toIntOrNull() ?: 0) >= 86 &&
-            info.applicationInfo?.enabled == true) ChromeAvailability.AVAILABLE else ChromeAvailability.INCOMPATIBLE
+        return if (((info.versionName?.substringBefore('.')?.toIntOrNull() ?: 0) >= 86) &&
+            (info.applicationInfo?.enabled == true)) ChromeAvailability.AVAILABLE else ChromeAvailability.INCOMPATIBLE
     }
 
     @Suppress("DEPRECATION")
@@ -52,7 +52,7 @@ internal class ChromePolicyController(context: Context) {
         @Suppress("DEPRECATION")
         fun entries(bundle: Bundle): List<String> {
             if (!bundle.containsKey(BLOCKLIST)) return emptyList()
-            return when (val value = bundle.get(BLOCKLIST)) {
+            return when (val value = bundle[BLOCKLIST]) {
                 is String -> JSONArray(value).let { array ->
                     List(array.length()) { index ->
                         val entry = array.get(index)

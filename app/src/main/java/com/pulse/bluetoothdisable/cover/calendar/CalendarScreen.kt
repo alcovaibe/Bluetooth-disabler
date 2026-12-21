@@ -26,7 +26,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel,
@@ -36,8 +36,8 @@ fun CalendarScreen(
 ) {
     val state = viewModel.uiState
     val locale = LocalConfiguration.current.locales[0]
-    var choosingDate by remember { mutableStateOf(false) }
-    var searchingDate by remember { mutableStateOf(false) }
+    var choosingDate by remember { mutableStateOf(value = false) }
+    var searchingDate by remember { mutableStateOf(value = false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -94,7 +94,7 @@ fun CalendarScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = { viewModel.moveMonth(-1) },
-                        enabled = !(state.month.year == CalendarDates.YEAR_RANGE.first && state.month.monthValue == 1),
+                        enabled = !((state.month.year == CalendarDates.YEAR_RANGE.first) && (state.month.monthValue == 1)),
                         modifier = Modifier.semantics { contentDescription = previousDescription },
                     ) {
                         Text("‹", style = MaterialTheme.typography.headlineMedium)
@@ -107,7 +107,7 @@ fun CalendarScreen(
                     }
                     IconButton(
                         onClick = { viewModel.moveMonth(1) },
-                        enabled = !(state.month.year == CalendarDates.YEAR_RANGE.last && state.month.monthValue == 12),
+                        enabled = !((state.month.year == CalendarDates.YEAR_RANGE.last) && (state.month.monthValue == 12)),
                         modifier = Modifier.semantics { contentDescription = nextDescription },
                     ) {
                         Text("›", style = MaterialTheme.typography.headlineMedium)
@@ -199,8 +199,7 @@ fun CalendarScreen(
                     busy = state.busy,
                     onClick = { viewModel.click(note, onUnlock) },
                     onEdit = { viewModel.edit(note) },
-                    onDelete = { deleting = note },
-                )
+                ) { deleting = note }
             }
         }
     }

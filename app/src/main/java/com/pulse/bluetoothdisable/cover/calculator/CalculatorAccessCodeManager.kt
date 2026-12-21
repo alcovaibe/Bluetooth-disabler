@@ -52,11 +52,7 @@ class CalculatorAccessCodeManager(context: Context) {
     }
 
     fun hasCode(): Boolean {
-        if (!preferences.contains(KEY_CODE_MAC)) {
-            return false
-        }
-
-        return try {
+        return preferences.contains(KEY_CODE_MAC) && try {
             existingKey() != null
         } catch (_: Exception) {
             false

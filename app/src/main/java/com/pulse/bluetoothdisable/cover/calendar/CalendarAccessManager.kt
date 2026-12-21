@@ -20,14 +20,15 @@ class CalendarAccessManager(context: Context) {
         require(CalendarAccessPolicy.isValid(text))
         require(date.year in CalendarDates.YEAR_RANGE)
         val signature = sign(existingKey() ?: generateKey(), date, text)
-        check(preferences.edit()
+        val success = preferences.edit()
             .putString(KEY_DATE, date.toString())
             .putString(KEY_MAC, Base64.encodeToString(signature, Base64.NO_WRAP))
-            .commit()) { "Unable to persist calendar access rule" }
+            .commit()
+        check(success) { "Unable to persist calendar access rule" }
     }
 
     fun verify(date: LocalDate, text: String): Boolean {
-        if (!CalendarAccessPolicy.isValid(text) || secretDate() != date) return false
+        if (!CalendarAccessPolicy.isValid(text) || (secretDate() != date)) return false
         return try {
             val encoded = preferences.getString(KEY_MAC, null) ?: return false
             val stored = Base64.decode(encoded, Base64.NO_WRAP)

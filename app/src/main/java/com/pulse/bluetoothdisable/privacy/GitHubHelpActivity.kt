@@ -107,7 +107,7 @@ internal fun GitHubHelpScreen(
     var documentUrl by remember(language) { mutableStateOf(GitHubHelpUrlPolicy.documentForLanguage(language)) }
     var attempt by remember { mutableStateOf(0) }
     var page by remember { mutableStateOf<GitHubHelpPageLoader.Page?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(value = false) }
     var rendering by remember { mutableStateOf(true) }
     val active = remember { AtomicReference<GitHubHelpPageLoader?>() }
     DisposableEffect(Unit) {
@@ -161,7 +161,8 @@ internal fun GitHubHelpScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(stringResource(R.string.provisioning_help_load_error))
-                        Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
+                        Button(
+                    onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
                     }
                 } else {
                     page?.let { snapshot ->
