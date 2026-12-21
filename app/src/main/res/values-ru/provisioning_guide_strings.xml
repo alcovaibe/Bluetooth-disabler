@@ -49,4 +49,9 @@
     <string name="qr_saved">QR-код сохранён</string>
     <string name="qr_export_failed">Не удалось сохранить или скопировать QR-код</string>
     <string name="qr_image_description">QR-код назначения Device Owner</string>
+    <string name="owner_verification_assigned">Device Owner назначен</string>
+    <string name="owner_verification_not_assigned">Device Owner не назначен</string>
+    <string name="owner_verification_assigned_message">Приложение успешно назначено владельцем устройства</string>
+    <string name="owner_verification_not_assigned_message">Приложение не назначено владельцем устройства (Device Owner)</string>
+    <string name="owner_verification_refresh">Проверить снова</string>
 </resources>

@@ -49,4 +49,9 @@
     <string name="qr_saved">QR code saved</string>
     <string name="qr_export_failed">Could not save or copy the QR code</string>
     <string name="qr_image_description">Device Owner provisioning QR code</string>
+    <string name="owner_verification_assigned">Device Owner assigned</string>
+    <string name="owner_verification_not_assigned">Device Owner not assigned</string>
+    <string name="owner_verification_assigned_message">The app has been successfully assigned as the device owner</string>
+    <string name="owner_verification_not_assigned_message">This app has not been assigned as the device owner (Device Owner)</string>
+    <string name="owner_verification_refresh">Check again</string>
 </resources>

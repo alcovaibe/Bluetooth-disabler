@@ -94,19 +94,23 @@ class ProvisioningGuideInstrumentedTest {
         compose.runOnIdle { assertEquals(emptyList<String>(), messages) }
         compose.onNodeWithTag("requirements_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
-        val entries = listOf(
-            "troubleshooting" to R.string.guide_troubleshooting,
-            "verify" to R.string.guide_verify,
-        )
-        entries.forEachIndexed { index, (tag, title) ->
-            compose.onNodeWithTag("guide_" + tag).performScrollTo().assertIsDisplayed()
-                .assertTextContains(localized.getString(title)).performClick()
-            compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
-            compose.runOnIdle {
-                assertEquals(List(index + 1) { localized.getString(R.string.guide_section_pending) }, messages)
-                assertEquals(0, backs)
-            }
+        compose.onNodeWithTag("guide_troubleshooting").performScrollTo().assertIsDisplayed()
+            .assertTextContains(localized.getString(R.string.guide_troubleshooting)).performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(localized.getString(R.string.guide_section_pending)), messages)
+            assertEquals(0, backs)
         }
+        compose.onNodeWithTag("guide_verify").performScrollTo().assertIsDisplayed()
+            .assertTextContains(localized.getString(R.string.guide_verify)).performClick()
+        compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
+        compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(localized.getString(R.string.guide_section_pending)), messages)
+            assertEquals(0, backs)
+        }
+        compose.onNodeWithTag("owner_verification_back").performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_back").performClick()
         compose.runOnIdle { assertEquals(1, backs) }
     }
