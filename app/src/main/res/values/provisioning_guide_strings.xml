@@ -59,4 +59,5 @@
     <string name="troubleshooting_empty">No questions available yet.</string>
     <string name="troubleshooting_expanded">Expanded</string>
     <string name="troubleshooting_collapsed">Collapsed</string>
+    <string name="troubleshooting_coming_soon">This section will be available soon</string>
 </resources>

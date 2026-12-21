@@ -18,10 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulse.bluetoothdisable.R
+import com.pulse.bluetoothdisable.faq.FaqConfigClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private data class GuideItem(
     val tag: String,
@@ -46,13 +52,14 @@ private val informationItems = listOf(
     GuideItem("verify", R.drawable.ic_guide_verify, R.string.guide_verify),
 )
 
-/** Offline guide; troubleshooting uses temporary local UI data until config integration. */
+/** Offline setup guide with server-gated troubleshooting. */
 @Composable
 internal fun ProvisioningGuideScreen(
     onBack: () -> Unit,
     showToast: (Context, String) -> Unit = { context, message ->
         Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
     },
+    fetchTroubleshooting: suspend (String) -> List<TroubleshootingQuestion>? = FaqConfigClient()::fetch,
 ) {
     val context = LocalContext.current
     val pending = stringResource(R.string.guide_section_pending)
@@ -60,12 +67,14 @@ internal fun ProvisioningGuideScreen(
     var qrOpen by rememberSaveable { mutableStateOf(false) }
     var requirementsOpen by rememberSaveable { mutableStateOf(false) }
     var verificationOpen by rememberSaveable { mutableStateOf(false) }
-    var troubleshootingOpen by rememberSaveable { mutableStateOf(false) }
-    if (troubleshootingOpen) {
-        TroubleshootingScreen(
-            questions = troubleshootingPlaceholderQuestions(),
-            onBack = { troubleshootingOpen = false },
-        )
+    val scope = rememberCoroutineScope()
+    val language = LocalConfiguration.current.locales[0].language
+    val comingSoon = stringResource(R.string.troubleshooting_coming_soon)
+    var troubleshootingQuestions by remember(language) { mutableStateOf<List<TroubleshootingQuestion>?>(null) }
+    var checkingTroubleshooting by remember(language) { mutableStateOf(false) }
+    val questions = troubleshootingQuestions
+    if (questions != null) {
+        TroubleshootingScreen(questions = questions, onBack = { troubleshootingQuestions = null })
         return
     }
     if (verificationOpen) {
@@ -122,11 +131,30 @@ internal fun ProvisioningGuideScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(12.dp))
-                GuideCard(informationItems, "guide_information_card") { item ->
+                GuideCard(informationItems, "guide_information_card", checkingTroubleshooting) { item ->
                     when (item.tag) {
                         "requirements" -> requirementsOpen = true
                         "verify" -> verificationOpen = true
-                        "troubleshooting" -> troubleshootingOpen = true
+                        "troubleshooting" -> {
+                            if (!checkingTroubleshooting) {
+                                checkingTroubleshooting = true
+                                scope.launch {
+                                    try {
+                                        val result = fetchTroubleshooting(language)
+                                        if (!verificationOpen && !requirementsOpen && !qrOpen && !adbOpen) {
+                                            if (result == null) showToast(context, comingSoon)
+                                            else troubleshootingQuestions = result
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        showToast(context, comingSoon)
+                                    } finally {
+                                        checkingTroubleshooting = false
+                                    }
+                                }
+                            }
+                        }
                         else -> showToast(context, pending)
                     }
                 }
@@ -136,7 +164,12 @@ internal fun ProvisioningGuideScreen(
 }
 
 @Composable
-private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem) -> Unit) {
+private fun GuideCard(
+    items: List<GuideItem>,
+    tag: String,
+    checkingTroubleshooting: Boolean = false,
+    onSelect: (GuideItem) -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth().testTag(tag),
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -153,7 +186,8 @@ private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 64.dp)
                         .testTag("guide_${item.tag}")
-                        .clickable(role = Role.Button, onClick = { onSelect(item) })
+                        .clickable(enabled = !(checkingTroubleshooting && item.tag == "troubleshooting"),
+                            role = Role.Button, onClick = { onSelect(item) })
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -167,8 +201,12 @@ private fun GuideCard(items: List<GuideItem>, tag: String, onSelect: (GuideItem)
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (checkingTroubleshooting && item.tag == "troubleshooting") {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.ChevronRight, null, Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }

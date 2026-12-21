@@ -59,4 +59,5 @@
     <string name="troubleshooting_empty">Вопросы пока недоступны.</string>
     <string name="troubleshooting_expanded">Развёрнуто</string>
     <string name="troubleshooting_collapsed">Свёрнуто</string>
+    <string name="troubleshooting_coming_soon">Этот раздел скоро станет доступным</string>
 </resources>
