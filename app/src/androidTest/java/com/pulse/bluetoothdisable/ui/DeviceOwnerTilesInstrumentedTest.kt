@@ -156,6 +156,23 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.runOnIdle { assertEquals(listOf(true, false, null), requests) }
     }
 
+    @Test fun cardDescriptionsStartCollapsedAndExpandFromInfoButton() {
+        val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
+        render(bluetooth, language = "ru")
+        for (tag in listOf("bluetooth", "camera", "microphone")) {
+            compose.onNodeWithTag("device_owner_${tag}_card").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("${tag}_info_toggle").assertIsDisplayed()
+            compose.onNodeWithTag("${tag}_description").assertDoesNotExist()
+            compose.onNodeWithTag("${tag}_info_toggle").performClick()
+            compose.onNodeWithTag("${tag}_description").assertIsDisplayed()
+                .assertTextEquals(when (tag) {
+                    "bluetooth" -> "Блокирует использование Bluetooth. Приложения не смогут подключаться к Bluetooth-устройствам и использовать Bluetooth-соединение."
+                    "camera" -> "Ограничивает доступ приложений к камере. Приложения не смогут делать фото и видео или использовать камеру для видеосвязи."
+                    else -> "Ограничивает доступ приложений к микрофону. Приложения не смогут записывать звук или использовать микрофон для голосовой связи."
+                })
+        }
+    }
+
     @Test fun microphoneSwitchIsIndependent() {
         val bluetooth = mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true))
         val microphone = mutableStateOf(ProtectionUiState(ProtectionState.READY))
@@ -272,10 +289,10 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("theme_selection_sheet_option_light").performClick()
 
         compose.runOnIdle { state.value = ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false) }
-        compose.onNodeWithTag("device_owner_protection_title").assertDoesNotExist()
+        compose.onNodeWithTag("device_owner_protection_title").assertIsDisplayed()
         compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
-        compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.owner_not_assigned)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.provisioning_help)).assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
@@ -286,7 +303,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false))
         val localized = render(state)
         val cases = listOf(
-            ProtectionState.NOT_PROVISIONED to (R.string.message_not_provisioned to null),
+            ProtectionState.NOT_PROVISIONED to (R.string.owner_not_assigned to null),
             ProtectionState.READY to (R.string.message_ready to R.string.action_enable),
             ProtectionState.PROTECTED to (R.string.message_protected to R.string.action_disable),
             ProtectionState.ERROR to (R.string.message_error to R.string.action_refresh),
@@ -336,7 +353,7 @@ class DeviceOwnerTilesInstrumentedTest {
         val localized = render(state, allowLauncherWithoutDeviceOwner = true)
         compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
-        compose.onNodeWithText(localized.getString(R.string.message_not_provisioned)).assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.owner_not_assigned)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()

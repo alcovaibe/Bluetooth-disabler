@@ -35,7 +35,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
@@ -85,6 +95,7 @@ class MainActivity : ComponentActivity() {
     private var showNotesCoverConfirmation by mutableStateOf(false)
     private var showGalleryCoverConfirmation by mutableStateOf(false)
     private var showCalculatorCoverSetup by mutableStateOf(false)
+    private var showMicrophoneOptions by mutableStateOf(false)
 
     private val tileStateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == TileStateStore.KEY_TILE_ADDED) {
@@ -151,7 +162,7 @@ class MainActivity : ComponentActivity() {
                     cardStates = viewModel.cards.collectAsState().value,
                     onCardChange = viewModel::changeCard,
                     microphoneCallPaused = microphoneCallPaused,
-                    onMicrophoneCallAction = ::handleMicrophoneCallAction,
+                    onMicrophoneCallAction = { showMicrophoneOptions = true },
                     appVersion = BuildConfig.APP_VERSION,
                     launcherIconHidden = launcherIconHidden,
                     selectedLauncherStyle = selectedLauncherStyle,
@@ -182,6 +193,19 @@ class MainActivity : ComponentActivity() {
                     tourKind = mainTour.kind,
                     onTourDismiss = mainTour::dismiss,
                 )
+
+                if (showMicrophoneOptions) {
+                    MicrophoneOptionsSheet(
+                        modeLabel = getString(microphoneModeLabel(CallMicrophonePolicy.mode(this@MainActivity))),
+                        showCallAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.CALLS,
+                        showTimedAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.TIMED,
+                        onDismiss = { showMicrophoneOptions = false },
+                        onChooseMode = { showMicrophoneOptions = false; chooseMicrophoneMode() },
+                        onCall = { showMicrophoneOptions = false; handleManagedCall() },
+                        onTimed = { showMicrophoneOptions = false; chooseMicrophoneDuration() },
+                        onAddTile = { showMicrophoneOptions = false; requestMicrophoneTile() },
+                    )
+                }
 
                 val policyPrefs = remember { PolicyManager.prefs(this@MainActivity) }
                 var acceptedPolicy by remember { mutableStateOf(PolicyManager.accepted(this@MainActivity)) }
@@ -316,28 +340,6 @@ class MainActivity : ComponentActivity() {
         MicrophoneMode.CALLS -> R.string.mic_mode_calls
         MicrophoneMode.TIMED -> R.string.mic_mode_timed
         MicrophoneMode.MANUAL -> R.string.mic_mode_manual
-    }
-
-    private fun handleMicrophoneCallAction() {
-        if (!CallMicrophonePolicy.available(this)) return
-        val mode = CallMicrophonePolicy.mode(this)
-        val labels = mutableListOf(getString(R.string.mic_choose_mode, getString(microphoneModeLabel(mode))))
-        val actions = mutableListOf<() -> Unit>({ chooseMicrophoneMode() })
-        if (mode == MicrophoneMode.CALLS) {
-            labels.add(getString(R.string.mic_call_action))
-            actions.add { handleManagedCall() }
-        }
-        if (mode == MicrophoneMode.TIMED) {
-            labels.add(getString(R.string.mic_timed_action))
-            actions.add { chooseMicrophoneDuration() }
-        }
-        labels.add(getString(R.string.mic_add_tile))
-        actions.add { requestMicrophoneTile() }
-        android.app.AlertDialog.Builder(this)
-            .setTitle(R.string.mic_options)
-            .setItems(labels.toTypedArray()) { _, index -> actions[index]() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun chooseMicrophoneMode() {
@@ -536,6 +538,48 @@ class MainActivity : ComponentActivity() {
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED ->
                     TileStateStore.setAdded(this, false)
             }
+        }
+    }
+}
+
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun MicrophoneOptionsSheet(
+    modeLabel: String,
+    showCallAction: Boolean,
+    showTimedAction: Boolean,
+    onDismiss: () -> Unit,
+    onChooseMode: () -> Unit,
+    onCall: () -> Unit,
+    onTimed: () -> Unit,
+    onAddTile: () -> Unit,
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+        dragHandle = null,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)
+        ) {
+            Text(stringResource(R.string.mic_options), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = onChooseMode, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mic_choose_mode, modeLabel))
+            }
+            if (showCallAction) TextButton(onClick = onCall, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mic_call_action))
+            }
+            if (showTimedAction) TextButton(onClick = onTimed, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mic_timed_action))
+            }
+            TextButton(onClick = onAddTile, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mic_add_tile))
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

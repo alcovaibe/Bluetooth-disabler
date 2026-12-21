@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="owner_protection_title">Защита устройства</string>
+    <string name="owner_not_assigned">Приложение ещё не назначено владельцем устройства</string>
+    <string name="owner_card_placeholder">Здесь будет текст</string>
+    <string name="owner_bluetooth_description">Блокирует использование Bluetooth. Приложения не смогут подключаться к Bluetooth-устройствам и использовать Bluetooth-соединение.</string>
+    <string name="owner_camera_description">Ограничивает доступ приложений к камере. Приложения не смогут делать фото и видео или использовать камеру для видеосвязи.</string>
+    <string name="owner_microphone_description">Ограничивает доступ приложений к микрофону. Приложения не смогут записывать звук или использовать микрофон для голосовой связи.</string>
     <string name="owner_bluetooth_title">Bluetooth</string>
     <string name="owner_bluetooth_switch">Блокировка Bluetooth</string>
     <string name="owner_blocking_active">Блокировка активна</string>
