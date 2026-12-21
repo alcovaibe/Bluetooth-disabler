@@ -54,4 +54,9 @@
     <string name="owner_verification_assigned_message">The app has been successfully assigned as the device owner</string>
     <string name="owner_verification_not_assigned_message">This app has not been assigned as the device owner (Device Owner)</string>
     <string name="owner_verification_refresh">Check again</string>
+    <string name="troubleshooting_placeholder_question">Question %1$d</string>
+    <string name="troubleshooting_placeholder_answer">The answer will appear after the content is connected.</string>
+    <string name="troubleshooting_empty">No questions available yet.</string>
+    <string name="troubleshooting_expanded">Expanded</string>
+    <string name="troubleshooting_collapsed">Collapsed</string>
 </resources>

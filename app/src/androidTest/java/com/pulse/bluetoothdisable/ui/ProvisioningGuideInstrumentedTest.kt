@@ -96,9 +96,23 @@ class ProvisioningGuideInstrumentedTest {
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("guide_troubleshooting").performScrollTo().assertIsDisplayed()
             .assertTextContains(localized.getString(R.string.guide_troubleshooting)).performClick()
+        compose.onNodeWithTag("troubleshooting_screen").assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.guide_troubleshooting)).assertIsDisplayed()
+        compose.onNodeWithTag("troubleshooting_questions").assertIsDisplayed()
+        val second = compose.onNodeWithTag("troubleshooting_question_placeholder_2")
+        second.performScrollTo().assertIsDisplayed()
+            .assertTextContains(localized.getString(R.string.troubleshooting_placeholder_question, 2))
+        compose.onNodeWithTag("troubleshooting_answer_placeholder_2").assertDoesNotExist()
+        second.performClick()
+        compose.onNodeWithTag("troubleshooting_answer_placeholder_2").performScrollTo()
+            .assertIsDisplayed().assertTextEquals(localized.getString(R.string.troubleshooting_placeholder_answer))
+        second.performClick()
+        compose.onNodeWithTag("troubleshooting_answer_placeholder_2").assertDoesNotExist()
+        compose.onNodeWithTag("troubleshooting_question_placeholder_5").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("troubleshooting_back").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
         compose.runOnIdle {
-            assertEquals(listOf(localized.getString(R.string.guide_section_pending)), messages)
+            assertEquals(emptyList<String>(), messages)
             assertEquals(0, backs)
         }
         compose.onNodeWithTag("guide_verify").performScrollTo().assertIsDisplayed()
@@ -106,7 +120,7 @@ class ProvisioningGuideInstrumentedTest {
         compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
         compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed().performClick()
         compose.runOnIdle {
-            assertEquals(listOf(localized.getString(R.string.guide_section_pending)), messages)
+            assertEquals(emptyList<String>(), messages)
             assertEquals(0, backs)
         }
         compose.onNodeWithTag("owner_verification_back").performClick()
