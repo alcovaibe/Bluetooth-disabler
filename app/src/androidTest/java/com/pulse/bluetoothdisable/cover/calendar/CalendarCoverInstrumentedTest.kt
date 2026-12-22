@@ -131,6 +131,20 @@ class CalendarCoverInstrumentedTest {
         compose.onNodeWithTag("open_navigation_drawer").performClick()
     }
 
+    @Test fun secretEntryUsesNoteBodyRegardlessOfTitleAndCategory() {
+        manager.activateCalendar(date, "access note")
+        LocalCalendarNotesRepository(context).saveNote(
+            CalendarNote("", date, "  access note  ", 0, 0, title = "Meeting", category = "work"), create = true,
+        )
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("access note").fetchSemanticsNodes().isNotEmpty() }
+            assertFalse(isMainResumed())
+            compose.onNodeWithText("access note").performScrollTo().performClick()
+            compose.waitUntil(5_000) { isMainResumed() }
+        }
+    }
+
     @Test fun saveDoesNotUnlockButNoteTapOpensMainAndHideClearsTask() {
         manager.activateCalendar(date, "открой меня")
         ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)
