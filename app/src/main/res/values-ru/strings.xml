@@ -183,4 +183,15 @@
     <string name="cover_mode_unavailable">Для настройки кавермода необходим режим владельца устройства.</string>
     <string name="privacy_new_edition">Открыть новую редакцию политики (v%1$d.0)</string>
     <string name="privacy_document_page">Политика конфиденциальности, страница %1$d из %2$d</string>
+    <string name="calendar_cover_intro">Приложение замаскируется под обычный календарь. Чтобы войти в основное меню, настройте секретный ключ.</string>
+    <string name="calendar_step_date">1. Выберите секретную дату</string>
+    <string name="calendar_step_note">2. Создайте заметку с кодовой фразой</string>
+    <string name="calendar_step_tap">3. Нажмите на сохранённую заметку для входа</string>
+    <string name="calendar_cover_discreet">Посторонние будут видеть только обычный календарь.</string>
+    <string name="calendar_setup_step">Шаг 1 из 2 • Секретный ключ входа</string>
+    <string name="calendar_secret_date_hint">Секретная дата для входа</string>
+    <string name="calendar_secret_code_title">Текст заметки (секретный код)</string>
+    <string name="calendar_code_hint">От 3 до 100 символов • Регистр учитывается</string>
+    <string name="calendar_how_it_works">Как это работает</string>
+    <string name="calendar_dynamic_instructions">В режиме «Календарь» откройте %1$s, создайте и сохраните заметку с текстом «%2$s», затем нажмите на неё для входа в Защиту устройства.</string>
 </resources>

@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -24,7 +31,7 @@ import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.cover.CoverMode
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.cover.CoverModeNavigator
-import com.pulse.bluetoothdisable.ui.CoverModeConfirmationDialog
+import com.pulse.bluetoothdisable.ui.CoverModeBottomSheet
 import com.pulse.bluetoothdisable.ui.coverSetupFieldShape
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import java.time.LocalDate
@@ -71,83 +78,107 @@ class CalendarCoverSetupActivity : ComponentActivity() {
 
 @Composable
 fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
-    CoverModeConfirmationDialog(
-        titleRes = R.string.calendar_cover_confirm_title,
-        messageRes = R.string.calendar_cover_confirm_message,
-        onContinue = onContinue,
-        onDismiss = onDismiss,
-    )
+    CoverModeBottomSheet(onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(Modifier.width(48.dp).height(4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.outline)
+            Spacer(Modifier.height(20.dp))
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.calendar_cover_confirm_title), style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.calendar_cover_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.calendar_step_date))
+                    Text(stringResource(R.string.calendar_step_note))
+                    Text(stringResource(R.string.calendar_step_tap))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.calendar_cover_discreet), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = onContinue, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.continue_action)) }
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarSetupScreen(
     onCancel: () -> Unit,
     onComplete: (LocalDate, String, (Boolean) -> Unit) -> Unit,
 ) {
-    // Secrets stay only in memory during setup, never in saved-instance-state or preferences.
+    // Keep the secret in memory only, never in saved-instance-state or preferences.
     var date by remember { mutableStateOf(LocalDate.now()) }
     var text by remember { mutableStateOf("") }
     var choosingDate by remember { mutableStateOf(false) }
-    var confirming by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
-    BackHandler(enabled = confirming || saving) {
-        if (!saving) confirming = false
-    }
-    Surface(modifier = Modifier.fillMaxSize()) {
+    BackHandler(enabled = saving) { }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.calendar_setup_title)) },
+                navigationIcon = { IconButton(onClick = onCancel, enabled = !saving) {
+                    Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.about_back))
+                } },
+            )
+        },
+    ) { padding ->
         Column(
-            modifier = Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.calendar_setup_title), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.calendar_access_date), style = MaterialTheme.typography.titleMedium)
-            if (confirming) {
-                Text(CalendarDates.formatDate(date, locale))
-                Text(stringResource(R.string.calendar_access_text), style = MaterialTheme.typography.titleMedium)
-                Text(CalendarAccessPolicy.normalize(text))
-                Text(stringResource(R.string.calendar_setup_instructions))
-            } else {
-                OutlinedButton(
-                    onClick = { choosingDate = true },
-                    shape = coverSetupFieldShape(),
-                    modifier = Modifier.testTag("calendar_access_date_picker"),
-                ) {
-                    Text(CalendarDates.formatDate(date, locale))
-                    Spacer(Modifier.width(8.dp))
-                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
-                }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it; failed = false },
-                    label = { Text(stringResource(R.string.calendar_access_text)) },
-                    supportingText = { Text(stringResource(R.string.calendar_text_length)) },
-                    isError = text.isNotEmpty() && !CalendarAccessPolicy.isValid(text),
-                    shape = coverSetupFieldShape(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.calendar_setup_step), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
-            if (failed) Text(stringResource(R.string.calendar_setup_failed), color = MaterialTheme.colorScheme.error)
-            Button(
-                enabled = CalendarAccessPolicy.isValid(text) && !saving,
-                onClick = {
-                    if (!confirming) confirming = true else {
-                        saving = true
-                        failed = false
-                        onComplete(date, text) { success -> saving = false; failed = !success }
+            Text(stringResource(R.string.calendar_access_date), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(onClick = { choosingDate = true }, enabled = !saving, shape = coverSetupFieldShape(), modifier = Modifier.fillMaxWidth().testTag("calendar_access_date_picker")) {
+                Icon(Icons.Rounded.DateRange, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(CalendarDates.formatDate(date, locale))
+                    Text(stringResource(R.string.calendar_secret_date_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
+            }
+            Text(stringResource(R.string.calendar_secret_code_title), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { if (it.length <= CalendarAccessPolicy.MAX_LENGTH) text = it; failed = false },
+                enabled = !saving,
+                label = { Text(stringResource(R.string.calendar_secret_code_title)) },
+                supportingText = {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.calendar_code_hint), modifier = Modifier.weight(1f))
+                        Text("${text.length} / ${CalendarAccessPolicy.MAX_LENGTH}")
                     }
                 },
-            ) {
-                Text(stringResource(if (confirming) R.string.calendar_finish_setup else R.string.continue_action))
+                isError = text.isNotEmpty() && !CalendarAccessPolicy.isValid(text),
+                shape = coverSetupFieldShape(), modifier = Modifier.fillMaxWidth(),
+            )
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.calendar_how_it_works), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.calendar_dynamic_instructions, CalendarDates.formatDate(date, locale), CalendarAccessPolicy.normalize(text)))
+                }
             }
-            TextButton(enabled = !saving, onClick = {
-                if (confirming) confirming = false else onCancel()
-            }) { Text(stringResource(if (confirming) R.string.calendar_edit_setup else R.string.cancel)) }
+            if (failed) Text(stringResource(R.string.calendar_setup_failed), color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.weight(1f, fill = false))
+            Button(enabled = CalendarAccessPolicy.isValid(text) && !saving, onClick = {
+                saving = true
+                failed = false
+                onComplete(date, text) { success -> saving = false; failed = !success }
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.calendar_finish_setup)) }
+            TextButton(enabled = !saving, onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
         }
     }
-    if (choosingDate) CalendarDateDialog(date,
-        onSelect = { date = it; choosingDate = false },
-        onDismiss = { choosingDate = false },
-    )
+    if (choosingDate) CalendarDateDialog(date, onSelect = { date = it; choosingDate = false }, onDismiss = { choosingDate = false })
 }

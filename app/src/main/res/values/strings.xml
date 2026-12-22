@@ -184,4 +184,15 @@
     <string name="cover_mode_unavailable">Cover Mode settings require device-owner access.</string>
     <string name="privacy_new_edition">Read the updated privacy policy (v%1$d.0)</string>
     <string name="privacy_document_page">Privacy policy, page %1$d of %2$d</string>
+    <string name="calendar_cover_intro">The app will look like a calendar. Set up a secret key to access the main screen.</string>
+    <string name="calendar_step_date">1. Choose a secret date</string>
+    <string name="calendar_step_note">2. Create a note with a code phrase</string>
+    <string name="calendar_step_tap">3. Tap the saved note to enter</string>
+    <string name="calendar_cover_discreet">Others will see only an ordinary calendar.</string>
+    <string name="calendar_setup_step">Step 1 of 2 • Secret entry key</string>
+    <string name="calendar_secret_date_hint">Secret date for entry</string>
+    <string name="calendar_secret_code_title">Note text (secret code)</string>
+    <string name="calendar_code_hint">3 to 100 characters • Case-sensitive</string>
+    <string name="calendar_how_it_works">How it works</string>
+    <string name="calendar_dynamic_instructions">In Calendar mode, open %1$s, create and save a note containing “%2$s”, then tap it to open Device protection.</string>
 </resources>
