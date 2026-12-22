@@ -214,4 +214,8 @@
     <string name="calendar_unpin">Открепить</string>
     <string name="calendar_share">Поделиться</string>
     <string name="calendar_time_invalid">Время окончания должно быть позже времени начала</string>
+    <string name="calendar_search_results">Результаты поиска</string>
+    <string name="calendar_no_search_results">Заметок не найдено.</string>
+    <string name="calendar_insert_list">Список</string>
+    <string name="calendar_insert_tag">#тег</string>
 </resources>

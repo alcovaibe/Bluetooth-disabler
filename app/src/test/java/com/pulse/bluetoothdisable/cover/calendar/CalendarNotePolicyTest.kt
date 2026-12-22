@@ -62,6 +62,16 @@ class CalendarNotePolicyTest {
         assertEquals(listOf("pinned", "normal"), CalendarNotePolicy.sorted(listOf(normal, pinned)).map { it.id })
     }
 
+    @Test fun searchesTitleBodyCategoryAndTagsWithoutChangingStoredText() {
+        val entry = note("s", date, "A message", 1, 1).copy(title = "Meeting", category = "work", tags = listOf("#проект"))
+        assertEquals(true, entry.matchesSearch(" MEETING "))
+        assertEquals(true, entry.matchesSearch("MESSAGE"))
+        assertEquals(true, entry.matchesSearch("работа"))
+        assertEquals(true, entry.matchesSearch("#ПРОЕКТ"))
+        assertEquals(false, entry.matchesSearch("other"))
+        assertEquals("A message", entry.text)
+    }
+
     private fun note(
         id: String,
         date: LocalDate,

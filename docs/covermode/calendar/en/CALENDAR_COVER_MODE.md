@@ -14,7 +14,8 @@ The current implementation supports:
 - quick return to today's date;
 - creating, editing and deleting notes for specific dates;
 - note titles, bodies, categories, time ranges and tags;
-- search by text, category and tags, plus move, copy, pin and share;
+- insertion of list markers and tag characters into plain text;
+- search across dates by text, category and tags, plus move, copy, pin and share;
 - local note storage;
 - light and dark themes.
 

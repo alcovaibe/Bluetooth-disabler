@@ -85,10 +85,10 @@ class CalendarCoverInstrumentedTest {
                 .fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
             assertFalse(isMainResumed())
             compose.onNodeWithText("CANCEL").performClick()
-            compose.onNodeWithText("Delete").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Delete").performScrollTo().performClick()
             compose.onNodeWithText("CANCEL").performClick()
             assertEquals(1, repo.notes().size)
-            compose.onNodeWithText("Delete").performClick()
+            compose.onNodeWithContentDescription("Delete").performClick()
             compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
             compose.waitUntil(5_000) { repo.notes().isEmpty() }
             assertFalse(isMainResumed())

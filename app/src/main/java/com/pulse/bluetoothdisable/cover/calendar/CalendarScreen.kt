@@ -1,6 +1,7 @@
 package com.pulse.bluetoothdisable.cover.calendar
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -45,12 +46,17 @@ fun CalendarScreen(
     val locale = LocalConfiguration.current.locales[0]
     var choosingDate by remember { mutableStateOf(false) }
     var searchingDate by remember { mutableStateOf(false) }
+    var searchingNotes by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var moving by remember { mutableStateOf<CalendarNote?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) searchingDate = false
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                searchingDate = false
+                searchingNotes = false
+                query = ""
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -73,8 +79,11 @@ fun CalendarScreen(
                     )
                 },
                 actions = {
+                    IconButton(onClick = { searchingNotes = !searchingNotes; if (!searchingNotes) query = "" }) {
+                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.calendar_search_notes))
+                    }
                     IconButton(onClick = { searchingDate = true }) {
-                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.calendar_search_date))
+                        Icon(Icons.Rounded.DateRange, contentDescription = stringResource(R.string.calendar_search_date))
                     }
                     TextButton(onClick = viewModel::today) {
                         Text(
@@ -99,7 +108,7 @@ fun CalendarScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
+            if (searchingNotes) item {
                 OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.calendar_search_notes)) }, singleLine = true)
             }
@@ -174,7 +183,8 @@ fun CalendarScreen(
             item {
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
                 Text(
-                    CalendarDates.formatDate(state.selectedDate, locale),
+                    if (query.isBlank()) CalendarDates.formatDate(state.selectedDate, locale)
+                    else stringResource(R.string.calendar_search_results),
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
@@ -201,14 +211,14 @@ fun CalendarScreen(
                 }
             }
             val notes = state.notes.filter { note ->
-                note.date == state.selectedDate && (query.isBlank() ||
-                    listOf(note.title, note.text, note.category, calendarCategorySearchName(note.category), note.tags.joinToString(" ")).any { it.contains(query.trim(), ignoreCase = true) })
+                if (query.isBlank()) note.date == state.selectedDate else
+                    note.matchesSearch(query)
             }
             item { Text(calendarNoteCount(notes.size, locale.language), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (!state.loading && !state.storageError && notes.isEmpty()) {
                 item {
                     Text(
-                        stringResource(R.string.calendar_no_notes),
+                        stringResource(if (query.isBlank()) R.string.calendar_no_notes else R.string.calendar_no_search_results),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -216,6 +226,7 @@ fun CalendarScreen(
             items(notes, key = { it.id }) { note ->
                 CalendarNoteCard(
                     note = note,
+                    dateLabel = if (query.isBlank()) null else CalendarDates.formatDate(note.date, locale),
                     busy = state.busy,
                     onClick = { viewModel.click(note, onUnlock) },
                     onEdit = { viewModel.edit(note) },
@@ -366,11 +377,20 @@ private fun CalendarNoteDialog(
                 modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
                 isError = noteError != null || failed,
                 supportingText = { Text("${text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith("\n")) "• " else "\n• ") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
+                    Text(stringResource(R.string.calendar_insert_list))
+                }
+                TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith(" ")) "#" else " #") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
+                    Text(stringResource(R.string.calendar_insert_tag))
+                }
+            }
             Text(stringResource(R.string.calendar_category), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("work", "personal", "important", "ideas").forEach { category ->
                     FilterChip(selected = note.category == category, onClick = { onNoteChange { it.copy(category = category) } },
-                        label = { Text(stringResource(calendarCategoryLabel(category))) }, enabled = !busy)
+                        label = { Text(stringResource(calendarCategoryLabel(category))) },
+                        leadingIcon = { Box(Modifier.size(10.dp).background(categoryColor(category), CircleShape)) }, enabled = !busy)
                 }
             }
             val validTime = note.isAllDay || note.startTime < note.endTime
