@@ -373,11 +373,13 @@ private fun CalendarNoteDialog(
                         label = { Text(stringResource(calendarCategoryLabel(category))) }, enabled = !busy)
                 }
             }
+            val validTime = note.isAllDay || note.startTime < note.endTime
+            if (!validTime) Text(stringResource(R.string.calendar_time_invalid), color = MaterialTheme.colorScheme.error)
             noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
             if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = onSave, enabled = text.trim().isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.calendar_save)) }
+                Button(onClick = onSave, enabled = text.trim().isNotEmpty() && validTime && !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.calendar_save)) }
             }
             Spacer(Modifier.height(16.dp))
         }

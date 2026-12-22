@@ -13,6 +13,8 @@ The current implementation supports:
 - date selection;
 - quick return to today's date;
 - creating, editing and deleting notes for specific dates;
+- note titles, bodies, categories, time ranges and tags;
+- search by text, category and tags, plus move, copy, pin and share;
 - local note storage;
 - light and dark themes.
 
@@ -49,7 +51,7 @@ Cancelling system authentication or declining the confirmation leaves the active
 
 ## Data storage
 
-Calendar notes are stored locally in encrypted form. `CalendarNotesCipher` uses AES-GCM with an Android Keystore key. The hidden-access rule uses a separate HMAC-SHA256 key.
+Calendar notes are stored locally in encrypted form. Legacy records containing `text` are read with defaults for new fields; saved records retain `text` for compatibility alongside the new data. Secret entry checks the note body independently of the title and category. Repeat and reminder fields are reserved in the model and do not yet schedule recurring notes or notifications. `CalendarNotesCipher` uses AES-GCM with an Android Keystore key. The hidden-access rule uses a separate HMAC-SHA256 key.
 
 Application data is excluded from Android backup and device-to-device transfer. `DeviceTransferGuard` adds a separate non-exportable Keystore identity and returns migrated app-private state to clean-install state when copied data is detected on another device.
 

@@ -15,6 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
@@ -82,8 +85,13 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(Modifier.width(48.dp).height(4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.outline) {}
             Spacer(Modifier.height(20.dp))
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Box {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+                Surface(modifier = Modifier.align(Alignment.BottomEnd), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(22.dp).padding(4.dp))
+                }
             }
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.calendar_cover_confirm_title), style = MaterialTheme.typography.headlineSmall)
@@ -92,9 +100,17 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
             Spacer(Modifier.height(16.dp))
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.calendar_step_date))
-                    Text(stringResource(R.string.calendar_step_note))
-                    Text(stringResource(R.string.calendar_step_tap))
+                    listOf(
+                        Icons.Rounded.DateRange to R.string.calendar_step_date,
+                        Icons.Rounded.EditNote to R.string.calendar_step_note,
+                        Icons.Rounded.TouchApp to R.string.calendar_step_tap,
+                    ).forEach { (icon, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(12.dp))
+                            Text(stringResource(label))
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
