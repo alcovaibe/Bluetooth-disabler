@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     private var showGalleryCoverConfirmation by mutableStateOf(false)
     private var showCalculatorCoverSetup by mutableStateOf(false)
     private var showMicrophoneOptions by mutableStateOf(false)
+    private var showMicrophoneMode by mutableStateOf(false)
 
     private val tileStateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == TileStateStore.KEY_TILE_ADDED) {
@@ -200,10 +201,23 @@ class MainActivity : ComponentActivity() {
                         showCallAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.CALLS,
                         showTimedAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.TIMED,
                         onDismiss = { showMicrophoneOptions = false },
-                        onChooseMode = { showMicrophoneOptions = false; chooseMicrophoneMode() },
+                        onChooseMode = { showMicrophoneOptions = false; showMicrophoneMode = true },
                         onCall = { showMicrophoneOptions = false; handleManagedCall() },
                         onTimed = { showMicrophoneOptions = false; chooseMicrophoneDuration() },
                         onAddTile = { showMicrophoneOptions = false; requestMicrophoneTile() },
+                    )
+                }
+
+                if (showMicrophoneMode) {
+                    MicrophoneModeSheet(
+                        currentMode = CallMicrophonePolicy.mode(this@MainActivity),
+                        onDismiss = { showMicrophoneMode = false },
+                        onConfirm = { mode ->
+                            showMicrophoneMode = false
+                            val ok = CallMicrophonePolicy.setMode(this@MainActivity, mode)
+                            viewModel.changeCard(Restriction.MICROPHONE, null)
+                            if (!ok) Toast.makeText(this@MainActivity, R.string.mic_call_failed, Toast.LENGTH_LONG).show()
+                        },
                     )
                 }
 
@@ -340,22 +354,6 @@ class MainActivity : ComponentActivity() {
         MicrophoneMode.CALLS -> R.string.mic_mode_calls
         MicrophoneMode.TIMED -> R.string.mic_mode_timed
         MicrophoneMode.MANUAL -> R.string.mic_mode_manual
-    }
-
-    private fun chooseMicrophoneMode() {
-        val modes = MicrophoneMode.entries
-        var selected = modes.indexOf(CallMicrophonePolicy.mode(this))
-        android.app.AlertDialog.Builder(this)
-            .setTitle(R.string.mic_mode_title)
-            .setSingleChoiceItems(modes.map { getString(microphoneModeLabel(it)) }.toTypedArray(), selected) { _, i ->
-                selected = i
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val ok = CallMicrophonePolicy.setMode(this, modes[selected])
-                viewModel.changeCard(Restriction.MICROPHONE, null)
-                if (!ok) Toast.makeText(this, R.string.mic_call_failed, Toast.LENGTH_LONG).show()
-            }.show()
     }
 
     private fun chooseMicrophoneDuration() {
@@ -542,47 +540,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun MicrophoneOptionsSheet(
-    modeLabel: String,
-    showCallAction: Boolean,
-    showTimedAction: Boolean,
-    onDismiss: () -> Unit,
-    onChooseMode: () -> Unit,
-    onCall: () -> Unit,
-    onTimed: () -> Unit,
-    onAddTile: () -> Unit,
-) {
-    androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
-        dragHandle = null,
-    ) {
-        androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
-            Text(stringResource(R.string.mic_options), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = onChooseMode, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.mic_choose_mode, modeLabel))
-            }
-            if (showCallAction) TextButton(onClick = onCall, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.mic_call_action))
-            }
-            if (showTimedAction) TextButton(onClick = onTimed, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.mic_timed_action))
-            }
-            TextButton(onClick = onAddTile, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.mic_add_tile))
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-    }
-}
 
 @Preview(showBackground = true, name = "Light Mode")
 @Preview(

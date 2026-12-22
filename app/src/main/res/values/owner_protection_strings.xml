@@ -49,4 +49,8 @@
     <string name="mic_tile_cover">The microphone tile is unavailable in Cover Mode.</string>
     <string name="mic_tile_explanation">The tile is visible in Quick Settings, even in Cover Mode, where it is disabled. After unlocking your phone, tapping it can block the microphone, allow it for the selected duration in Timed mode, or allow it indefinitely in Manual mode. Strict and Calls modes open the app instead of relaxing the policy.</string>
     <string name="mic_tile_manual_add">Open Quick Settings, edit tiles and add Mic protection.</string>
+    <string name="mic_mode_strict_description">Microphone can only be allowed in the app</string>
+    <string name="mic_mode_calls_description">Allow during calls after confirmation</string>
+    <string name="mic_mode_timed_description">Protection is restored after the selected time</string>
+    <string name="mic_mode_manual_description">Allow until protection is enabled again</string>
 </resources>

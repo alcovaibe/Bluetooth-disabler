@@ -49,4 +49,8 @@
     <string name="mic_tile_cover">Плитка микрофона недоступна в Cover Mode.</string>
     <string name="mic_tile_explanation">Плитка видна в быстрых настройках даже в Cover Mode, где она недоступна. После разблокировки телефона нажатие блокирует микрофон, временно разрешает его в режиме таймера или разрешает без срока в ручном режиме. В строгом режиме и режиме звонков открывается приложение без снятия блокировки.</string>
     <string name="mic_tile_manual_add">Откройте редактирование быстрых настроек и добавьте плитку «Защита микрофона».</string>
+    <string name="mic_mode_strict_description">Разрешение микрофона только в приложении</string>
+    <string name="mic_mode_calls_description">Разрешение во время звонка с подтверждением</string>
+    <string name="mic_mode_timed_description">Блокировка восстановится через выбранное время</string>
+    <string name="mic_mode_manual_description">Разрешение до повторного включения блокировки</string>
 </resources>

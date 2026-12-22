@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.LocationOn
@@ -128,8 +130,8 @@ internal fun DeviceOwnerProtectionCard(
                     ) {
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             if (kind == Restriction.BLUETOOTH) {
-                                Image(painterResource(R.mipmap.ic_launcher_foreground), null,
-                                    Modifier.size(48.dp).testTag("bluetooth_app_icon"))
+                                Icon(Icons.Default.Bluetooth, contentDescription = null,
+                                    tint = Color.White, modifier = Modifier.size(30.dp).testTag("bluetooth_app_icon"))
                             } else {
                                 val icon = when (kind) {
                                     Restriction.CAMERAS -> Icons.Default.CameraAlt
@@ -176,19 +178,11 @@ internal fun DeviceOwnerProtectionCard(
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     if (compact) BlockingSwitch()
-                }
-                if (kind == Restriction.MICROPHONE && uiState.state != ProtectionState.UNSUPPORTED) {
-                    if (canToggle && onMicrophoneCallAction != null) {
-                        TextButton(onClick = onMicrophoneCallAction, modifier = Modifier.testTag("microphone_call_action")) {
-                            Text(stringResource(R.string.mic_options), color = accent)
+                    if (kind == Restriction.MICROPHONE && canToggle && onMicrophoneCallAction != null) {
+                        IconButton(onClick = onMicrophoneCallAction, modifier = Modifier.testTag("microphone_call_action")) {
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.mic_options), tint = scheme.onSurfaceVariant)
                         }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
                     IconButton(
                         onClick = { descriptionExpanded = !descriptionExpanded },
                         modifier = Modifier.size(36.dp).testTag("${kind.tag}_info_toggle"),
