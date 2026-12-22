@@ -24,7 +24,7 @@ class CalendarNotesRepositoryInstrumentedTest {
     @Before fun before() = repository.clear()
     @After fun after() = repository.clear()
 
-    @Test fun notesPersistTrimSortEditWithoutChangingDateAndDelete() {
+    @Test fun notesPersistTrimSortEditMoveAndDelete() {
         val first = repository.save(date, "  Купить хлеб\n")
         val second = repository.save(date, "Позвонить")
         val other = repository.save(date.plusDays(1), "Документ")
@@ -40,9 +40,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(first.createdAt, edited.createdAt)
         assertEquals(date, edited.date)
         assertEquals(first.id, reopened.notes().first { it.date == date }.id)
-        assertThrows(IllegalArgumentException::class.java) {
-            reopened.save(date.plusDays(2), "Нельзя перенести", first.id)
-        }
+        assertEquals(date.plusDays(2), reopened.save(date.plusDays(2), "Купить молоко", first.id).date)
 
         reopened.delete(second.id)
         assertFalse(repository.notes().any { it.id == second.id })
@@ -51,7 +49,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertFalse(encrypted.contains("2024-02-29"))
     }
 
-    @Test fun validationRejectsBlankTooLongDuplicateAndTwentySixthNote() {
+    @Test fun validationRejectsBlankTooLongAndTwentySixthNote() {
         var error = assertThrows(CalendarNoteValidationException::class.java) {
             repository.save(date, "  \n ")
         }
@@ -63,10 +61,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(CalendarNotePolicy.Violation.TOO_LONG, error.violation)
 
         repository.save(date, "Same")
-        error = assertThrows(CalendarNoteValidationException::class.java) {
-            repository.save(date, "  Same  ")
-        }
-        assertEquals(CalendarNotePolicy.Violation.DUPLICATE, error.violation)
+        repository.save(date, "  Same  ")
         repository.save(date, "same")
 
         repository.clear()
@@ -79,6 +74,17 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(CalendarNotePolicy.Violation.DATE_LIMIT, error.violation)
         assertEquals(CalendarNotePolicy.MAX_NOTES_PER_DATE, repository.notes().count { it.date == date })
         repository.save(date.plusDays(1), "allowed on another date")
+    }
+
+    @Test fun legacyNotesLoadAndExtendedFieldsPersist() {
+        val json = """[{"id":"old","date":"2024-02-29","text":"secret","createdAt":1,"updatedAt":2}]"""
+        File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME).writeBytes(CalendarNotesCipher.encrypt(json))
+        val old = repository.notes().single()
+        assertEquals("secret", old.body)
+        assertEquals("", old.title)
+        val changed = repository.saveNote(old.copy(title = "Title", category = "work", tags = listOf("#tag"), isPinned = true))
+        val restored = LocalCalendarNotesRepository(context).notes().single()
+        assertEquals(changed, restored)
     }
 
     @Test fun encryptedFileCannotBeReadAfterDeviceKeyIsLost() {

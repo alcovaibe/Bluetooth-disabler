@@ -23,16 +23,13 @@ class CalendarNotePolicyTest {
         )
     }
 
-    @Test fun rejectsBlankDuplicateAndTwentySixthNote() {
+    @Test fun rejectsBlankAndTwentySixthNote() {
         assertEquals(
             CalendarNotePolicy.Violation.EMPTY,
             CalendarNotePolicy.validate(date, " \n ", emptyList()),
         )
         val existing = note("1", date, "Same text", 1L, 1L)
-        assertEquals(
-            CalendarNotePolicy.Violation.DUPLICATE,
-            CalendarNotePolicy.validate(date, "  Same text  ", listOf(existing)),
-        )
+        assertNull(CalendarNotePolicy.validate(date, "  Same text  ", listOf(existing)))
         assertNull(CalendarNotePolicy.validate(date, "same text", listOf(existing)))
 
         val fullDate = (1..25).map { index ->
@@ -57,6 +54,12 @@ class CalendarNotePolicyTest {
         val newer = note("b", date, "b", created = 2L, updated = 2L)
         val edited = note("c", date, "c", created = 0L, updated = 3L)
         assertEquals(listOf("c", "b", "a"), CalendarNotePolicy.sorted(listOf(oldest, edited, newer)).map { it.id })
+    }
+
+    @Test fun pinnedNotesSortFirst() {
+        val normal = note("normal", date, "normal", 5, 5)
+        val pinned = note("pinned", date, "pinned", 1, 1).copy(isPinned = true)
+        assertEquals(listOf("pinned", "normal"), CalendarNotePolicy.sorted(listOf(normal, pinned)).map { it.id })
     }
 
     private fun note(

@@ -195,4 +195,23 @@
     <string name="calendar_code_hint">3 to 100 characters • Case-sensitive</string>
     <string name="calendar_how_it_works">How it works</string>
     <string name="calendar_dynamic_instructions">In Calendar mode, open %1$s, create and save a note containing “%2$s”, then tap it to open Device protection.</string>
+    <string name="calendar_search_notes">Search text, category or #tag</string>
+    <string name="calendar_note_title">Note title</string>
+    <string name="calendar_note_body">Note text</string>
+    <string name="calendar_all_day">All day</string>
+    <string name="calendar_start">From</string>
+    <string name="calendar_end">To</string>
+    <string name="calendar_category">Category</string>
+    <string name="calendar_category_work">Work</string>
+    <string name="calendar_category_personal">Personal</string>
+    <string name="calendar_category_important">Important</string>
+    <string name="calendar_category_ideas">Ideas</string>
+    <string name="calendar_edit_short">Edit</string>
+    <string name="calendar_copy_text">Copy text</string>
+    <string name="calendar_copied">Text copied</string>
+    <string name="calendar_move">Move to date…</string>
+    <string name="calendar_duplicate">Duplicate note</string>
+    <string name="calendar_pin">Pin to top</string>
+    <string name="calendar_unpin">Unpin</string>
+    <string name="calendar_share">Share</string>
 </resources>

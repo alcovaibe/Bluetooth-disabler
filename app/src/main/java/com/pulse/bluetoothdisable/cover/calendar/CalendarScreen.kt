@@ -8,6 +8,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalContext
+import android.app.TimePickerDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +45,8 @@ fun CalendarScreen(
     val locale = LocalConfiguration.current.locales[0]
     var choosingDate by remember { mutableStateOf(false) }
     var searchingDate by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var moving by remember { mutableStateOf<CalendarNote?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -90,6 +99,10 @@ fun CalendarScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item {
+                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.calendar_search_notes)) }, singleLine = true)
+            }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
@@ -147,7 +160,10 @@ fun CalendarScreen(
                                         },
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(date.dayOfMonth.toString())
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(date.dayOfMonth.toString())
+                                            if (state.notes.any { it.date == date }) Text("•", style = MaterialTheme.typography.labelSmall)
+                                        }
                                     }
                                 }
                             }
@@ -184,7 +200,11 @@ fun CalendarScreen(
                     )
                 }
             }
-            val notes = state.notes.filter { it.date == state.selectedDate }
+            val notes = state.notes.filter { note ->
+                note.date == state.selectedDate && (query.isBlank() ||
+                    listOf(note.title, note.text, note.category, calendarCategorySearchName(note.category), note.tags.joinToString(" ")).any { it.contains(query.trim(), ignoreCase = true) })
+            }
+            item { Text(calendarNoteCount(notes.size, locale.language), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (!state.loading && !state.storageError && notes.isEmpty()) {
                 item {
                     Text(
@@ -200,18 +220,24 @@ fun CalendarScreen(
                     onClick = { viewModel.click(note, onUnlock) },
                     onEdit = { viewModel.edit(note) },
                     onDelete = { deleting = note },
+                    onMove = { moving = note },
+                    onDuplicate = { viewModel.updateNote(note, create = true) },
+                    onPin = { viewModel.updateNote(note.copy(isPinned = !note.isPinned)) },
                 )
             }
         }
     }
 
     if (searchingDate) {
-        CalendarDateSearch(
-            notes = state.notes,
-            loading = state.loading,
-            failed = state.storageError,
-            onDismiss = { searchingDate = false },
-        )
+        CalendarDateSearch(notes = state.notes, loading = state.loading, failed = state.storageError,
+            onDismiss = { searchingDate = false })
+    }
+
+    moving?.let { note ->
+        CalendarDateDialog(note.date, onSelect = { date ->
+            viewModel.updateNote(note.copy(date = date))
+            moving = null
+        }, onDismiss = { moving = null })
     }
 
     if (choosingDate) {
@@ -228,11 +254,14 @@ fun CalendarScreen(
     if (state.editorOpen) {
         CalendarNoteDialog(
             editing = state.editingNote != null,
+            note = requireNotNull(state.editorNote),
+            date = requireNotNull(state.editorDate),
             text = state.editorText,
             busy = state.busy,
             failed = state.storageError,
             noteError = state.noteError,
             onTextChange = viewModel::updateEditorText,
+            onNoteChange = viewModel::updateEditorNote,
             onSave = viewModel::save,
             onDismiss = viewModel::closeEditor,
         )
@@ -283,66 +312,82 @@ fun CalendarScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarNoteDialog(
     editing: Boolean,
+    note: CalendarNote,
+    date: LocalDate,
     text: String,
     busy: Boolean,
     failed: Boolean,
     noteError: CalendarNotePolicy.Violation?,
     onTextChange: (String) -> Unit,
+    onNoteChange: ((CalendarNote) -> CalendarNote) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = {
-            Text(
-                stringResource(
-                    if (editing) R.string.calendar_edit_note else R.string.calendar_add_note,
-                ),
-            )
-        },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    enabled = !busy,
-                    label = { Text(stringResource(R.string.calendar_note)) },
-                    modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"),
-                    minLines = 3,
-                    maxLines = 6,
-                    isError = noteError != null || failed,
-                    supportingText = {
-                        Text("${text.length}/${CalendarNotePolicy.MAX_TEXT_LENGTH}")
-                    },
-                )
-                noteError?.let {
-                    Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error)
-                }
-                if (failed) {
-                    Text(
-                        stringResource(R.string.calendar_storage_error),
-                        color = MaterialTheme.colorScheme.error,
-                    )
+    val locale = LocalConfiguration.current.locales[0]
+    val context = LocalContext.current
+    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(stringResource(if (editing) R.string.calendar_edit_note else R.string.calendar_add_note), style = MaterialTheme.typography.titleLarge)
+                    Text(CalendarDates.formatDate(date, locale) + " • " + date.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onSave,
-                enabled = CalendarNotePolicy.normalize(text).isNotEmpty() && !busy,
-            ) {
-                Text(stringResource(R.string.calendar_save))
+            OutlinedTextField(value = note.title, onValueChange = { value -> onNoteChange { it.copy(title = value.take(100)) } },
+                label = { Text(stringResource(R.string.calendar_note_title)) }, enabled = !busy, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.calendar_all_day))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) {
-                Text(stringResource(R.string.cancel))
+            if (!note.isAllDay) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(true, false).forEach { start ->
+                        val time = if (start) note.startTime else note.endTime
+                        OutlinedButton(onClick = {
+                            val parts = time.split(":")
+                            TimePickerDialog(context, { _, h, m ->
+                                val selected = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
+                                onNoteChange { if (start) it.copy(startTime = selected) else it.copy(endTime = selected) }
+                            }, parts.getOrNull(0)?.toIntOrNull() ?: 9, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
+                        }) { Text((if (start) stringResource(R.string.calendar_start) else stringResource(R.string.calendar_end)) + " " + time) }
+                    }
+                }
             }
-        },
-    )
+            OutlinedTextField(value = text, onValueChange = onTextChange, enabled = !busy,
+                label = { Text(stringResource(R.string.calendar_note_body)) },
+                modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
+                isError = noteError != null || failed,
+                supportingText = { Text("${text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
+            Text(stringResource(R.string.calendar_category), style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("work", "personal", "important", "ideas").forEach { category ->
+                    FilterChip(selected = note.category == category, onClick = { onNoteChange { it.copy(category = category) } },
+                        label = { Text(stringResource(calendarCategoryLabel(category))) }, enabled = !busy)
+                }
+            }
+            noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
+            if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = onSave, enabled = text.trim().isNotEmpty() && !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.calendar_save)) }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+private fun calendarNoteCount(count: Int, language: String): String {
+    if (language != "ru") return "$count " + if (count == 1) "note" else "notes"
+    val word = if (count % 100 in 11..14) "заметок" else when (count % 10) { 1 -> "заметка"; 2, 3, 4 -> "заметки"; else -> "заметок" }
+    return "$count $word"
 }
 
 @Composable

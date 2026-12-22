@@ -80,7 +80,7 @@ class CalendarCoverSetupActivity : ComponentActivity() {
 fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     CoverModeBottomSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(Modifier.width(48.dp).height(4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.outline)
+            Surface(Modifier.width(48.dp).height(4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.outline) {}
             Spacer(Modifier.height(20.dp))
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                 Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)

@@ -194,4 +194,23 @@
     <string name="calendar_code_hint">От 3 до 100 символов • Регистр учитывается</string>
     <string name="calendar_how_it_works">Как это работает</string>
     <string name="calendar_dynamic_instructions">В режиме «Календарь» откройте %1$s, создайте и сохраните заметку с текстом «%2$s», затем нажмите на неё для входа в Защиту устройства.</string>
+    <string name="calendar_search_notes">Поиск по тексту, категории или #тегу</string>
+    <string name="calendar_note_title">Название заметки</string>
+    <string name="calendar_note_body">Текст заметки</string>
+    <string name="calendar_all_day">Весь день</string>
+    <string name="calendar_start">С</string>
+    <string name="calendar_end">До</string>
+    <string name="calendar_category">Категория</string>
+    <string name="calendar_category_work">Работа</string>
+    <string name="calendar_category_personal">Личное</string>
+    <string name="calendar_category_important">Важное</string>
+    <string name="calendar_category_ideas">Идеи</string>
+    <string name="calendar_edit_short">Изменить</string>
+    <string name="calendar_copy_text">Копировать текст</string>
+    <string name="calendar_copied">Текст скопирован</string>
+    <string name="calendar_move">Перенести на дату…</string>
+    <string name="calendar_duplicate">Дублировать заметку</string>
+    <string name="calendar_pin">Закрепить сверху</string>
+    <string name="calendar_unpin">Открепить</string>
+    <string name="calendar_share">Поделиться</string>
 </resources>

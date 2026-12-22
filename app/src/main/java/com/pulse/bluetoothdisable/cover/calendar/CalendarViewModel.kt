@@ -24,6 +24,7 @@ data class CalendarUiState(
     val editingNote: CalendarNote? = null,
     val editorDate: LocalDate? = null,
     val editorText: String = "",
+    val editorNote: CalendarNote? = null,
     val viewingNote: CalendarNote? = null,
     val noteError: CalendarNotePolicy.Violation? = null,
     val busy: Boolean = false,
@@ -85,6 +86,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     editingNote = note,
                     editorDate = date,
                     editorText = draft.getOrNull() ?: note?.text.orEmpty(),
+                    editorNote = note ?: CalendarNote("", date, "", 0, 0),
                     noteError = null,
                 )
             } else {
@@ -107,6 +109,12 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         scheduleDraftWrite()
     }
 
+    fun updateEditorNote(change: (CalendarNote) -> CalendarNote) {
+        if (!uiState.editorOpen || uiState.busy) return
+        val note = uiState.editorNote ?: return
+        uiState = uiState.copy(editorNote = change(note))
+    }
+
     fun closeEditor() {
         if (uiState.busy || !uiState.editorOpen) return
         persistDraftNow()
@@ -115,6 +123,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             editingNote = null,
             editorDate = null,
             editorText = "",
+            editorNote = null,
             noteError = null,
         )
     }
@@ -150,6 +159,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val date = uiState.editorDate ?: return
         val editingId = uiState.editingNote?.id
         val text = uiState.editorText
+        val editorNote = uiState.editorNote ?: return
         val violation = CalendarNotePolicy.validate(date, text, uiState.notes, editingId)
         if (violation != null) {
             uiState = uiState.copy(noteError = violation)
@@ -161,7 +171,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    repository.save(date, text, editingId)
+                    val edited = editorNote.copy(
+                        date = date, text = text,
+                        tags = Regex("#[\\p{L}\\p{N}_]+").findAll(text).map { it.value }.distinct().toList(),
+                    )
+                    repository.saveNote(edited, create = editingId == null)
                     drafts.remove(date, editingId)
                     repository.notes()
                 }
@@ -176,12 +190,29 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     editingNote = null,
                     editorDate = null,
                     editorText = "",
+                    editorNote = null,
                     noteError = null,
                 )
                 error is CalendarNoteValidationException -> uiState.copy(
                     busy = false,
                     noteError = error.violation,
                 )
+                else -> uiState.copy(busy = false, storageError = true)
+            }
+        }
+    }
+
+    fun updateNote(note: CalendarNote, create: Boolean = false) {
+        if (uiState.busy) return
+        uiState = uiState.copy(busy = true, noteError = null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { repository.saveNote(note, create); repository.notes() }
+            }
+            val error = result.exceptionOrNull()
+            uiState = when {
+                result.isSuccess -> uiState.copy(notes = result.getOrThrow(), busy = false, storageError = false)
+                error is CalendarNoteValidationException -> uiState.copy(busy = false, noteError = error.violation)
                 else -> uiState.copy(busy = false, storageError = true)
             }
         }

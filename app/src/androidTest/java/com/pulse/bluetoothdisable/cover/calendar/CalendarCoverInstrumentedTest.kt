@@ -73,41 +73,18 @@ class CalendarCoverInstrumentedTest {
         }
     }
 
-    @Test fun noteActionsExpandVerticallyWithoutUnlockingAndKeepEditDeleteBehavior() {
+    @Test fun noteActionsEditAndDeleteWithoutUnlocking() {
         manager.activateCalendar(date, "access note")
         val repo = LocalCalendarNotesRepository(context)
         repo.save(date, "access note")
         ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
             scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("access note").fetchSemanticsNodes().isNotEmpty() }
-            // Bring the entire card above the floating Add button before tapping
-            // its upper-right control; scrolling only the icon can leave it covered.
-            val firstNoteIndex = 2 + CalendarDates.monthCells(java.time.YearMonth.from(date)).size / 7
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstNoteIndex)
-            compose.onNodeWithText("Edit note").assertDoesNotExist()
-            compose.onNodeWithText("Delete").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Show note actions").performClick()
-            scenario.onActivity {
-                assertFalse("The chevron must not open the Add/Edit note dialog",
-                    ViewModelProvider(it)[CalendarViewModel::class.java].uiState.editorOpen)
-            }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("Edit note").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("calendar_note_text").assertDoesNotExist()
-            compose.onNodeWithText("Edit note").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
-            val edit = compose.onNodeWithText("Edit note").fetchSemanticsNode().boundsInRoot
-            val delete = compose.onNodeWithText("Delete").fetchSemanticsNode().boundsInRoot
-            assertTrue("Delete belongs below Edit", delete.top >= edit.bottom)
-            assertFalse(isMainResumed())
-            capturePreview("calendar-note-actions-expanded.png")
-            compose.onNodeWithText("Edit note").performClick()
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
             assertEquals("access note", compose.onNodeWithTag("calendar_note_text")
                 .fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
             assertFalse(isMainResumed())
             compose.onNodeWithText("CANCEL").performClick()
-            compose.onNodeWithContentDescription("Hide note actions").performClick()
-            compose.onNodeWithText("Delete").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Show note actions").performClick()
             compose.onNodeWithText("Delete").performScrollTo().performClick()
             compose.onNodeWithText("CANCEL").performClick()
             assertEquals(1, repo.notes().size)
