@@ -4,6 +4,8 @@ set -euo pipefail
 mkdir -p app/build/android-ci
 capture_logcat() {
   local result=$?
+  # Preserve screenshots even when the instrumentation report contains failures.
+  adb pull /data/local/tmp/calendar-previews app/build/calendar-previews || echo "No calendar previews available" >&2
   adb logcat -d -v threadtime > app/build/android-ci/logcat.txt 2>&1 || true
   if (( result != 0 )); then
     tail -n 200 app/build/android-ci/logcat.txt
@@ -45,4 +47,3 @@ adb shell am instrument -w -r -e disableAnalytics true \
   | tee app/build/android-ci/instrumentation.txt
 python3 scripts/parse_android_instrumentation.py app/build/android-ci/instrumentation.txt
 python3 scripts/verify_android_test_results.py
-adb pull /data/local/tmp/calendar-previews app/build/calendar-previews

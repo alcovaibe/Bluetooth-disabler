@@ -90,10 +90,20 @@ class CalendarRecoveryGestureInstrumentedTest {
     @Test fun blankToolbarAndDateLabelDoNotTrigger() {
         show()
         val toolbar = compose.onNodeWithTag("calendar_toolbar")
-        toolbar.performTouchInput { down(Offset(width / 2f, center.y)) }
+        // The centre can hit the search action on narrow displays. Use the leading gutter.
+        toolbar.performTouchInput { down(Offset(2f, center.y)) }
         advanceHold(3_200)
         toolbar.performTouchInput { up() }
-        val date = compose.onNodeWithText(CalendarDates.formatDate(LocalDate.now(), Locale.US))
+        assertEquals(0, calls.get())
+        // Allow Compose to lay out off-screen weeks before starting the timed gesture.
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("calendar_list").fetchSemanticsNodes().isNotEmpty()
+        }
+        val label = CalendarDates.formatDate(model.uiState.selectedDate, Locale.US)
+        compose.onNodeWithTag("calendar_list").performScrollToNode(hasText(label))
+        val date = compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
         date.performTouchInput { down(center) }
         advanceHold(3_200)
         date.performTouchInput { up() }

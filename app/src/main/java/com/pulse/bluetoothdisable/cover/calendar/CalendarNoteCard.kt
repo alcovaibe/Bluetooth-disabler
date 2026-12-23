@@ -1,85 +1,99 @@
 package com.pulse.bluetoothdisable.cover.calendar
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pulse.bluetoothdisable.R
-import com.pulse.bluetoothdisable.cover.CoverIcons
+
+internal fun calendarCategoryLabel(category: String): Int = when (category) {
+    "work" -> R.string.calendar_category_work
+    "important" -> R.string.calendar_category_important
+    "ideas" -> R.string.calendar_category_ideas
+    else -> R.string.calendar_category_personal
+}
+
+internal fun categoryColor(category: String): Color = when (category) {
+    "work" -> Color(0xFF4F86F7)
+    "important" -> Color(0xFFFFCB44)
+    "ideas" -> Color(0xFFAB67E6)
+    else -> Color(0xFF52BE82)
+}
 
 @Composable
 internal fun CalendarNoteCard(
     note: CalendarNote,
+    dateLabel: String?,
     busy: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onMove: () -> Unit,
+    onDuplicate: () -> Unit,
+    onPin: () -> Unit,
 ) {
     var expanded by remember(note.id) { mutableStateOf(false) }
-    OutlinedCard(onClick = onClick, enabled = !busy) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            // Identical UI for ordinary notes and notes matching the access rule.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Text(
-                    note.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f).padding(top = 12.dp),
-                )
-                IconButton(onClick = { expanded = !expanded }, enabled = !busy) {
-                    Icon(
-                        painterResource(R.drawable.ic_expand_more),
-                        contentDescription = stringResource(
-                            if (expanded) R.string.calendar_hide_note_actions
-                            else R.string.calendar_show_note_actions,
-                        ),
-                        modifier = Modifier.rotate(if (expanded) 180f else 0f),
-                    )
+    val context = LocalContext.current
+    val copied = stringResource(R.string.calendar_copied)
+    OutlinedCard(onClick = onClick, enabled = !busy, shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Spacer(Modifier.width(4.dp).fillMaxHeight().background(categoryColor(note.category)))
+            Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = categoryColor(note.category).copy(alpha = 0.16f)) {
+                    Text(stringResource(calendarCategoryLabel(note.category)), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = categoryColor(note.category), style = MaterialTheme.typography.labelMedium)
                 }
-            }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    TextButton(onClick = onEdit, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.calendar_edit_note), modifier = Modifier.fillMaxWidth())
+                if (dateLabel != null) Text(dateLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (note.title.isNotBlank()) Text(note.title, style = MaterialTheme.typography.titleMedium)
+                Text(calendarStyledBody(note.body, note.styles, MaterialTheme.colorScheme.primary), style = MaterialTheme.typography.bodyLarge)
+                Text(if (note.isAllDay) stringResource(R.string.calendar_all_day) else "${note.startTime} – ${note.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (note.reminder != "none") Text(stringResource(calendarReminderLabel(note.reminder)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton(modifier = Modifier.weight(1f, fill = false), onClick = onEdit, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                        Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.calendar_edit_short))
                     }
-                    TextButton(onClick = onDelete, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Icon(CoverIcons.Trash, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.calendar_delete),
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    IconButton(onClick = onDelete, enabled = !busy) {
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.calendar_delete))
+                    }
+                    Box {
+                        IconButton(onClick = { expanded = true }, enabled = !busy, modifier = Modifier.testTag("calendar_more")) {
+                            Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.calendar_show_note_actions))
+                        }
+                        DropdownMenu(shape = RoundedCornerShape(16.dp), expanded = expanded, onDismissRequest = { expanded = false }) {
+                            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_copy_text)) }, onClick = {
+                                (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("", note.body))
+                                Toast.makeText(context, copied, Toast.LENGTH_SHORT).show(); expanded = false
+                            })
+                            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Event, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_move)) }, onClick = { expanded = false; onMove() })
+                            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_duplicate)) }, onClick = { expanded = false; onDuplicate() })
+                            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) }, text = { Text(stringResource(if (note.isPinned) R.string.calendar_unpin else R.string.calendar_pin)) }, onClick = { expanded = false; onPin() })
+                            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_share)) }, onClick = {
+                                expanded = false
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, note.body), null))
+                            })
+                        }
                     }
                 }
             }
