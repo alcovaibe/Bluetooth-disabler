@@ -41,6 +41,7 @@ internal fun MainNavigationSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.testTag("main_navigation_drawer"),
+        dragHandle = null,
     ) {
         NavigationRows(enabled = true, onSelect = onSelect, targetModifier = { Modifier })
     }
@@ -59,9 +60,6 @@ internal fun TourNavigationSheet(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(Modifier.navigationBarsPadding()) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                BottomSheetDefaults.DragHandle()
-            }
             NavigationRows(enabled = false, onSelect = {}, targetModifier = targetModifier)
         }
     }

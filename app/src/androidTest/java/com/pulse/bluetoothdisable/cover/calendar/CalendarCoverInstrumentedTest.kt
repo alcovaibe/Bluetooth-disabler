@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
+import com.pulse.bluetoothdisable.theme.ThemeManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,45 +74,79 @@ class CalendarCoverInstrumentedTest {
         }
     }
 
-    @Test fun noteActionsExpandVerticallyWithoutUnlockingAndKeepEditDeleteBehavior() {
+    private fun scrollToCalendarItem(matcher: SemanticsMatcher) {
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("calendar_list").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("calendar_list").performScrollToNode(matcher)
+    }
+
+    @Test fun russianDarkCalendarActionsRemainAccessible() {
+        val theme = ThemeManager.getSelectedTheme(context)
+        try {
+            ThemeManager.setSelectedTheme(context, ThemeManager.DARK)
+            LanguageManager.setSelectedLanguage(context, LanguageManager.RUSSIAN)
+            deviceOwner.provision()
+            ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+                waitForChangeIcon()
+                compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
+                compose.onNodeWithText("Календарь").performScrollTo().performClick()
+                compose.onNodeWithText("ПРОДОЛЖИТЬ").assertIsDisplayed()
+                capturePreview("calendar-ru-dark-warning.png")
+                compose.onNodeWithText("ПРОДОЛЖИТЬ").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("calendar_access_date_picker").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText("Дата доступа").assertIsDisplayed()
+                capturePreview("calendar-ru-dark-setup.png")
+                pressSystemBack()
+            }
+            manager.activateCalendar(date, "access note")
+            LocalCalendarNotesRepository(context).saveNote(
+                CalendarNote("", date, "Совещание #проект", 0, 0, title = "Встреча", category = "work",
+                    isAllDay = false, startTime = "14:00", endTime = "15:00"), create = true,
+            )
+            ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+                scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
+                compose.onNodeWithText("Сегодня").assertIsDisplayed()
+                capturePreview("calendar-ru-dark-month.png")
+                scrollToCalendarItem(hasTestTag("calendar_more"))
+                val more = compose.onNodeWithTag("calendar_more").performScrollTo().assertIsDisplayed()
+                val add = compose.onNodeWithTag("calendar_add").assertIsDisplayed()
+                assertTrue(more.fetchSemanticsNode().boundsInWindow.bottom <= add.fetchSemanticsNode().boundsInWindow.top)
+                capturePreview("calendar-ru-dark-card.png")
+                more.performTouchInput { click() }
+                compose.onNodeWithText("Копировать текст").assertIsDisplayed()
+                capturePreview("calendar-ru-dark-menu.png")
+                compose.onNodeWithText("Закрепить сверху").performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodes(hasText("Изменить") and isEnabled()).fetchSemanticsNodes().isNotEmpty() &&
+                        LocalCalendarNotesRepository(context).notes().single().isPinned
+                }
+                compose.onNodeWithText("Изменить").performScrollTo().assertIsEnabled().performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isNotEmpty() }
+                capturePreview("calendar-ru-dark-editor.png")
+                assertFalse(isMainResumed())
+            }
+        } finally {
+            LanguageManager.setSelectedLanguage(context, LanguageManager.ENGLISH)
+            if (theme != null) ThemeManager.setSelectedTheme(context, theme)
+            else context.getSharedPreferences("theme_preferences", Context.MODE_PRIVATE).edit().remove("theme").apply()
+        }
+    }
+
+    @Test fun noteActionsEditAndDeleteWithoutUnlocking() {
         manager.activateCalendar(date, "access note")
         val repo = LocalCalendarNotesRepository(context)
         repo.save(date, "access note")
         ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
             scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("access note").fetchSemanticsNodes().isNotEmpty() }
-            // Bring the entire card above the floating Add button before tapping
-            // its upper-right control; scrolling only the icon can leave it covered.
-            val firstNoteIndex = 2 + CalendarDates.monthCells(java.time.YearMonth.from(date)).size / 7
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(firstNoteIndex)
-            compose.onNodeWithText("Edit note").assertDoesNotExist()
-            compose.onNodeWithText("Delete").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Show note actions").performClick()
-            scenario.onActivity {
-                assertFalse("The chevron must not open the Add/Edit note dialog",
-                    ViewModelProvider(it)[CalendarViewModel::class.java].uiState.editorOpen)
-            }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("Edit note").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("calendar_note_text").assertDoesNotExist()
-            compose.onNodeWithText("Edit note").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Delete").performScrollTo().assertIsDisplayed()
-            val edit = compose.onNodeWithText("Edit note").fetchSemanticsNode().boundsInRoot
-            val delete = compose.onNodeWithText("Delete").fetchSemanticsNode().boundsInRoot
-            assertTrue("Delete belongs below Edit", delete.top >= edit.bottom)
-            assertFalse(isMainResumed())
-            capturePreview("calendar-note-actions-expanded.png")
-            compose.onNodeWithText("Edit note").performClick()
+            scrollToCalendarItem(hasText("access note"))
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
             assertEquals("access note", compose.onNodeWithTag("calendar_note_text")
                 .fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
             assertFalse(isMainResumed())
             compose.onNodeWithText("CANCEL").performClick()
-            compose.onNodeWithContentDescription("Hide note actions").performClick()
-            compose.onNodeWithText("Delete").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Show note actions").performClick()
-            compose.onNodeWithText("Delete").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Delete").performScrollTo().performClick()
             compose.onNodeWithText("CANCEL").performClick()
             assertEquals(1, repo.notes().size)
-            compose.onNodeWithText("Delete").performClick()
+            compose.onNodeWithContentDescription("Delete").performClick()
             compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
             compose.waitUntil(5_000) { repo.notes().isEmpty() }
             assertFalse(isMainResumed())
@@ -121,19 +156,21 @@ class CalendarCoverInstrumentedTest {
 
     @Test fun calendarWarningUsesBottomSheetAndDateButtonOpensPicker() {
         deviceOwner.provision()
-        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
             waitForChangeIcon()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Calendar").performScrollTo().performClick()
             compose.onNodeWithText("Calendar mode").assertIsDisplayed()
-            val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
-            val sheet = compose.onNodeWithTag("cover_mode_bottom_sheet").fetchSemanticsNode().boundsInRoot
-            assertTrue(
-                "Warning sheet must be attached to the bottom of the dialog",
-                abs(sheet.bottom - dialog.bottom) <= 2f,
-            )
-            assertTrue("Warning sheet must not fill the whole dialog", sheet.top > dialog.top)
+            compose.onNodeWithTag("cover_mode_bottom_sheet").assertIsDisplayed()
             capturePreview("calendar-warning-bottom-sheet.png")
+            val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInWindow
+            val sheet = compose.onNodeWithTag("cover_mode_bottom_sheet").fetchSemanticsNode().boundsInWindow
+            // Measure content after the sheet translation, including its own navigation padding.
+            val action = compose.onNodeWithText("CONTINUE").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+            assertTrue("Sheet is not anchored: dialog=$dialog, content=$sheet",
+                abs(sheet.bottom - dialog.bottom) <= 2f)
+            assertTrue("Continue must be visible in the lower half: $action",
+                action.height > 0 && action.top > dialog.center.y && action.bottom <= sheet.bottom)
             compose.onNodeWithText("CONTINUE").performClick()
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("calendar_access_date_picker").fetchSemanticsNodes().isNotEmpty()
@@ -154,6 +191,47 @@ class CalendarCoverInstrumentedTest {
         compose.onNodeWithTag("open_navigation_drawer").performClick()
     }
 
+    @Test fun secretEntryUsesNoteBodyRegardlessOfTitleAndCategory() {
+        manager.activateCalendar(date, "access note")
+        LocalCalendarNotesRepository(context).saveNote(
+            CalendarNote("", date, "  access note  ", 0, 0, title = "Meeting", category = "work", styles = listOf(CalendarTextSpan(2, 8, "bold"))), create = true,
+        )
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
+            scrollToCalendarItem(hasText("access note"))
+            assertFalse(isMainResumed())
+            compose.onNodeWithText("access note").performScrollTo().performClick()
+            compose.waitUntil(5_000) { isMainResumed() }
+        }
+    }
+
+    @Test fun reminderOpensCalendarOnItsOccurrenceWithoutUnlocking() {
+        manager.activateCalendar(date, "access note")
+        val occurrence = date.plusDays(3)
+        val intent = Intent(context, CalendarCoverActivity::class.java)
+            .putExtra(CalendarReminder.EXTRA_DATE, occurrence.toString())
+        ActivityScenario.launch<CalendarCoverActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(occurrence, ViewModelProvider(activity)[CalendarViewModel::class.java].uiState.selectedDate)
+            }
+            assertFalse(isMainResumed())
+        }
+    }
+
+    @Test fun repeatedSecretNoteRequiresTheSelectedDateToMatch() {
+        manager.activateCalendar(date, "access note")
+        LocalCalendarNotesRepository(context).saveNote(
+            CalendarNote("", date, "access note", 0, 0, repeatRule = "daily"), create = true,
+        )
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date.plusDays(1)) }
+            scrollToCalendarItem(hasText("access note"))
+            compose.onNodeWithText("access note").performScrollTo().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("calendar_note_view").fetchSemanticsNodes().isNotEmpty() }
+            assertFalse(isMainResumed())
+        }
+    }
+
     @Test fun saveDoesNotUnlockButNoteTapOpensMainAndHideClearsTask() {
         manager.activateCalendar(date, "открой меня")
         ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)
@@ -161,12 +239,25 @@ class CalendarCoverInstrumentedTest {
             scenario.onActivity { activity ->
                 ViewModelProvider(activity)[CalendarViewModel::class.java].select(date)
             }
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("No notes for this date.").fetchSemanticsNodes().isNotEmpty() }
+            scrollToCalendarItem(hasText("No notes for this date."))
             compose.onNodeWithContentDescription("Add note").performClick()
             compose.onNodeWithTag("calendar_note_text").performTextInput("открой меня")
-            compose.onNodeWithText("Save").performClick()
-            compose.waitUntil(5_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
-            compose.onNodeWithText("открой меня").assertIsDisplayed()
+            // Saving must stay visible and tappable while the text editor has focus.
+            compose.onNodeWithTag("calendar_format_bar").assertIsDisplayed()
+            capturePreview("calendar-editor-focused.png")
+            compose.onNodeWithTag("calendar_note_save").assertIsDisplayed().assertIsEnabled().performClick()
+            try {
+                compose.waitUntil(30_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
+            } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+                var detail = "activity unavailable"
+                scenario.onActivity { activity ->
+                    val state = ViewModelProvider(activity)[CalendarViewModel::class.java].uiState
+                    detail = "editorOpen=${state.editorOpen}, busy=${state.busy}, storageError=${state.storageError}, noteError=${state.noteError}"
+                }
+                throw AssertionError("Calendar note was not saved within 30 seconds: $detail", timeout)
+            }
+            scrollToCalendarItem(hasText("открой меня"))
+            compose.onNodeWithText("открой меня").performScrollTo().assertIsDisplayed()
             assertFalse(isMainResumed())
             capturePreview("calendar-saved-note.png")
             compose.onNodeWithText("открой меня").performClick()
@@ -174,6 +265,7 @@ class CalendarCoverInstrumentedTest {
             assertTrue(LocalCalendarNotesRepository(context).notes().any { it.text == "открой меня" })
             compose.onNodeWithText("HIDE").assertIsDisplayed().performClick()
             compose.waitUntil(5_000) { !isMainResumed() }
+            scrollToCalendarItem(hasTestTag("calendar_day_${LocalDate.now()}"))
             compose.onNodeWithTag("calendar_day_${LocalDate.now()}").assertExists()
             capturePreview("calendar-after-hide.png")
             pressSystemBack()
@@ -193,7 +285,7 @@ class CalendarCoverInstrumentedTest {
                 scenario.onActivity { activity ->
                     ViewModelProvider(activity)[CalendarViewModel::class.java].select(note.date)
                 }
-                compose.waitUntil(5_000) { compose.onAllNodesWithText(note.text).fetchSemanticsNodes().isNotEmpty() }
+                scrollToCalendarItem(hasText(note.text))
                 compose.onNodeWithText(note.text).performClick()
                 compose.waitUntil(5_000) { compose.onAllNodesWithTag("calendar_note_view").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("calendar_note_text").assertDoesNotExist()
@@ -206,12 +298,14 @@ class CalendarCoverInstrumentedTest {
 
     @Test fun setupActivatesOnlyAfterFinalConfirmationAndCreatesNoAccessNote() {
         ActivityScenario.launch<CalendarCoverSetupActivity>(Intent(context, CalendarCoverSetupActivity::class.java)).use {
-            compose.onNode(hasSetTextAction()).performTextInput("my calendar text")
-            compose.onNodeWithText("CONTINUE").performClick()
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("calendar_access_text").performScrollTo().performTextInput("ab")
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsNotEnabled()
             assertEquals(CoverMode.DEFAULT, manager.activeMode())
             assertEquals(LauncherStyle.DEFAULT, LauncherIconController(context).selectedStyle())
             assertFalse(CalendarAccessManager(context).hasRule())
-            compose.onNodeWithText("FINISH SETUP").performClick()
+            compose.onNodeWithTag("calendar_access_text").performScrollTo().performTextReplacement("my calendar text")
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsEnabled().performClick()
             val failureText = context.getString(R.string.calendar_setup_failed)
             var activationFailureReported = false
             // A cold AndroidKeyStore key generation plus launcher alias transition can

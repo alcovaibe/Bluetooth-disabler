@@ -178,6 +178,10 @@ internal class UpdateController(
 }
 
 internal class UpdateViewModel(application: Application) : AndroidViewModel(application) {
+    fun enterMain() {
+        controller.enterMain()
+    }
+
     private val source = SiteUpdateSource()
     private val downloader = GithubUpdateDownloader(application)
     private val preferences = application.getSharedPreferences("app_update_check", Context.MODE_PRIVATE)

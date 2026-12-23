@@ -21,9 +21,9 @@ adb shell am instrument -w -r \
   -e class com.pulse.bluetoothdisable.ui.AboutScreenScreenshotsInstrumentedTest \
   com.pulse.bluetoothdisable.test/androidx.test.runner.AndroidJUnitRunner \
   | tee app/build/about-previews/instrumentation.txt
-grep -q 'OK (1 test)' app/build/about-previews/instrumentation.txt
+grep -q 'OK (2 tests)' app/build/about-previews/instrumentation.txt
 
-for name in 01-main-screen.png 02-floating-bottom-navigation.png 03-language-bottom-sheet.png 04-theme-bottom-sheet.png 05-about-app.png; do
+for name in 01-main-screen.png 02-floating-bottom-navigation.png 03-language-bottom-sheet.png 04-theme-bottom-sheet.png 05-about-app.png privacy-first-light.png privacy-update-light.png privacy-decline-light.png privacy-first-dark.png privacy-update-dark.png privacy-decline-dark.png; do
   adb exec-out run-as com.pulse.bluetoothdisable cat "files/about-previews/$name" \
     > "app/build/about-previews/$name"
 done
@@ -38,6 +38,8 @@ expected = (
     "01-main-screen.png", "02-floating-bottom-navigation.png",
     "03-language-bottom-sheet.png", "04-theme-bottom-sheet.png",
     "05-about-app.png",
+    "privacy-first-light.png", "privacy-update-light.png", "privacy-decline-light.png",
+    "privacy-first-dark.png", "privacy-update-dark.png", "privacy-decline-dark.png",
 )
 for name in expected:
     content = (directory / name).read_bytes()

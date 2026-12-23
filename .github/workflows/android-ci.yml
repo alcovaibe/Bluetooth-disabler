@@ -133,8 +133,8 @@ jobs:
             arch: x86_64
           - api-level: 36
             arch: x86_64
-          # API 37.0 currently crashes SurfaceFlinger before tests can run.
-          # Restore Android 17 after a compatible emulator/image is verified.
+          - api-level: '37.2'
+            arch: x86_64
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -158,11 +158,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
+          target: ${{ matrix.api-level == '37.2' && 'google_apis_ps16k' || 'google_apis' }}
           arch: ${{ matrix.arch }}
           disable-animations: true
           enable-hw-keyboard: true
-          ram-size: ${{ matrix.api-level == 35 && '3072M' || '2048M' }}
+          ram-size: ${{ matrix.api-level == '37.2' && '4096M' || matrix.api-level == 35 && '3072M' || '2048M' }}
           # The action's heap-size input writes hw.heapSize; AVD uses vm.heapSize.
           pre-emulator-launch-script: sed -i '/^vm.heapSize=/d; $a vm.heapSize=512' "$HOME/.android/avd/test.avd/config.ini"
           disk-size: 6G

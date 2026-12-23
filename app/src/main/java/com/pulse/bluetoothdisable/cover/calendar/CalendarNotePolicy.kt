@@ -29,10 +29,7 @@ object CalendarNotePolicy {
         val otherNotesOnDate = notes.filter { note ->
             note.date == date && note.id != editingId
         }
-        if (otherNotesOnDate.any { normalize(it.text) == normalized }) {
-            return Violation.DUPLICATE
-        }
-        if (editingId == null && otherNotesOnDate.size >= MAX_NOTES_PER_DATE) {
+        if (otherNotesOnDate.size >= MAX_NOTES_PER_DATE) {
             return Violation.DATE_LIMIT
         }
         return null
@@ -40,7 +37,8 @@ object CalendarNotePolicy {
 
     fun sorted(notes: List<CalendarNote>): List<CalendarNote> =
         notes.sortedWith(
-            compareByDescending<CalendarNote> { it.updatedAt }
+            compareByDescending<CalendarNote> { it.isPinned }
+                .thenByDescending { it.updatedAt }
                 .thenByDescending { it.createdAt }
                 .thenBy { it.id },
         )

@@ -34,7 +34,7 @@ val hasReleaseSigningConfig = listOf(
 ).all { !it.isNullOrBlank() }
 
 // Independent versioning/signing for internal; release/debug keep defaultConfig.
-val internalVersionName = "1.5.2"
+val internalVersionName = "1.6.3"
 val internalVersionCode = System.getenv("INTERNAL_VERSION_CODE")?.let { value ->
     value.toIntOrNull()?.takeIf { it >= 28 }
         ?: throw GradleException("INTERNAL_VERSION_CODE must be an integer >= 28")
@@ -61,8 +61,8 @@ android {
         applicationId = "com.pulse.bluetoothdisable"
         minSdk = 26
         targetSdk = 37
-        versionCode = 41
-        versionName = "1.5.2"
+        versionCode = 47
+        versionName = "1.6.4"
 
         buildConfigField("String", "APP_VERSION", "\"$versionName\"")
         buildConfigField("boolean", "PUBLIC_UPDATE_CHECKS", "true")
@@ -156,6 +156,8 @@ androidComponents {
 
 dependencies {
     implementation(libs.okhttp)
+    implementation(libs.androidx.work.runtime)
+    implementation("com.google.guava:guava:33.5.0-android")
     implementation(libs.jsoup)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

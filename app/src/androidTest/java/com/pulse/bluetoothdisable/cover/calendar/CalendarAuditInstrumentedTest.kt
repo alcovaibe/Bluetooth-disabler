@@ -138,11 +138,20 @@ class CalendarAuditInstrumentedTest {
                 ViewModelProvider(activity)[CalendarViewModel::class.java].select(date)
             }
             compose.waitUntil(5_000) {
-                compose.onAllNodesWithText("note-24").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithTag("calendar_list").fetchSemanticsNodes().isNotEmpty()
             }
+            val list = compose.onNodeWithTag("calendar_list")
+            list.performScrollToNode(hasText("note-24"))
+            compose.onNodeWithText("note-24").performScrollTo().assertIsDisplayed()
+            // The limit message must remain visible even far from the day header.
+            list.performScrollToNode(hasText("note-0"))
             compose.onNodeWithContentDescription("Add note").performClick()
             compose.onNodeWithTag("calendar_note_text").assertDoesNotExist()
-            compose.onNodeWithText("You can store up to 25 notes on one date.").assertIsDisplayed()
+            val warning = compose.onNodeWithText("You can store up to 25 notes on one date.")
+            warning.assertIsDisplayed()
+            compose.onNodeWithText("CLOSE").performClick()
+            warning.assertDoesNotExist()
+            assertEquals(CalendarNotePolicy.MAX_NOTES_PER_DATE, repository.notes().count { it.date == date })
         }
     }
 

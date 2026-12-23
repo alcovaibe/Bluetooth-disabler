@@ -33,7 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'release' && 'main' || github.ref }}
+          # A queued PR run can start after its temporary merge ref is deleted.
+          ref: ${{ github.event_name == 'release' && 'refs/heads/main' || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:

@@ -1,6 +1,12 @@
 package com.pulse.bluetoothdisable
 
 import android.app.StatusBarManager
+import android.Manifest
+import android.content.pm.PackageManager
+import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
+import com.pulse.bluetoothdisable.policy.MicrophoneMode
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileService
+import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -16,13 +22,30 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.pulse.bluetoothdisable.privacy.PolicyManager
+import com.pulse.bluetoothdisable.privacy.PolicyDialog
+import com.pulse.bluetoothdisable.privacy.PolicyUpdateCoordinator
+import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
@@ -72,6 +95,8 @@ class MainActivity : ComponentActivity() {
     private var showNotesCoverConfirmation by mutableStateOf(false)
     private var showGalleryCoverConfirmation by mutableStateOf(false)
     private var showCalculatorCoverSetup by mutableStateOf(false)
+    private var showMicrophoneOptions by mutableStateOf(false)
+    private var showMicrophoneMode by mutableStateOf(false)
 
     private val tileStateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == TileStateStore.KEY_TILE_ADDED) {
@@ -103,10 +128,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             LaunchedEffect(mainTour.kind) {
                 if (mainTour.kind == MainTourKind.NONE && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                    updates.controller.enterMain()
+                    updates.enterMain()
+                    PolicyUpdateCoordinator.checkNow(this@MainActivity)
                 }
             }
             val uiState by viewModel.uiState.collectAsState()
+            val microphoneCallPaused by CallMicrophonePolicy.paused.collectAsState()
+            LaunchedEffect(microphoneCallPaused) { viewModel.changeCard(Restriction.MICROPHONE, null) }
             val testAccessState by testAccess.state.collectAsState()
             val systemDarkTheme = isSystemInDarkTheme()
             val darkTheme = when (selectedTheme) {
@@ -132,6 +160,10 @@ class MainActivity : ComponentActivity() {
             BluetoothDisableTheme(darkTheme = darkTheme) {
                 MainScreen(
                     uiState = uiState,
+                    cardStates = viewModel.cards.collectAsState().value,
+                    onCardChange = viewModel::changeCard,
+                    microphoneCallPaused = microphoneCallPaused,
+                    onMicrophoneCallAction = { showMicrophoneOptions = true },
                     appVersion = BuildConfig.APP_VERSION,
                     launcherIconHidden = launcherIconHidden,
                     selectedLauncherStyle = selectedLauncherStyle,
@@ -162,6 +194,72 @@ class MainActivity : ComponentActivity() {
                     tourKind = mainTour.kind,
                     onTourDismiss = mainTour::dismiss,
                 )
+
+                if (showMicrophoneOptions) {
+                    MicrophoneOptionsSheet(
+                        modeLabel = getString(microphoneModeLabel(CallMicrophonePolicy.mode(this@MainActivity))),
+                        showCallAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.CALLS,
+                        showTimedAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.TIMED,
+                        onDismiss = { showMicrophoneOptions = false },
+                        onChooseMode = { showMicrophoneOptions = false; showMicrophoneMode = true },
+                        onCall = { showMicrophoneOptions = false; handleManagedCall() },
+                        onTimed = { showMicrophoneOptions = false; chooseMicrophoneDuration() },
+                        onAddTile = { showMicrophoneOptions = false; requestMicrophoneTile() },
+                    )
+                }
+
+                if (showMicrophoneMode) {
+                    MicrophoneModeSheet(
+                        currentMode = CallMicrophonePolicy.mode(this@MainActivity),
+                        onDismiss = { showMicrophoneMode = false },
+                        onConfirm = { mode ->
+                            showMicrophoneMode = false
+                            val ok = CallMicrophonePolicy.setMode(this@MainActivity, mode)
+                            viewModel.changeCard(Restriction.MICROPHONE, null)
+                            if (!ok) Toast.makeText(this@MainActivity, R.string.mic_call_failed, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                }
+
+                val policyPrefs = remember { PolicyManager.prefs(this@MainActivity) }
+                var acceptedPolicy by remember { mutableStateOf(PolicyManager.accepted(this@MainActivity)) }
+                var availablePolicy by remember { mutableStateOf(PolicyManager.available(this@MainActivity)) }
+                var requiresReaccept by remember { mutableStateOf(PolicyManager.requiresReaccept(this@MainActivity)) }
+                var deferredPolicy by rememberSaveable { mutableStateOf(0) }
+                var viewerOpen by rememberSaveable { mutableStateOf(false) }
+                DisposableEffect(policyPrefs) {
+                    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                        acceptedPolicy = PolicyManager.accepted(this@MainActivity)
+                        availablePolicy = PolicyManager.available(this@MainActivity)
+                        requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
+                    }
+                    policyPrefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
+                val policyViewer = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+                    viewerOpen = false
+                    acceptedPolicy = PolicyManager.accepted(this@MainActivity)
+                    availablePolicy = PolicyManager.available(this@MainActivity)
+                    requiresReaccept = PolicyManager.requiresReaccept(this@MainActivity)
+                }
+                val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) PolicyUpdateCoordinator.checkNow(this@MainActivity)
+                }
+                LaunchedEffect(acceptedPolicy, availablePolicy, viewerOpen, mainTour.kind) {
+                    if (!viewerOpen && mainTour.kind == MainTourKind.NONE && acceptedPolicy >= availablePolicy &&
+                        PolicyManager.shouldRequestNotificationPermission(this@MainActivity)) {
+                        PolicyManager.markNotificationPermissionRequested(this@MainActivity)
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+                if (mainTour.kind == MainTourKind.NONE && PolicyManager.publicBuild() &&
+                    !viewerOpen && deferredPolicy != availablePolicy && PolicyManager.needsAcceptance(acceptedPolicy, availablePolicy, requiresReaccept) &&
+                    !showCalculatorCoverConfirmation && !showCalendarCoverConfirmation && !showNotesCoverConfirmation && !showGalleryCoverConfirmation && !showCalculatorCoverSetup) {
+                    PolicyDialog(first = acceptedPolicy == 0, onRead = {
+                        viewerOpen = true
+                        policyViewer.launch(PrivacyPolicyActivity.intent(this@MainActivity, selectedLanguage))
+                    }, onDecline = { deferredPolicy = availablePolicy })
+                }
 
                 if (showCalculatorCoverConfirmation) {
                     CalculatorCoverConfirmationDialog(
@@ -227,7 +325,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) updates.controller.enterMain()
+        if (::updates.isInitialized && mainTour.kind == MainTourKind.NONE) {
+            updates.enterMain()
+            PolicyUpdateCoordinator.checkNow(this)
+        }
         if (::viewModel.isInitialized) {
             refreshStatus()
         }
@@ -246,6 +347,85 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         TileStateStore.preferences(this).unregisterOnSharedPreferenceChangeListener(tileStateListener)
         super.onStop()
+    }
+
+    private fun microphoneModeLabel(mode: MicrophoneMode): Int = when (mode) {
+        MicrophoneMode.STRICT -> R.string.mic_mode_strict
+        MicrophoneMode.CALLS -> R.string.mic_mode_calls
+        MicrophoneMode.TIMED -> R.string.mic_mode_timed
+        MicrophoneMode.MANUAL -> R.string.mic_mode_manual
+    }
+
+    private fun chooseMicrophoneDuration() {
+        val durations = CallMicrophonePolicy.durations
+        var selected = durations.indexOf(CallMicrophonePolicy.timedSeconds(this))
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_timed_action)
+            .setSingleChoiceItems(durations.map { seconds ->
+                if (seconds < 60) getString(R.string.mic_seconds, seconds)
+                else getString(R.string.mic_minutes, seconds / 60)
+            }.toTypedArray(), selected) { _, i -> selected = i }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val seconds = durations[selected]
+                android.app.AlertDialog.Builder(this)
+                    .setMessage(R.string.mic_timed_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        val ok = CallMicrophonePolicy.setTimedSeconds(this, seconds) &&
+                            CallMicrophonePolicy.allowTemporarily(this, seconds)
+                        viewModel.changeCard(Restriction.MICROPHONE, null)
+                        Toast.makeText(this, if (ok) R.string.mic_call_paused else R.string.mic_call_failed,
+                            Toast.LENGTH_LONG).show()
+                    }.show()
+            }.show()
+    }
+
+    private fun requestMicrophoneTile() {
+        if (!launcherIconController.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
+            Toast.makeText(this, R.string.mic_tile_cover, Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setMessage(R.string.mic_tile_explanation)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    getSystemService(StatusBarManager::class.java).requestAddTileService(
+                        ComponentName(this, MicrophoneTileService::class.java),
+                        getString(R.string.mic_tile_label),
+                        Icon.createWithResource(this, R.drawable.ic_qs_microphone),
+                        mainExecutor,
+                    ) { _ -> }
+                } else Toast.makeText(this, R.string.mic_tile_manual_add, Toast.LENGTH_LONG).show()
+            }.show()
+    }
+
+    private fun handleManagedCall() {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            val permissions = mutableListOf(Manifest.permission.READ_PHONE_STATE)
+            if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(permissions.toTypedArray(), 742)
+            return
+        }
+        if (!CallMicrophonePolicy.inCall(this)) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 743)
+            }
+            Toast.makeText(this, R.string.mic_call_no_call, Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.mic_call_action)
+            .setMessage(R.string.mic_call_confirm)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val allowed = CallMicrophonePolicy.allowForCall(this)
+                viewModel.changeCard(Restriction.MICROPHONE, null)
+                Toast.makeText(this, if (allowed) R.string.mic_call_paused else R.string.mic_call_failed,
+                    Toast.LENGTH_LONG).show()
+            }.show()
     }
 
     @Suppress("DEPRECATION")
@@ -359,6 +539,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 @Preview(showBackground = true, name = "Light Mode")
 @Preview(

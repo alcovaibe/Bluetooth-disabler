@@ -58,7 +58,15 @@ The stable QR code for the latest published version is stored at:
 docs/bluetooth-disable-device-owner-qr.png
 ```
 
-It is updated automatically when a new release is published and is used by the root README.
+It is used by the root README and the app's built-in help. When the latest stable
+release is published or edited, **Update Published Release QR** prepares a separate
+branch with the new PNG and adds a pull request creation link to the run summary.
+Create the PR manually, wait for **CI Gate** to pass, then merge it into `main`.
+The repository shows the previous QR until that merge. The workflow does not push
+directly to protected `main` and does not require permission for Actions to create PRs.
+
+To prepare the update again, use **Run workflow** on `main`. Reruns reuse the existing
+branch for the same PNG. Before merging, check that the PR is for the current stable release.
 
 The QR image is also attached to the GitHub Release. The project website loads the QR from the latest release; if the PNG is unavailable, the website can generate the same provisioning payload locally from the APK URL and the published SHA-256 digest.
 
