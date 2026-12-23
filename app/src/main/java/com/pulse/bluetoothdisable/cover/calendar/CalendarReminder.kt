@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -37,6 +38,7 @@ internal object CalendarReminder {
     private const val NOTE_ID = "note_id"
     private const val REVISION = "revision"
     private const val OCCURRENCE = "occurrence"
+    const val EXTRA_DATE = "calendar_reminder_date"
     val options = listOf("none", "at_start", "15_min", "60_min")
 
     data class Plan(val date: LocalDate, val due: Instant)
@@ -94,7 +96,7 @@ internal object CalendarReminder {
 
     private fun tag(id: String) = "calendar-reminder-$id"
 
-    fun deliver(context: Context, note: CalendarNote) {
+    fun deliver(context: Context, note: CalendarNote, date: LocalDate) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val compat = NotificationManagerCompat.from(context)
@@ -102,7 +104,10 @@ internal object CalendarReminder {
         val localized = LanguageManager.wrapContext(context)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, localized.getString(R.string.calendar_reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
         if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return
-        val intent = Intent(context, CalendarCoverActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = Intent(context, CalendarCoverActivity::class.java)
+            .setData(Uri.parse("calendar-reminder://${note.id}/$date"))
+            .putExtra(EXTRA_DATE, date.toString())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pending = PendingIntent.getActivity(context, note.id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val title = note.title.ifBlank { localized.getString(R.string.calendar_note) }
         try {
@@ -128,7 +133,7 @@ class CalendarReminderWorker(context: Context, params: WorkerParameters) : Corou
         val note = try { LocalCalendarNotesRepository(applicationContext).notes().firstOrNull { it.id == id } }
             catch (_: Exception) { return Result.retry() } ?: return Result.success()
         if (isStopped || note.updatedAt != CalendarReminder.revision(workerParams) || !CalendarRecurrence.occursOn(note, date)) return Result.success()
-        if (CoverModeStore(applicationContext).activeMode() == CoverMode.CALENDAR) CalendarReminder.deliver(applicationContext, note)
+        if (CoverModeStore(applicationContext).activeMode() == CoverMode.CALENDAR) CalendarReminder.deliver(applicationContext, note, date)
         return try {
             if (isStopped) return Result.success()
             val current = LocalCalendarNotesRepository(applicationContext).notes().firstOrNull { it.id == id } ?: return Result.success()

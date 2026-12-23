@@ -145,6 +145,19 @@ class CalendarCoverInstrumentedTest {
         }
     }
 
+    @Test fun reminderOpensCalendarOnItsOccurrenceWithoutUnlocking() {
+        manager.activateCalendar(date, "access note")
+        val occurrence = date.plusDays(3)
+        val intent = Intent(context, CalendarCoverActivity::class.java)
+            .putExtra(CalendarReminder.EXTRA_DATE, occurrence.toString())
+        ActivityScenario.launch<CalendarCoverActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(occurrence, ViewModelProvider(activity)[CalendarViewModel::class.java].uiState.selectedDate)
+            }
+            assertFalse(isMainResumed())
+        }
+    }
+
     @Test fun repeatedSecretNoteRequiresTheSelectedDateToMatch() {
         manager.activateCalendar(date, "access note")
         LocalCalendarNotesRepository(context).saveNote(
