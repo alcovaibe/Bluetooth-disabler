@@ -121,6 +121,20 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(note, repository.notes().single { it.id == note.id })
     }
 
+    @Test fun richDraftRestoresMetadataAndKeepsItEncrypted() {
+        val drafts = CalendarDraftStore(context)
+        val editor = CalendarNote("", date, "draft", 0, 0, title = "Private title",
+            isAllDay = false, startTime = "14:00", endTime = "15:00", repeatRule = "weekly",
+            category = "work", reminder = "15_min", styles = listOf(CalendarTextSpan(0, 5, "bold")))
+        drafts.putRich(date, null, "draft", editor)
+        val reopened = CalendarDraftStore(context).draft(date)!!
+        assertEquals("draft", reopened.text)
+        assertEquals(editor, reopened.editor)
+        val raw = File(context.filesDir, CalendarDraftStore.FILE_NAME).readText()
+        assertFalse(raw.contains("Private title"))
+        assertFalse(raw.contains("draft"))
+    }
+
     @Test fun encryptedFileCannotBeReadAfterDeviceKeyIsLost() {
         repository.save(date, "открой меня")
         val file = File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME)

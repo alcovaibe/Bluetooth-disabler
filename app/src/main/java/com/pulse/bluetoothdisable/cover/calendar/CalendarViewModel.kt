@@ -78,18 +78,24 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         uiState = uiState.copy(busy = true, noteError = null)
         viewModelScope.launch {
             val draft = withContext(Dispatchers.IO) {
-                runCatching { drafts.text(date, note?.id) }
+                runCatching { drafts.draft(date, note?.id) }
             }
             uiState = if (draft.isSuccess) {
+                val stored = draft.getOrNull()
+                val draftText = stored?.text ?: note?.text.orEmpty()
+                val base = note ?: CalendarNote("", date, "", 0, 0)
+                val restored = stored?.editor?.let { editor ->
+                    base.copy(title = editor.title, isAllDay = editor.isAllDay, startTime = editor.startTime,
+                        endTime = editor.endTime, repeatRule = editor.repeatRule, category = editor.category,
+                        reminder = editor.reminder, isPinned = editor.isPinned, styles = editor.styles)
+                } ?: base.copy(styles = CalendarTextStyles.afterEdit(base.text, draftText, base.styles))
                 uiState.copy(
                     busy = false,
                     editorOpen = true,
                     editingNote = note,
                     editorDate = date,
-                    editorText = draft.getOrNull() ?: note?.text.orEmpty(),
-                    editorNote = note?.let { saved ->
-                        saved.copy(styles = CalendarTextStyles.afterEdit(saved.text, draft.getOrNull() ?: saved.text, saved.styles))
-                    } ?: CalendarNote("", date, "", 0, 0),
+                    editorText = draftText,
+                    editorNote = restored,
                     noteError = null,
                 )
             } else {
@@ -116,6 +122,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         if (!uiState.editorOpen || uiState.busy) return
         val note = uiState.editorNote ?: return
         uiState = uiState.copy(editorNote = change(note))
+        scheduleDraftWrite()
     }
 
     fun closeEditor() {
@@ -170,9 +177,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        draftWriteJob?.cancel()
+        val previousDraftWrite = draftWriteJob
+        previousDraftWrite?.cancel()
         uiState = uiState.copy(busy = true, noteError = null)
         viewModelScope.launch {
+            previousDraftWrite?.join()
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val edited = editorNote.copy(
@@ -314,15 +323,16 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
     private fun draftSnapshot(): DraftSnapshot? {
         if (!uiState.editorOpen) return null
         val date = uiState.editorDate ?: return null
-        return DraftSnapshot(date, uiState.editingNote, uiState.editorText)
+        return DraftSnapshot(date, uiState.editingNote, uiState.editorText, uiState.editorNote ?: return null)
     }
 
     private fun writeDraft(snapshot: DraftSnapshot) {
-        val unchanged = snapshot.note != null && snapshot.text == snapshot.note.text
-        if (snapshot.text.isEmpty() || unchanged) {
+        val original = snapshot.note ?: CalendarNote("", snapshot.date, "", 0, 0)
+        val unchanged = snapshot.text == original.text && snapshot.editor.copy(text = original.text) == original
+        if (unchanged) {
             drafts.remove(snapshot.date, snapshot.note?.id)
         } else {
-            drafts.put(snapshot.date, snapshot.note?.id, snapshot.text)
+            drafts.putRich(snapshot.date, snapshot.note?.id, snapshot.text, snapshot.editor)
         }
     }
 
@@ -330,6 +340,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val date: LocalDate,
         val note: CalendarNote?,
         val text: String,
+        val editor: CalendarNote,
     )
 
     companion object {

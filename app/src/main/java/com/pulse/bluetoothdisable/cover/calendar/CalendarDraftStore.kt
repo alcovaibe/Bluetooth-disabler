@@ -12,8 +12,17 @@ import org.json.JSONObject
 class CalendarDraftStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, FILE_NAME))
 
-    fun text(date: LocalDate, noteId: String? = null): String? = synchronized(lock) {
-        readDrafts()[key(date, noteId)]?.text
+    fun text(date: LocalDate, noteId: String? = null): String? = draft(date, noteId)?.text
+
+    fun draft(date: LocalDate, noteId: String? = null): CalendarDraft? = synchronized(lock) {
+        readDrafts()[key(date, noteId)]
+    }
+
+    fun putRich(date: LocalDate, noteId: String?, text: String, editor: CalendarNote) = synchronized(lock) {
+        require(text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH)
+        val drafts = readDrafts().toMutableMap()
+        drafts[key(date, noteId)] = CalendarDraft(date, noteId, text, editor.copy(text = text))
+        writeDrafts(drafts)
     }
 
     fun put(date: LocalDate, noteId: String? = null, text: String) = synchronized(lock) {
@@ -50,7 +59,28 @@ class CalendarDraftStore(context: Context) {
                 val item = array.getJSONObject(index)
                 val date = LocalDate.parse(item.getString("date"))
                 val noteId = item.optString("noteId").takeIf { it.isNotEmpty() }
-                val draft = CalendarDraft(date, noteId, item.getString("text"))
+                val text = item.getString("text")
+                val editor = item.optJSONObject("editor")?.let { saved ->
+                    CalendarNote(
+                        noteId ?: "", date, text, 0, 0,
+                        title = saved.optString("title", ""),
+                        isAllDay = saved.optBoolean("isAllDay", true),
+                        startTime = saved.optString("startTime", "09:00"),
+                        endTime = saved.optString("endTime", "10:00"),
+                        repeatRule = saved.optString("repeatRule", "none"),
+                        category = saved.optString("category", "personal"),
+                        reminder = saved.optString("reminder", "none"),
+                        isPinned = saved.optBoolean("isPinned", false),
+                        styles = saved.optJSONArray("styles")?.let { styles ->
+                            CalendarTextStyles.valid((0 until styles.length()).mapNotNull { index ->
+                                styles.optJSONObject(index)?.let { span ->
+                                    CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""))
+                                }
+                            }, text.length)
+                        } ?: emptyList(),
+                    )
+                }
+                val draft = CalendarDraft(date, noteId, text, editor)
                 put(key(date, noteId), draft)
             }
         }
@@ -67,6 +97,21 @@ class CalendarDraftStore(context: Context) {
                     put("date", draft.date.toString())
                     put("noteId", draft.noteId ?: "")
                     put("text", draft.text)
+                    draft.editor?.let { note -> put("editor", JSONObject().apply {
+                        put("title", note.title)
+                        put("isAllDay", note.isAllDay)
+                        put("startTime", note.startTime)
+                        put("endTime", note.endTime)
+                        put("repeatRule", note.repeatRule)
+                        put("category", note.category)
+                        put("reminder", note.reminder)
+                        put("isPinned", note.isPinned)
+                        put("styles", JSONArray().apply {
+                            note.styles.forEach { span -> put(JSONObject().apply {
+                                put("start", span.start); put("end", span.end); put("style", span.style)
+                            }) }
+                        })
+                    }) }
                 })
             }
         }.toString()
@@ -94,4 +139,5 @@ data class CalendarDraft(
     val date: LocalDate,
     val noteId: String?,
     val text: String,
+    val editor: CalendarNote? = null,
 )
