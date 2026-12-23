@@ -82,4 +82,10 @@ Calendar Cover Mode is covered by unit and instrumentation tests for:
 - the 3-second recovery gesture;
 - compatibility behavior on slower legacy APIs.
 
-Instrumentation tests run in the shared CI compatibility matrix for Android API 26–36.
+Instrumentation tests run in the shared CI compatibility matrix for Android API 26–37.2.
+
+## Editor and UI verification
+
+Selecting text opens a style and link menu above the keyboard. HTTP and HTTPS addresses are stored in the `url` field of encrypted note and draft `link` spans. The viewer opens a URL only on explicit tap. Up to 50 text and style edits are kept in memory while the editor is open. The microphone shows a toast. File attachments are unsupported.
+
+The `russianDarkCalendarActionsRemainAccessible` test opens the card menu by touch and captures `calendar-ru-dark-*.png`. The test script collects screenshots in `app/build/calendar-previews` even on test failure.

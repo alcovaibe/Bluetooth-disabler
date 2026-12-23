@@ -195,6 +195,13 @@
     <string name="calendar_how_it_works">Как это работает</string>
     <string name="calendar_dynamic_instructions">В режиме «Календарь» откройте %1$s, создайте и сохраните заметку с текстом «%2$s», затем нажмите на неё для входа в Защиту устройства.</string>
     <string name="calendar_search_notes">Поиск по тексту, категории или #тегу</string>
+    <string name="calendar_link">Ссылка</string>
+    <string name="calendar_undo">Отменить ввод</string>
+    <string name="calendar_redo">Повторить ввод</string>
+    <string name="calendar_url">Адрес ссылки</string>
+    <string name="calendar_unlink">Удалить ссылку</string>
+    <string name="calendar_link_error">Не удалось открыть ссылку</string>
+    <string name="calendar_preview_hint">Введите секретный код, чтобы увидеть инструкцию для входа.</string>
     <string name="calendar_note_title">Название заметки</string>
     <string name="calendar_note_body">Текст заметки</string>
     <string name="calendar_all_day">Весь день</string>

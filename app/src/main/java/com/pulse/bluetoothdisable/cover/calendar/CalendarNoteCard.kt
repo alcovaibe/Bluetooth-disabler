@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pulse.bluetoothdisable.R
@@ -68,7 +69,7 @@ internal fun CalendarNoteCard(
                 Text(if (note.isAllDay) stringResource(R.string.calendar_all_day) else "${note.startTime} – ${note.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (note.reminder != "none") Text(stringResource(calendarReminderLabel(note.reminder)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = onEdit, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                    FilledTonalButton(modifier = Modifier.weight(1f, fill = false), onClick = onEdit, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp)) {
                         Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.calendar_edit_short))
@@ -77,10 +78,10 @@ internal fun CalendarNoteCard(
                         Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.calendar_delete))
                     }
                     Box {
-                        IconButton(onClick = { expanded = true }, enabled = !busy) {
+                        IconButton(onClick = { expanded = true }, enabled = !busy, modifier = Modifier.testTag("calendar_more")) {
                             Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.calendar_show_note_actions))
                         }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        DropdownMenu(shape = RoundedCornerShape(16.dp), expanded = expanded, onDismissRequest = { expanded = false }) {
                             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_copy_text)) }, onClick = {
                                 (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("", note.body))
                                 Toast.makeText(context, copied, Toast.LENGTH_SHORT).show(); expanded = false

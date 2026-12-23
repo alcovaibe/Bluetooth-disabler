@@ -196,6 +196,13 @@
     <string name="calendar_how_it_works">How it works</string>
     <string name="calendar_dynamic_instructions">In Calendar mode, open %1$s, create and save a note containing “%2$s”, then tap it to open Device protection.</string>
     <string name="calendar_search_notes">Search text, category or #tag</string>
+    <string name="calendar_link">Link</string>
+    <string name="calendar_undo">Undo</string>
+    <string name="calendar_redo">Redo</string>
+    <string name="calendar_url">Web address</string>
+    <string name="calendar_unlink">Remove link</string>
+    <string name="calendar_link_error">Cannot open link</string>
+    <string name="calendar_preview_hint">Enter the secret code to preview the instructions.</string>
     <string name="calendar_note_title">Note title</string>
     <string name="calendar_note_body">Note text</string>
     <string name="calendar_all_day">All day</string>

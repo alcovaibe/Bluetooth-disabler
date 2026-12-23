@@ -1,13 +1,19 @@
 package com.pulse.bluetoothdisable.cover.calendar
 
 /** UTF-16 offsets refer to the unformatted note body, never to the access verifier. */
-data class CalendarTextSpan(val start: Int, val end: Int, val style: String)
+data class CalendarTextSpan(val start: Int, val end: Int, val style: String, val url: String = "")
 
 internal object CalendarTextStyles {
     val supported = setOf("bold", "italic", "underline", "strike")
 
+    fun validUrl(value: String): Boolean {
+        if (value.length !in 1..2048) return false
+        val uri = runCatching { java.net.URI(value) }.getOrNull() ?: return false
+        return uri.scheme?.lowercase() in setOf("https", "http") && uri.host != null && uri.userInfo == null
+    }
+
     fun valid(spans: List<CalendarTextSpan>, length: Int): List<CalendarTextSpan> =
-        spans.filter { it.style in supported && it.start >= 0 && it.end <= length && it.start < it.end }
+        spans.filter { (it.style in supported || (it.style == "link" && validUrl(it.url))) && it.start >= 0 && it.end <= length && it.start < it.end }
 
     /** Keep spans wholly outside an edit; discard intersecting spans rather than misapply style. */
     fun afterEdit(old: String, new: String, spans: List<CalendarTextSpan>): List<CalendarTextSpan> {

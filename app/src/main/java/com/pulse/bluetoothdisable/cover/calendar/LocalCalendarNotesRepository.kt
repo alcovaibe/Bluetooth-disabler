@@ -89,7 +89,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     styles = item.optJSONArray("styles")?.let { array ->
                         CalendarTextStyles.valid((0 until array.length()).mapNotNull { index ->
                             array.optJSONObject(index)?.let { span ->
-                                CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""))
+                                CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""), span.optString("url", ""))
                             }
                         }, item.getString("text").length)
                     } ?: emptyList(),
@@ -120,6 +120,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     put("styles", JSONArray().apply {
                         note.styles.forEach { span -> put(JSONObject().apply {
                             put("start", span.start); put("end", span.end); put("style", span.style)
+                            if (span.style == "link") put("url", span.url)
                         }) }
                     })
                 })

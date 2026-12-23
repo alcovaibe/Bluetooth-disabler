@@ -10,6 +10,11 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatItalic
 import androidx.compose.material.icons.rounded.FormatUnderlined
@@ -116,15 +121,16 @@ fun CalendarScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = viewModel::add,
-                modifier = Modifier.semantics { contentDescription = addDescription },
+                modifier = Modifier.testTag("calendar_add").semantics { contentDescription = addDescription },
             ) {
                 Text("+", style = MaterialTheme.typography.headlineMedium)
             }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(bottom = 80.dp)
+                .testTag(if (state.loading) "calendar_loading" else "calendar_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (searchingNotes) item {
@@ -172,16 +178,17 @@ fun CalendarScreen(
                                     onClick = { viewModel.select(date) },
                                     shape = CircleShape,
                                     color = if (selected) {
-                                        MaterialTheme.colorScheme.primaryContainer
+                                        MaterialTheme.colorScheme.primary
                                     } else {
                                         MaterialTheme.colorScheme.surfaceContainerHigh
                                     },
+                                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     border = if (date == today) {
                                         BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
                                     } else {
                                         null
                                     },
-                                    modifier = Modifier.size(44.dp)
+                                    modifier = Modifier.padding(horizontal = 2.dp).widthIn(max = 44.dp).aspectRatio(1f)
                                         .testTag("calendar_day_$date")
                                         .semantics {
                                             contentDescription = CalendarDates.formatDate(date, locale)
@@ -189,8 +196,8 @@ fun CalendarScreen(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(date.dayOfMonth.toString())
-                                            if (state.notes.any { CalendarRecurrence.occursOn(it, date) }) Text("•", style = MaterialTheme.typography.labelSmall)
+                                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium)
+                                            if (state.notes.any { CalendarRecurrence.occursOn(it, date) }) Box(Modifier.size(4.dp).background(LocalContentColor.current, CircleShape))
                                         }
                                     }
                                 }
@@ -307,14 +314,23 @@ fun CalendarScreen(
     }
 
     state.viewingNote?.let { note ->
+        val context = LocalContext.current
         AlertDialog(
             onDismissRequest = viewModel::closeViewer,
             title = { Text(stringResource(R.string.calendar_note)) },
             text = {
-                Text(
-                    note.text,
-                    modifier = Modifier.fillMaxWidth().testTag("calendar_note_view"),
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(calendarStyledBody(note.body, note.styles, MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth().testTag("calendar_note_view"))
+                    note.styles.filter { it.style == "link" && CalendarTextStyles.validUrl(it.url) }
+                        .map { it.url }.distinct().forEach { url ->
+                            TextButton(onClick = {
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                }.onFailure { Toast.makeText(context, R.string.calendar_link_error, Toast.LENGTH_SHORT).show() }
+                            }) { Text(url) }
+                        }
+                }
             },
             confirmButton = {
                 TextButton(onClick = viewModel::closeViewer) {
@@ -351,7 +367,7 @@ fun CalendarScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarNoteDialog(
     editing: Boolean,
@@ -370,6 +386,37 @@ private fun CalendarNoteDialog(
     val context = LocalContext.current
     val validTime = note.isAllDay || note.startTime < note.endTime
     var bodyValue by remember(note.id) { mutableStateOf(TextFieldValue(text)) }
+    var bodyFocused by remember { mutableStateOf(false) }
+    var linkSelection by remember { mutableStateOf<TextRange?>(null) }
+    val undo = remember(note.id) { mutableStateListOf<BodySnapshot>() }
+    val redo = remember(note.id) { mutableStateListOf<BodySnapshot>() }
+
+    fun snapshot() = BodySnapshot(bodyValue.copy(composition = null), note.styles)
+    fun checkpoint() {
+        if (undo.size >= 50) undo.removeAt(0)
+        undo.add(snapshot())
+        redo.clear()
+    }
+    fun restore(saved: BodySnapshot) {
+        bodyValue = saved.value
+        onNoteChange { it.copy(styles = saved.styles) }
+        onTextChange(saved.value.text)
+    }
+    fun applyStyle(style: String, range: TextRange, url: String = "") {
+        if (range.collapsed) return
+        checkpoint()
+        val span = CalendarTextSpan(range.min, range.max, style, url)
+        onNoteChange { current ->
+            val styles = current.styles
+            current.copy(styles = when {
+                style == "link" -> styles.filterNot {
+                    it.style == "link" && it.start < range.max && it.end > range.min
+                } + listOfNotNull(span.takeIf { url.isNotBlank() })
+                span in styles -> styles - span
+                else -> styles + span
+            })
+        }
+    }
     var pendingReminder by remember { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val selected = pendingReminder
@@ -382,15 +429,65 @@ private fun CalendarNoteDialog(
     }
     val tagColor = MaterialTheme.colorScheme.primary
     fun updateBody(value: TextFieldValue) {
-        val limited = value.text.take(CalendarNotePolicy.MAX_TEXT_LENGTH)
-        val adjusted = CalendarTextStyles.afterEdit(bodyValue.text, limited, note.styles)
-        if (limited != bodyValue.text) onNoteChange { it.copy(styles = adjusted) }
-        bodyValue = value.copy(
-            annotatedString = androidx.compose.ui.text.AnnotatedString(limited),
-            selection = TextRange(value.selection.start.coerceIn(0, limited.length), value.selection.end.coerceIn(0, limited.length)),
-            composition = if (value.text.length == limited.length) value.composition else null,
+        if (value.text.length > CalendarNotePolicy.MAX_TEXT_LENGTH) return
+        if (value.text != bodyValue.text) {
+            val adjusted = CalendarTextStyles.afterEdit(bodyValue.text, value.text, note.styles)
+            checkpoint()
+            onNoteChange { it.copy(styles = adjusted) }
+        }
+        bodyValue = value
+        if (value.text != text) onTextChange(value.text)
+    }
+    fun insert(token: String) {
+        val cursor = bodyValue.selection.max
+        val prefix = bodyValue.text.take(cursor)
+        val separator = when {
+            prefix.isEmpty() || prefix.endsWith("\n") -> ""
+            token == "#" -> if (prefix.endsWith(" ")) "" else " "
+            else -> "\n"
+        }
+        val added = separator + token
+        val next = prefix + added + bodyValue.text.drop(cursor)
+        if (next.length <= CalendarNotePolicy.MAX_TEXT_LENGTH) {
+            updateBody(TextFieldValue(next, selection = TextRange(cursor + added.length)))
+        }
+    }
+    linkSelection?.let { range ->
+        val previous = note.styles.firstOrNull { it.style == "link" && it.start < range.max && it.end > range.min }
+        val selected = bodyValue.text.substring(range.min, range.max)
+        var url by remember(range) { mutableStateOf(previous?.url ?: selected.takeIf(CalendarTextStyles::validUrl).orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { linkSelection = null },
+            title = { Text(stringResource(R.string.calendar_link)) },
+            text = {
+                Column {
+                    OutlinedTextField(value = url, onValueChange = { url = it.take(2048) }, singleLine = true,
+                        label = { Text(stringResource(R.string.calendar_url)) }, placeholder = { Text("https://") })
+                    if (previous != null) TextButton(onClick = {
+                        applyStyle("link", range)
+                        linkSelection = null
+                    }) { Text(stringResource(R.string.calendar_unlink)) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = CalendarTextStyles.validUrl(url.trim()), onClick = {
+                    applyStyle("link", range, url.trim())
+                    linkSelection = null
+                }) { Text(stringResource(R.string.calendar_save)) }
+            },
+            dismissButton = { TextButton(onClick = { linkSelection = null }) { Text(stringResource(R.string.cancel)) } },
         )
-        if (limited != text) onTextChange(limited)
+    }
+    val formatBar: @Composable () -> Unit = {
+        CalendarFormatBar(
+            selected = bodyFocused && !bodyValue.selection.collapsed && linkSelection == null, busy = busy,
+            remaining = CalendarNotePolicy.MAX_TEXT_LENGTH - bodyValue.text.length,
+            canUndo = undo.isNotEmpty(), canRedo = redo.isNotEmpty(),
+            onFormat = { if (it == "link") linkSelection = bodyValue.selection else applyStyle(it, bodyValue.selection) },
+            onInsert = ::insert,
+            onUndo = { redo.add(snapshot()); restore(undo.removeAt(undo.lastIndex)) },
+            onRedo = { undo.add(snapshot()); restore(redo.removeAt(redo.lastIndex)) },
+        )
     }
     // A partially expanded sheet clips the fixed action row on smaller windows.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -428,78 +525,60 @@ private fun CalendarNoteDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.calendar_all_day))
-                }
-                var repeatMenu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { repeatMenu = true }, enabled = !busy) {
-                        Text(stringResource(calendarRepeatLabel(note.repeatRule)))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.calendar_all_day), style = MaterialTheme.typography.bodyMedium)
                     }
-                    DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
-                        CalendarRecurrence.rules.forEach { rule ->
-                            DropdownMenuItem(text = { Text(stringResource(calendarRepeatLabel(rule))) }, onClick = {
-                                repeatMenu = false
-                                onNoteChange { it.copy(repeatRule = rule) }
-                            })
+                    if (!note.isAllDay) {
+                        var timeMenu by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(onClick = { timeMenu = true }, enabled = !busy,
+                                contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                Text("${note.startTime} – ${note.endTime}")
+                            }
+                            DropdownMenu(expanded = timeMenu, onDismissRequest = { timeMenu = false }) {
+                                listOf(true, false).forEach { start ->
+                                    val time = if (start) note.startTime else note.endTime
+                                    val label = stringResource(if (start) R.string.calendar_start else R.string.calendar_end)
+                                    DropdownMenuItem(text = { Text("$label $time") }, onClick = {
+                                        timeMenu = false
+                                        val parts = time.split(":")
+                                        TimePickerDialog(context, { _, h, m ->
+                                            val selected = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
+                                            onNoteChange { if (start) it.copy(startTime = selected) else it.copy(endTime = selected) }
+                                        }, parts.getOrNull(0)?.toIntOrNull() ?: 9, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
+                                    })
+                                }
+                            }
                         }
                     }
-                }
-                if (!note.isAllDay) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(true, false).forEach { start ->
-                            val time = if (start) note.startTime else note.endTime
-                            OutlinedButton(onClick = {
-                                val parts = time.split(":")
-                                TimePickerDialog(context, { _, h, m ->
-                                    val selected = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
-                                    onNoteChange { if (start) it.copy(startTime = selected) else it.copy(endTime = selected) }
-                                }, parts.getOrNull(0)?.toIntOrNull() ?: 9, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
-                            }) { Text((if (start) stringResource(R.string.calendar_start) else stringResource(R.string.calendar_end)) + " " + time) }
+                    var repeatMenu by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { repeatMenu = true }, enabled = !busy) {
+                            Text(stringResource(calendarRepeatLabel(note.repeatRule)))
+                        }
+                        DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
+                            CalendarRecurrence.rules.forEach { rule ->
+                                DropdownMenuItem(text = { Text(stringResource(calendarRepeatLabel(rule))) }, onClick = {
+                                    repeatMenu = false
+                                    onNoteChange { it.copy(repeatRule = rule) }
+                                })
+                            }
                         }
                     }
                 }
                 OutlinedTextField(value = bodyValue, onValueChange = ::updateBody, enabled = !busy,
                     label = { Text(stringResource(R.string.calendar_note_body)) },
-                    modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { bodyFocused = it.isFocused }.testTag("calendar_note_text"), minLines = 3, maxLines = 6,
                     visualTransformation = VisualTransformation { source ->
                         TransformedText(calendarStyledBody(source.text, note.styles, tagColor), OffsetMapping.Identity)
                     },
                     isError = noteError != null || failed,
                     supportingText = { Text("${bodyValue.text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
-                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    val formats = listOf(
-                        Triple("bold", Icons.Rounded.FormatBold, R.string.calendar_format_bold),
-                        Triple("italic", Icons.Rounded.FormatItalic, R.string.calendar_format_italic),
-                        Triple("underline", Icons.Rounded.FormatUnderlined, R.string.calendar_format_underline),
-                        Triple("strike", Icons.Rounded.FormatStrikethrough, R.string.calendar_format_strike),
-                    )
-                    formats.forEach { (style, icon, label) ->
-                        IconButton(enabled = !busy && !bodyValue.selection.collapsed, onClick = {
-                            val start = bodyValue.selection.min
-                            val end = bodyValue.selection.max
-                            onNoteChange { current ->
-                                val span = CalendarTextSpan(start, end, style)
-                                current.copy(styles = if (span in current.styles) current.styles - span else current.styles + span)
-                            }
-                        }) { Icon(icon, contentDescription = stringResource(label)) }
-                    }
-                    TextButton(onClick = {
-                        val insert = if (bodyValue.text.isEmpty() || bodyValue.text.endsWith("\n")) "• " else "\n• "
-                        val next = bodyValue.text + insert
-                        updateBody(TextFieldValue(next, selection = TextRange(next.length)))
-                    }, enabled = !busy && bodyValue.text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
-                        Text(stringResource(R.string.calendar_insert_list))
-                    }
-                    TextButton(onClick = {
-                        val next = bodyValue.text + if (bodyValue.text.isEmpty() || bodyValue.text.endsWith(" ")) "#" else " #"
-                        updateBody(TextFieldValue(next, selection = TextRange(next.length)))
-                    }, enabled = !busy && bodyValue.text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
-                        Text(stringResource(R.string.calendar_insert_tag))
-                    }
-                }
+                if (!bodyFocused) formatBar()
                 Text(stringResource(R.string.calendar_category), style = MaterialTheme.typography.titleSmall)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("work", "personal", "important", "ideas").forEach { category ->
@@ -539,6 +618,7 @@ private fun CalendarNoteDialog(
                 noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
                 if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
             }
+            if (bodyFocused) Box(Modifier.padding(horizontal = 16.dp)) { formatBar() }
             // Keep the actions outside the scrolling content so the keyboard cannot hide them.
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
@@ -579,3 +659,69 @@ private fun calendarNoteErrorText(error: CalendarNotePolicy.Violation): String =
             CalendarNotePolicy.Violation.DATE_LIMIT -> R.string.calendar_note_limit
         },
     )
+
+private data class BodySnapshot(val value: TextFieldValue, val styles: List<CalendarTextSpan>)
+
+@Composable
+private fun CalendarFormatBar(
+    selected: Boolean,
+    busy: Boolean,
+    remaining: Int,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    onFormat: (String) -> Unit,
+    onInsert: (String) -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val styles = listOf(
+        Triple("bold", Icons.Rounded.FormatBold, R.string.calendar_format_bold),
+        Triple("italic", Icons.Rounded.FormatItalic, R.string.calendar_format_italic),
+        Triple("underline", Icons.Rounded.FormatUnderlined, R.string.calendar_format_underline),
+        Triple("strike", Icons.Rounded.FormatStrikethrough, R.string.calendar_format_strike),
+        Triple("link", Icons.Rounded.Link, R.string.calendar_link),
+    )
+    Box(Modifier.fillMaxWidth().testTag("calendar_format_bar"), contentAlignment = Alignment.Center) {
+        if (selected) {
+            // Reserve the toolbar height so the IME and the text field stay in place.
+            Spacer(Modifier.height(48.dp))
+            Popup(alignment = Alignment.Center) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = RoundedCornerShape(14.dp),
+                    shadowElevation = 4.dp,
+                ) {
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        styles.forEach { (style, icon, label) ->
+                            IconButton(enabled = !busy, onClick = { onFormat(style) }) {
+                                Icon(icon, contentDescription = stringResource(label))
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = !busy && remaining >= 3, onClick = { onInsert("• ") }) {
+                        Text(stringResource(R.string.calendar_insert_list))
+                    }
+                    TextButton(enabled = !busy && remaining >= 2, onClick = { onInsert("#") }) {
+                        Text(stringResource(R.string.calendar_insert_tag))
+                    }
+                    IconButton(enabled = canUndo && !busy, onClick = onUndo) {
+                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.calendar_undo))
+                    }
+                    IconButton(enabled = canRedo && !busy, onClick = onRedo) {
+                        Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.calendar_redo))
+                    }
+                }
+            }
+        }
+    }
+}

@@ -19,6 +19,13 @@ class CalendarTextStylesTest {
             CalendarTextStyles.afterEdit("abcdef", "abcdeXf", spans))
     }
 
+    @Test fun onlyWebLinksSurviveTrimmingAndValidation() {
+        val link = CalendarTextSpan(1, 4, "link", "https://example.org/path")
+        val spans = listOf(link, link.copy(url = "file:///test"), link.copy(url = "https://user@example.org"),
+            link.copy(url = "javascript:alert(1)"), link.copy(url = "http://"))
+        assertEquals(listOf(link.copy(start = 0, end = 3)), CalendarTextStyles.trim(" abc ", spans))
+    }
+
     @Test fun rejectsUnknownAndOutOfBoundsStyles() {
         assertEquals(listOf(CalendarTextSpan(0, 1, "bold")), CalendarTextStyles.valid(
             listOf(CalendarTextSpan(0, 1, "bold"), CalendarTextSpan(-1, 2, "bold"),

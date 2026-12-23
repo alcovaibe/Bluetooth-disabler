@@ -16,6 +16,7 @@ internal fun calendarStyledBody(text: String, spans: List<CalendarTextSpan>, tag
             val style = when (span.style) {
                 "bold" -> SpanStyle(fontWeight = FontWeight.Bold)
                 "italic" -> SpanStyle(fontStyle = FontStyle.Italic)
+                "link" -> SpanStyle(color = tagColor, textDecoration = TextDecoration.Underline)
                 "underline" -> SpanStyle(textDecoration = TextDecoration.Underline)
                 "strike" -> SpanStyle(textDecoration = TextDecoration.LineThrough)
                 else -> return@forEach

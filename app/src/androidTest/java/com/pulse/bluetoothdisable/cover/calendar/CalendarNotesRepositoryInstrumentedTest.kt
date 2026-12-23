@@ -83,7 +83,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals("secret", old.body)
         assertEquals("", old.title)
         val changed = repository.saveNote(old.copy(title = "Title", category = "work", tags = listOf("#tag"), isPinned = true,
-            styles = listOf(CalendarTextSpan(0, 6, "bold"))))
+            styles = listOf(CalendarTextSpan(0, 6, "bold"), CalendarTextSpan(0, 6, "link", "https://example.org"))))
         val restored = LocalCalendarNotesRepository(context).notes().single()
         assertEquals(changed, restored)
     }
@@ -125,7 +125,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         val drafts = CalendarDraftStore(context)
         val editor = CalendarNote("", date, "draft", 0, 0, title = "Private title",
             isAllDay = false, startTime = "14:00", endTime = "15:00", repeatRule = "weekly",
-            category = "work", reminder = "15_min", styles = listOf(CalendarTextSpan(0, 5, "bold")))
+            category = "work", reminder = "15_min", styles = listOf(CalendarTextSpan(0, 5, "bold"), CalendarTextSpan(0, 5, "link", "https://example.org")))
         drafts.putRich(date, null, "draft", editor)
         val reopened = CalendarDraftStore(context).draft(date)!!
         assertEquals("draft", reopened.text)

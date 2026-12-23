@@ -85,43 +85,49 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        modifier = Modifier.testTag("cover_mode_bottom_sheet"),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().testTag("cover_mode_bottom_sheet").navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Surface(modifier = Modifier.align(Alignment.BottomEnd), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(22.dp).padding(4.dp))
+                    }
                 }
-                Surface(modifier = Modifier.align(Alignment.BottomEnd), shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(22.dp).padding(4.dp))
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.calendar_cover_confirm_title), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.calendar_cover_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf(
-                        Icons.Rounded.DateRange to R.string.calendar_step_date,
-                        Icons.Rounded.EditNote to R.string.calendar_step_note,
-                        Icons.Rounded.TouchApp to R.string.calendar_step_tap,
-                    ).forEach { (icon, label) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(label))
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.calendar_cover_confirm_title), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.calendar_cover_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(
+                            Icons.Rounded.DateRange to R.string.calendar_step_date,
+                            Icons.Rounded.EditNote to R.string.calendar_step_note,
+                            Icons.Rounded.TouchApp to R.string.calendar_step_tap,
+                        ).forEach { (icon, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(12.dp))
+                                Text(stringResource(label))
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.calendar_cover_discreet), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(16.dp))
             }
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.calendar_cover_discreet), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
                 Button(onClick = onContinue, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.continue_action)) }
@@ -169,7 +175,7 @@ private fun CalendarSetupScreen(
                     Text(CalendarDates.formatDate(date, locale))
                     Text(stringResource(R.string.calendar_secret_date_hint), style = MaterialTheme.typography.bodySmall)
                 }
-                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null)
+                Icon(painterResource(R.drawable.ic_expand_more), contentDescription = null, modifier = Modifier.size(24.dp))
             }
             Text(stringResource(R.string.calendar_secret_code_title), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -189,7 +195,8 @@ private fun CalendarSetupScreen(
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.calendar_how_it_works), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.calendar_dynamic_instructions, CalendarDates.formatDate(date, locale), CalendarAccessPolicy.normalize(text)))
+                    Text(if (text.isBlank()) stringResource(R.string.calendar_preview_hint)
+                        else stringResource(R.string.calendar_dynamic_instructions, CalendarDates.formatDate(date, locale), CalendarAccessPolicy.normalize(text)))
                 }
             }
             if (failed) Text(stringResource(R.string.calendar_setup_failed), color = MaterialTheme.colorScheme.error)

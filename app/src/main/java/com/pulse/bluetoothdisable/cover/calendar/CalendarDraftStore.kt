@@ -74,7 +74,7 @@ class CalendarDraftStore(context: Context) {
                         styles = saved.optJSONArray("styles")?.let { styles ->
                             CalendarTextStyles.valid((0 until styles.length()).mapNotNull { index ->
                                 styles.optJSONObject(index)?.let { span ->
-                                    CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""))
+                                    CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""), span.optString("url", ""))
                                 }
                             }, text.length)
                         } ?: emptyList(),
@@ -109,6 +109,7 @@ class CalendarDraftStore(context: Context) {
                         put("styles", JSONArray().apply {
                             note.styles.forEach { span -> put(JSONObject().apply {
                                 put("start", span.start); put("end", span.end); put("style", span.style)
+                                if (span.style == "link") put("url", span.url)
                             }) }
                         })
                     }) }
