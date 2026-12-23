@@ -83,7 +83,7 @@ internal object CalendarReminder {
             .setInputData(workDataOf(NOTE_ID to note.id, REVISION to note.updatedAt, OCCURRENCE to plan.date.toString()))
             .setInitialDelay(Duration.between(now, plan.due).toMillis().coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .addTag(ALL_TAG).addTag(tag(note.id)).build()
-        WorkManager.getInstance(context).enqueueUniqueWork("${tag(note.id)}-${plan.date}", ExistingWorkPolicy.KEEP, request).result.get()
+        WorkManager.getInstance(context).enqueueUniqueWork("${tag(note.id)}-${note.updatedAt}-${plan.date}", ExistingWorkPolicy.KEEP, request).result.get()
     }
 
     fun enqueueReschedule(context: Context) {
@@ -127,10 +127,13 @@ class CalendarReminderWorker(context: Context, params: WorkerParameters) : Corou
         val date = CalendarReminder.occurrence(workerParams) ?: return Result.failure()
         val note = try { LocalCalendarNotesRepository(applicationContext).notes().firstOrNull { it.id == id } }
             catch (_: Exception) { return Result.retry() } ?: return Result.success()
-        if (note.updatedAt != CalendarReminder.revision(workerParams) || !CalendarRecurrence.occursOn(note, date)) return Result.success()
+        if (isStopped || note.updatedAt != CalendarReminder.revision(workerParams) || !CalendarRecurrence.occursOn(note, date)) return Result.success()
         if (CoverModeStore(applicationContext).activeMode() == CoverMode.CALENDAR) CalendarReminder.deliver(applicationContext, note)
         return try {
-            CalendarReminder.schedule(applicationContext, note, Instant.now())
+            if (isStopped) return Result.success()
+            val current = LocalCalendarNotesRepository(applicationContext).notes().firstOrNull { it.id == id } ?: return Result.success()
+            if (current.updatedAt != note.updatedAt || isStopped) return Result.success()
+            CalendarReminder.schedule(applicationContext, current, Instant.now())
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }
@@ -148,9 +151,8 @@ class CalendarReminderRescheduleReceiver : BroadcastReceiver() {
 
 class CalendarRescheduleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (CoverModeStore(applicationContext).activeMode() != CoverMode.CALENDAR) return Result.success()
         return try {
-            LocalCalendarNotesRepository(applicationContext).notes().forEach { note ->
+            LocalCalendarNotesRepository(applicationContext).notes().filter { it.reminder != "none" }.forEach { note ->
                 if (isStopped) return Result.retry()
                 CalendarReminder.update(applicationContext, note)
             }
