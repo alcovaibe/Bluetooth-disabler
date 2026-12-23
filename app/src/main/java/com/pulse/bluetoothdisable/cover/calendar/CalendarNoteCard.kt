@@ -64,8 +64,9 @@ internal fun CalendarNoteCard(
                 }
                 if (dateLabel != null) Text(dateLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (note.title.isNotBlank()) Text(note.title, style = MaterialTheme.typography.titleMedium)
-                Text(note.body, style = MaterialTheme.typography.bodyLarge)
+                Text(calendarStyledBody(note.body, note.styles, MaterialTheme.colorScheme.primary), style = MaterialTheme.typography.bodyLarge)
                 Text(if (note.isAllDay) stringResource(R.string.calendar_all_day) else "${note.startTime} – ${note.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (note.reminder != "none") Text(stringResource(calendarReminderLabel(note.reminder)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(onClick = onEdit, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp)) {
                         Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))

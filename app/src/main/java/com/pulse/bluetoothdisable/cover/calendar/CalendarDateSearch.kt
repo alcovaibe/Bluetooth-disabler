@@ -75,7 +75,7 @@ internal fun CalendarDateSearch(
                         loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         failed -> Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
                         else -> {
-                            val matches = notes.filter { it.date == found }
+                            val matches = notes.filter { CalendarRecurrence.occursOn(it, found) }
                             if (matches.isEmpty()) Text(stringResource(R.string.calendar_no_notes))
                             LazyColumn(
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp),

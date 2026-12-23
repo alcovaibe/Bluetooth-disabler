@@ -34,7 +34,6 @@ import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.cover.CoverMode
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.cover.CoverModeNavigator
-import com.pulse.bluetoothdisable.ui.CoverModeBottomSheet
 import com.pulse.bluetoothdisable.ui.coverSetupFieldShape
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import java.time.LocalDate
@@ -79,12 +78,19 @@ class CalendarCoverSetupActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
-    CoverModeBottomSheet(onDismiss = onDismiss) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(Modifier.width(48.dp).height(4.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.outline) {}
-            Spacer(Modifier.height(20.dp))
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.testTag("cover_mode_bottom_sheet"),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                     Icon(Icons.Rounded.DateRange, contentDescription = null, modifier = Modifier.padding(18.dp), tint = MaterialTheme.colorScheme.primary)

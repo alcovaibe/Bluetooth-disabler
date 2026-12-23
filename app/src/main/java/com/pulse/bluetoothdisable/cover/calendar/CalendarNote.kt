@@ -17,6 +17,7 @@ data class CalendarNote(
     val tags: List<String> = emptyList(),
     val reminder: String = "none",
     val isPinned: Boolean = false,
+    val styles: List<CalendarTextSpan> = emptyList(),
 ) {
     val body: String get() = text
 }

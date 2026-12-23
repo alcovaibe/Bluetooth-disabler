@@ -40,6 +40,15 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.BluetoothDisable">
 
+        <receiver android:name=".cover.calendar.CalendarReminderRescheduleReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- PHONE_STATE is a protected system broadcast, sent by the telephony process. -->
         <receiver android:name=".policy.MicrophonePhoneStateReceiver" android:exported="true">
             <intent-filter>

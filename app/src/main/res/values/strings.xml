@@ -221,4 +221,23 @@
     <string name="calendar_insert_tag">#tag</string>
     <string name="calendar_voice_input">Voice input</string>
     <string name="calendar_voice_input_soon">Voice input will be available soon</string>
+    <string name="calendar_format_bold">Bold</string>
+    <string name="calendar_format_italic">Italic</string>
+    <string name="calendar_format_underline">Underline</string>
+    <string name="calendar_format_strike">Strikethrough</string>
+    <string name="calendar_repeat_none">Do not repeat</string>
+    <string name="calendar_repeat_daily">Every day</string>
+    <string name="calendar_repeat_weekly">Every week</string>
+    <string name="calendar_repeat_monthly">Every month</string>
+    <string name="calendar_repeat_yearly">Every year</string>
+    <string name="calendar_reminder">Reminder</string>
+    <string name="calendar_reminder_none">None</string>
+    <string name="calendar_reminder_at_start">At start time</string>
+    <string name="calendar_reminder_15">15 minutes before</string>
+    <string name="calendar_reminder_60">1 hour before</string>
+    <string name="calendar_reminder_approximate">Delivery may be delayed by Android. All-day notes use 9:00.</string>
+    <string name="calendar_reminder_permission_required">Enable notifications to use reminders</string>
+    <string name="calendar_reminder_channel">Calendar reminders</string>
+    <string name="calendar_reminder_notification">Calendar note reminder</string>
+    <string name="calendar_reminder_error">Could not schedule or cancel a reminder. Try again.</string>
 </resources>

@@ -82,7 +82,8 @@ class CalendarNotesRepositoryInstrumentedTest {
         val old = repository.notes().single()
         assertEquals("secret", old.body)
         assertEquals("", old.title)
-        val changed = repository.saveNote(old.copy(title = "Title", category = "work", tags = listOf("#tag"), isPinned = true))
+        val changed = repository.saveNote(old.copy(title = "Title", category = "work", tags = listOf("#tag"), isPinned = true,
+            styles = listOf(CalendarTextSpan(0, 6, "bold"))))
         val restored = LocalCalendarNotesRepository(context).notes().single()
         assertEquals(changed, restored)
     }

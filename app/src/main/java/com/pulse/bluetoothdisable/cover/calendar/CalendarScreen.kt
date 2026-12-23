@@ -10,13 +10,25 @@ import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatItalic
+import androidx.compose.material.icons.rounded.FormatUnderlined
+import androidx.compose.material.icons.rounded.FormatStrikethrough
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
+import android.Manifest
 import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -173,7 +190,7 @@ fun CalendarScreen(
                                     Box(contentAlignment = Alignment.Center) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(date.dayOfMonth.toString())
-                                            if (state.notes.any { it.date == date }) Text("•", style = MaterialTheme.typography.labelSmall)
+                                            if (state.notes.any { CalendarRecurrence.occursOn(it, date) }) Text("•", style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -204,6 +221,12 @@ fun CalendarScreen(
                     }
                 }
             }
+            if (state.reminderError) {
+                item {
+                    Text(stringResource(R.string.calendar_reminder_error), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = viewModel::retryReminders, enabled = !state.busy) { Text(stringResource(R.string.calendar_retry)) }
+                }
+            }
             if (!state.editorOpen && state.noteError != null) {
                 item {
                     Text(
@@ -213,7 +236,7 @@ fun CalendarScreen(
                 }
             }
             val notes = state.notes.filter { note ->
-                if (query.isBlank()) note.date == state.selectedDate else
+                if (query.isBlank()) CalendarRecurrence.occursOn(note, state.selectedDate) else
                     note.matchesSearch(query)
             }
             item { Text(calendarNoteCount(notes.size, locale.language), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -230,7 +253,10 @@ fun CalendarScreen(
                     note = note,
                     dateLabel = if (query.isBlank()) null else CalendarDates.formatDate(note.date, locale),
                     busy = state.busy,
-                    onClick = { viewModel.click(note, onUnlock) },
+                    onClick = {
+                        if (query.isBlank()) viewModel.click(note, state.selectedDate, onUnlock)
+                        else { viewModel.select(note.date); query = ""; searchingNotes = false }
+                    },
                     onEdit = { viewModel.edit(note) },
                     onDelete = { deleting = note },
                     onMove = { moving = note },
@@ -343,6 +369,29 @@ private fun CalendarNoteDialog(
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
     val validTime = note.isAllDay || note.startTime < note.endTime
+    var bodyValue by remember(note.id) { mutableStateOf(TextFieldValue(text)) }
+    var pendingReminder by remember { mutableStateOf<String?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val selected = pendingReminder
+        pendingReminder = null
+        if (granted && selected != null && NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            onNoteChange { it.copy(reminder = selected) }
+        } else {
+            Toast.makeText(context, R.string.calendar_reminder_permission_required, Toast.LENGTH_LONG).show()
+        }
+    }
+    val tagColor = MaterialTheme.colorScheme.primary
+    fun updateBody(value: TextFieldValue) {
+        val limited = value.text.take(CalendarNotePolicy.MAX_TEXT_LENGTH)
+        val adjusted = CalendarTextStyles.afterEdit(bodyValue.text, limited, note.styles)
+        if (limited != bodyValue.text) onNoteChange { it.copy(styles = adjusted) }
+        bodyValue = value.copy(
+            annotatedString = androidx.compose.ui.text.AnnotatedString(limited),
+            selection = TextRange(value.selection.start.coerceIn(0, limited.length), value.selection.end.coerceIn(0, limited.length)),
+            composition = if (value.text.length == limited.length) value.composition else null,
+        )
+        if (limited != text) onTextChange(limited)
+    }
     // A partially expanded sheet clips the fixed action row on smaller windows.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -384,6 +433,20 @@ private fun CalendarNoteDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.calendar_all_day))
                 }
+                var repeatMenu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { repeatMenu = true }, enabled = !busy) {
+                        Text(stringResource(calendarRepeatLabel(note.repeatRule)))
+                    }
+                    DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
+                        CalendarRecurrence.rules.forEach { rule ->
+                            DropdownMenuItem(text = { Text(stringResource(calendarRepeatLabel(rule))) }, onClick = {
+                                repeatMenu = false
+                                onNoteChange { it.copy(repeatRule = rule) }
+                            })
+                        }
+                    }
+                }
                 if (!note.isAllDay) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(true, false).forEach { start ->
@@ -398,16 +461,42 @@ private fun CalendarNoteDialog(
                         }
                     }
                 }
-                OutlinedTextField(value = text, onValueChange = onTextChange, enabled = !busy,
+                OutlinedTextField(value = bodyValue, onValueChange = ::updateBody, enabled = !busy,
                     label = { Text(stringResource(R.string.calendar_note_body)) },
                     modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
+                    visualTransformation = VisualTransformation { source ->
+                        TransformedText(calendarStyledBody(source.text, note.styles, tagColor), OffsetMapping.Identity)
+                    },
                     isError = noteError != null || failed,
-                    supportingText = { Text("${text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith("\n")) "• " else "\n• ") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
+                    supportingText = { Text("${bodyValue.text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    val formats = listOf(
+                        Triple("bold", Icons.Rounded.FormatBold, R.string.calendar_format_bold),
+                        Triple("italic", Icons.Rounded.FormatItalic, R.string.calendar_format_italic),
+                        Triple("underline", Icons.Rounded.FormatUnderlined, R.string.calendar_format_underline),
+                        Triple("strike", Icons.Rounded.FormatStrikethrough, R.string.calendar_format_strike),
+                    )
+                    formats.forEach { (style, icon, label) ->
+                        IconButton(enabled = !busy && !bodyValue.selection.collapsed, onClick = {
+                            val start = bodyValue.selection.min
+                            val end = bodyValue.selection.max
+                            onNoteChange { current ->
+                                val span = CalendarTextSpan(start, end, style)
+                                current.copy(styles = if (span in current.styles) current.styles - span else current.styles + span)
+                            }
+                        }) { Icon(icon, contentDescription = stringResource(label)) }
+                    }
+                    TextButton(onClick = {
+                        val insert = if (bodyValue.text.isEmpty() || bodyValue.text.endsWith("\n")) "• " else "\n• "
+                        val next = bodyValue.text + insert
+                        updateBody(TextFieldValue(next, selection = TextRange(next.length)))
+                    }, enabled = !busy && bodyValue.text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
                         Text(stringResource(R.string.calendar_insert_list))
                     }
-                    TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith(" ")) "#" else " #") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
+                    TextButton(onClick = {
+                        val next = bodyValue.text + if (bodyValue.text.isEmpty() || bodyValue.text.endsWith(" ")) "#" else " #"
+                        updateBody(TextFieldValue(next, selection = TextRange(next.length)))
+                    }, enabled = !busy && bodyValue.text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
                         Text(stringResource(R.string.calendar_insert_tag))
                     }
                 }
@@ -419,6 +508,33 @@ private fun CalendarNoteDialog(
                             leadingIcon = { Box(Modifier.size(10.dp).background(categoryColor(category), CircleShape)) }, enabled = !busy)
                     }
                 }
+                Text(stringResource(R.string.calendar_reminder), style = MaterialTheme.typography.titleSmall)
+                var reminderMenu by remember { mutableStateOf(false) }
+                Box {
+                    TextButton(onClick = { reminderMenu = true }, enabled = !busy) {
+                        Icon(Icons.Rounded.NotificationsNone, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(calendarReminderLabel(note.reminder)))
+                    }
+                    DropdownMenu(expanded = reminderMenu, onDismissRequest = { reminderMenu = false }) {
+                        CalendarReminder.options.forEach { option ->
+                            DropdownMenuItem(text = { Text(stringResource(calendarReminderLabel(option))) }, onClick = {
+                                reminderMenu = false
+                                when {
+                                    option == "none" -> onNoteChange { it.copy(reminder = option) }
+                                    Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> {
+                                        pendingReminder = option
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                    !NotificationManagerCompat.from(context).areNotificationsEnabled() ->
+                                        Toast.makeText(context, R.string.calendar_reminder_permission_required, Toast.LENGTH_LONG).show()
+                                    else -> onNoteChange { it.copy(reminder = option) }
+                                }
+                            })
+                        }
+                    }
+                }
+                if (note.reminder != "none") Text(stringResource(R.string.calendar_reminder_approximate), style = MaterialTheme.typography.bodySmall)
                 if (!validTime) Text(stringResource(R.string.calendar_time_invalid), color = MaterialTheme.colorScheme.error)
                 noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
                 if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
@@ -430,6 +546,21 @@ private fun CalendarNoteDialog(
             }
         }
     }
+}
+
+internal fun calendarReminderLabel(rule: String): Int = when (rule) {
+    "at_start" -> R.string.calendar_reminder_at_start
+    "15_min" -> R.string.calendar_reminder_15
+    "60_min" -> R.string.calendar_reminder_60
+    else -> R.string.calendar_reminder_none
+}
+
+private fun calendarRepeatLabel(rule: String): Int = when (rule) {
+    "daily" -> R.string.calendar_repeat_daily
+    "weekly" -> R.string.calendar_repeat_weekly
+    "monthly" -> R.string.calendar_repeat_monthly
+    "yearly" -> R.string.calendar_repeat_yearly
+    else -> R.string.calendar_repeat_none
 }
 
 private fun calendarNoteCount(count: Int, language: String): String {

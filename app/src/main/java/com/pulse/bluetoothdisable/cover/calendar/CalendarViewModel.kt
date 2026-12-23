@@ -20,6 +20,7 @@ data class CalendarUiState(
     val notes: List<CalendarNote> = emptyList(),
     val loading: Boolean = true,
     val storageError: Boolean = false,
+    val reminderError: Boolean = false,
     val editorOpen: Boolean = false,
     val editingNote: CalendarNote? = null,
     val editorDate: LocalDate? = null,
@@ -86,7 +87,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                     editingNote = note,
                     editorDate = date,
                     editorText = draft.getOrNull() ?: note?.text.orEmpty(),
-                    editorNote = note ?: CalendarNote("", date, "", 0, 0),
+                    editorNote = note?.let { saved ->
+                        saved.copy(styles = CalendarTextStyles.afterEdit(saved.text, draft.getOrNull() ?: saved.text, saved.styles))
+                    } ?: CalendarNote("", date, "", 0, 0),
                     noteError = null,
                 )
             } else {
@@ -140,11 +143,11 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         uiState = uiState.copy(noteError = null)
     }
 
-    fun click(note: CalendarNote, onUnlock: () -> Unit) {
+    fun click(note: CalendarNote, occurrenceDate: LocalDate = note.date, onUnlock: () -> Unit) {
         if (uiState.busy) return
         uiState = uiState.copy(busy = true, noteError = null)
         viewModelScope.launch {
-            val matches = withContext(Dispatchers.IO) { access.verify(note.date, note.text) }
+            val matches = withContext(Dispatchers.IO) { access.verify(occurrenceDate, note.text) }
             uiState = uiState.copy(busy = false)
             if (matches) {
                 onUnlock()
@@ -160,6 +163,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         val editingId = uiState.editingNote?.id
         val text = uiState.editorText
         val editorNote = uiState.editorNote ?: return
+        val oldReminder = uiState.editingNote?.reminder ?: "none"
         val violation = CalendarNotePolicy.validate(date, text, uiState.notes, editingId)
         if (violation != null) {
             uiState = uiState.copy(noteError = violation)
@@ -175,17 +179,20 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                         date = date, text = text,
                         tags = Regex("#[\\p{L}\\p{N}_]+").findAll(text).map { it.value }.distinct().toList(),
                     )
-                    repository.saveNote(edited, create = editingId == null)
+                    val saved = repository.saveNote(edited, create = editingId == null)
+                    val scheduled = if (oldReminder != "none" || saved.reminder != "none")
+                        runCatching { CalendarReminder.update(getApplication<Application>(), saved) }.isSuccess else true
                     drafts.remove(date, editingId)
-                    repository.notes()
+                    repository.notes() to scheduled
                 }
             }
             val error = result.exceptionOrNull()
             uiState = when {
                 result.isSuccess -> uiState.copy(
-                    notes = result.getOrThrow(),
+                    notes = result.getOrThrow().first,
                     busy = false,
                     storageError = false,
+                    reminderError = uiState.reminderError || !result.getOrThrow().second,
                     editorOpen = false,
                     editingNote = null,
                     editorDate = null,
@@ -204,14 +211,21 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     fun updateNote(note: CalendarNote, create: Boolean = false) {
         if (uiState.busy) return
+        val oldReminder = if (create) "none" else uiState.notes.firstOrNull { it.id == note.id }?.reminder ?: "none"
         uiState = uiState.copy(busy = true, noteError = null)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { repository.saveNote(note, create); repository.notes() }
+                runCatching {
+                    val saved = repository.saveNote(note, create)
+                    val scheduled = if (oldReminder != "none" || saved.reminder != "none")
+                        runCatching { CalendarReminder.update(getApplication<Application>(), saved) }.isSuccess else true
+                    repository.notes() to scheduled
+                }
             }
             val error = result.exceptionOrNull()
             uiState = when {
-                result.isSuccess -> uiState.copy(notes = result.getOrThrow(), busy = false, storageError = false)
+                result.isSuccess -> uiState.copy(notes = result.getOrThrow().first, busy = false, storageError = false,
+                    reminderError = uiState.reminderError || !result.getOrThrow().second)
                 error is CalendarNoteValidationException -> uiState.copy(busy = false, noteError = error.violation)
                 else -> uiState.copy(busy = false, storageError = true)
             }
@@ -225,20 +239,37 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     repository.delete(note.id)
+                    val cancelled = if (note.reminder != "none")
+                        runCatching { CalendarReminder.cancel(getApplication<Application>(), note.id) }.isSuccess else true
                     drafts.remove(note.date, note.id)
-                    repository.notes()
+                    repository.notes() to cancelled
                 }
             }
             uiState = if (result.isSuccess) {
                 uiState.copy(
-                    notes = result.getOrThrow(),
+                    notes = result.getOrThrow().first,
                     busy = false,
                     storageError = false,
+                    reminderError = uiState.reminderError || !result.getOrThrow().second,
                     viewingNote = uiState.viewingNote?.takeUnless { it.id == note.id },
                 )
             } else {
                 uiState.copy(busy = false, storageError = true)
             }
+        }
+    }
+
+    fun retryReminders() {
+        if (uiState.busy) return
+        val notes = uiState.notes
+        uiState = uiState.copy(busy = true)
+        viewModelScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                notes.filter { it.reminder != "none" }.all { note ->
+                    runCatching { CalendarReminder.update(getApplication<Application>(), note) }.isSuccess
+                }
+            }
+            uiState = uiState.copy(busy = false, reminderError = !success)
         }
     }
 

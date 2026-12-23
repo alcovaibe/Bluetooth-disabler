@@ -19,7 +19,9 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     override fun save(date: LocalDate, text: String, id: String?): CalendarNote = synchronized(lock) {
         val existing = id?.let { noteId -> readNotes().firstOrNull { it.id == noteId } }
         require(id == null || existing != null)
-        saveNote(existing?.copy(date = date, text = text) ?: CalendarNote("", date, text, 0, 0), create = id == null)
+        saveNote(existing?.copy(date = date, text = text,
+            styles = CalendarTextStyles.afterEdit(existing.text, text, existing.styles))
+            ?: CalendarNote("", date, text, 0, 0), create = id == null)
     }
 
     override fun saveNote(note: CalendarNote, create: Boolean): CalendarNote = synchronized(lock) {
@@ -36,6 +38,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
         val saved = note.copy(
             id = previous?.id ?: UUID.randomUUID().toString(),
             text = normalized,
+            styles = CalendarTextStyles.trim(note.text, note.styles),
             createdAt = previous?.createdAt ?: timestamp,
             updatedAt = timestamp,
         )
@@ -50,6 +53,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     }
 
     override fun clear() = synchronized(lock) {
+        runCatching { CalendarReminder.cancelAll(appContext) }
         CalendarDraftStore(appContext).clearAll()
         file.delete()
         CalendarNotesCipher.clearKey()
@@ -82,6 +86,13 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     } ?: emptyList(),
                     reminder = item.optString("reminder", "none"),
                     isPinned = item.optBoolean("isPinned", false),
+                    styles = item.optJSONArray("styles")?.let { array ->
+                        CalendarTextStyles.valid((0 until array.length()).mapNotNull { index ->
+                            array.optJSONObject(index)?.let { span ->
+                                CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""))
+                            }
+                        }, item.getString("text").length)
+                    } ?: emptyList(),
                 )
             },
         )
@@ -106,6 +117,11 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     put("tags", JSONArray(note.tags))
                     put("reminder", note.reminder)
                     put("isPinned", note.isPinned)
+                    put("styles", JSONArray().apply {
+                        note.styles.forEach { span -> put(JSONObject().apply {
+                            put("start", span.start); put("end", span.end); put("style", span.style)
+                        }) }
+                    })
                 })
             }
         }.toString()

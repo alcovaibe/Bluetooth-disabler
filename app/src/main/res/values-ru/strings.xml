@@ -220,4 +220,23 @@
     <string name="calendar_insert_tag">#тег</string>
     <string name="calendar_voice_input">Голосовой ввод</string>
     <string name="calendar_voice_input_soon">Голосовой ввод скоро будет доступен</string>
+    <string name="calendar_format_bold">Жирный</string>
+    <string name="calendar_format_italic">Курсив</string>
+    <string name="calendar_format_underline">Подчёркнутый</string>
+    <string name="calendar_format_strike">Зачёркнутый</string>
+    <string name="calendar_repeat_none">Не повторять</string>
+    <string name="calendar_repeat_daily">Каждый день</string>
+    <string name="calendar_repeat_weekly">Каждую неделю</string>
+    <string name="calendar_repeat_monthly">Каждый месяц</string>
+    <string name="calendar_repeat_yearly">Каждый год</string>
+    <string name="calendar_reminder">Напоминание</string>
+    <string name="calendar_reminder_none">Нет</string>
+    <string name="calendar_reminder_at_start">В момент начала</string>
+    <string name="calendar_reminder_15">За 15 минут до начала</string>
+    <string name="calendar_reminder_60">За 1 час до начала</string>
+    <string name="calendar_reminder_approximate">Android может задержать уведомление. Для заметок на весь день используется 9:00.</string>
+    <string name="calendar_reminder_permission_required">Разрешите уведомления для напоминаний</string>
+    <string name="calendar_reminder_channel">Напоминания календаря</string>
+    <string name="calendar_reminder_notification">Напоминание о заметке</string>
+    <string name="calendar_reminder_error">Не удалось настроить или отменить напоминание. Повторите попытку.</string>
 </resources>

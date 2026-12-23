@@ -134,7 +134,7 @@ class CalendarCoverInstrumentedTest {
     @Test fun secretEntryUsesNoteBodyRegardlessOfTitleAndCategory() {
         manager.activateCalendar(date, "access note")
         LocalCalendarNotesRepository(context).saveNote(
-            CalendarNote("", date, "  access note  ", 0, 0, title = "Meeting", category = "work"), create = true,
+            CalendarNote("", date, "  access note  ", 0, 0, title = "Meeting", category = "work", styles = listOf(CalendarTextSpan(2, 8, "bold"))), create = true,
         )
         ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
             scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
@@ -142,6 +142,20 @@ class CalendarCoverInstrumentedTest {
             assertFalse(isMainResumed())
             compose.onNodeWithText("access note").performScrollTo().performClick()
             compose.waitUntil(5_000) { isMainResumed() }
+        }
+    }
+
+    @Test fun repeatedSecretNoteRequiresTheSelectedDateToMatch() {
+        manager.activateCalendar(date, "access note")
+        LocalCalendarNotesRepository(context).saveNote(
+            CalendarNote("", date, "access note", 0, 0, repeatRule = "daily"), create = true,
+        )
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date.plusDays(1)) }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("access note").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("access note").performScrollTo().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("calendar_note_view").fetchSemanticsNodes().isNotEmpty() }
+            assertFalse(isMainResumed())
         }
     }
 
