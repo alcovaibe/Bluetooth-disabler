@@ -166,7 +166,7 @@ class CalendarCoverInstrumentedTest {
                 }
                 throw AssertionError("Calendar note was not saved within 30 seconds: $detail", timeout)
             }
-            compose.onNodeWithText("открой меня").assertIsDisplayed()
+            compose.onNodeWithText("открой меня").performScrollTo().assertIsDisplayed()
             assertFalse(isMainResumed())
             capturePreview("calendar-saved-note.png")
             compose.onNodeWithText("открой меня").performClick()
