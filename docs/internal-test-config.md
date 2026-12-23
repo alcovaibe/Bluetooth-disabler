@@ -15,7 +15,7 @@ API сохраняет адрес **https://bluetoothdisable.app/api/test-config
 
 Перенос исходников сам по себе не меняет действующий Worker. До отдельно согласованного
 переноса реальных настроек в Cloudflare продолжает работать ранее развернутая версия.
-Публичный CI запускает только проверки — не деплоит этот Worker.
+Публичный CI запускает только тесты и dry-run сборку Worker, без реального деплоя.
 - Сайт и Worker `bluetoothdisable` остаются в Bluetooth-Disable-Website.
 - API Worker `bluetoothdisable-internal-config` обслуживает только отдельный маршрут
   `https://bluetoothdisable.app/api/test-config*`. Не заменяет сайт.

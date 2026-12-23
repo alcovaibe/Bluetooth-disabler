@@ -30,7 +30,7 @@ npm ci
 npm test
 npm run build
 ```
-The build is a Wrangler **dry run**. Public CI runs unit tests only; it does not
+The build is a Wrangler **dry run**. Public CI runs unit tests and a dry-run bundle check; it does not
 obtain Cloudflare deployment credentials, execute token generation, or probe production.
 
 To validate actual secret values locally, supply both named variables securely in a
