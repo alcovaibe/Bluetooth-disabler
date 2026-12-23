@@ -87,6 +87,39 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(changed, restored)
     }
 
+    @Test fun duplicateMoveAndPinPreserveMetadata() {
+        val original = repository.saveNote(
+            CalendarNote("", date, "  body #project  ", 0, 0, title = "Title", isAllDay = false,
+                startTime = "14:00", endTime = "15:00", category = "work", tags = listOf("#project")),
+            create = true,
+        )
+        val copy = repository.saveNote(original, create = true)
+        assertTrue(original.id != copy.id)
+        assertEquals(original.text, copy.text)
+        assertEquals(original.title, copy.title)
+        assertEquals(original.tags, copy.tags)
+        assertEquals(original.startTime, copy.startTime)
+        assertEquals(original.endTime, copy.endTime)
+
+        val moved = repository.saveNote(copy.copy(date = date.plusDays(1), isPinned = true))
+        val reopened = LocalCalendarNotesRepository(context).notes()
+        assertEquals(date, reopened.single { it.id == original.id }.date)
+        assertEquals(date.plusDays(1), reopened.single { it.id == copy.id }.date)
+        assertTrue(reopened.first().isPinned)
+        assertEquals(moved, reopened.single { it.id == copy.id })
+    }
+
+    @Test fun movingToFullDayKeepsOriginalNoteUnchanged() {
+        val note = repository.save(date, "Keep me")
+        val target = date.plusDays(1)
+        repeat(CalendarNotePolicy.MAX_NOTES_PER_DATE) { index -> repository.save(target, "target-$index") }
+        val error = assertThrows(CalendarNoteValidationException::class.java) {
+            repository.saveNote(note.copy(date = target))
+        }
+        assertEquals(CalendarNotePolicy.Violation.DATE_LIMIT, error.violation)
+        assertEquals(note, repository.notes().single { it.id == note.id })
+    }
+
     @Test fun encryptedFileCannotBeReadAfterDeviceKeyIsLost() {
         repository.save(date, "открой меня")
         val file = File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME)
