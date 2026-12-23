@@ -178,7 +178,7 @@ private fun CalendarSetupScreen(
                     }
                 },
                 isError = text.isNotEmpty() && !CalendarAccessPolicy.isValid(text),
-                shape = coverSetupFieldShape(), modifier = Modifier.fillMaxWidth(),
+                shape = coverSetupFieldShape(), modifier = Modifier.fillMaxWidth().testTag("calendar_access_text"),
             )
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

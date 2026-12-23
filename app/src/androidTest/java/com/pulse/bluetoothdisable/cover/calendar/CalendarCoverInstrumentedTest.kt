@@ -156,7 +156,16 @@ class CalendarCoverInstrumentedTest {
             compose.onNodeWithContentDescription("Add note").performClick()
             compose.onNodeWithTag("calendar_note_text").performTextInput("открой меня")
             compose.onNodeWithText("Save").performClick()
-            compose.waitUntil(5_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
+            try {
+                compose.waitUntil(30_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
+            } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+                var detail = "activity unavailable"
+                scenario.onActivity { activity ->
+                    val state = ViewModelProvider(activity)[CalendarViewModel::class.java].uiState
+                    detail = "editorOpen=${state.editorOpen}, busy=${state.busy}, storageError=${state.storageError}, noteError=${state.noteError}"
+                }
+                throw AssertionError("Calendar note was not saved within 30 seconds: $detail", timeout)
+            }
             compose.onNodeWithText("открой меня").assertIsDisplayed()
             assertFalse(isMainResumed())
             capturePreview("calendar-saved-note.png")
@@ -197,12 +206,14 @@ class CalendarCoverInstrumentedTest {
 
     @Test fun setupActivatesOnlyAfterFinalConfirmationAndCreatesNoAccessNote() {
         ActivityScenario.launch<CalendarCoverSetupActivity>(Intent(context, CalendarCoverSetupActivity::class.java)).use {
-            compose.onNode(hasSetTextAction()).performTextInput("my calendar text")
-            compose.onNodeWithText("CONTINUE").performClick()
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("calendar_access_text").performScrollTo().performTextInput("ab")
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsNotEnabled()
             assertEquals(CoverMode.DEFAULT, manager.activeMode())
             assertEquals(LauncherStyle.DEFAULT, LauncherIconController(context).selectedStyle())
             assertFalse(CalendarAccessManager(context).hasRule())
-            compose.onNodeWithText("FINISH SETUP").performClick()
+            compose.onNodeWithTag("calendar_access_text").performScrollTo().performTextReplacement("my calendar text")
+            compose.onNodeWithText("FINISH SETUP").performScrollTo().assertIsEnabled().performClick()
             val failureText = context.getString(R.string.calendar_setup_failed)
             var activationFailureReported = false
             // A cold AndroidKeyStore key generation plus launcher alias transition can
