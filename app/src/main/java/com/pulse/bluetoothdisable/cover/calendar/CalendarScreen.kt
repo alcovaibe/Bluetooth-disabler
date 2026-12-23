@@ -340,68 +340,73 @@ private fun CalendarNoteDialog(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
+    val validTime = note.isAllDay || note.startTime < note.endTime
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }) {
-        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(stringResource(if (editing) R.string.calendar_edit_note else R.string.calendar_add_note), style = MaterialTheme.typography.titleLarge)
-                    Text(CalendarDates.formatDate(date, locale) + " • " + date.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            OutlinedTextField(value = note.title, onValueChange = { value -> onNoteChange { it.copy(title = value.take(100)) } },
-                label = { Text(stringResource(R.string.calendar_note_title)) }, enabled = !busy, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.calendar_all_day))
-            }
-            if (!note.isAllDay) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(true, false).forEach { start ->
-                        val time = if (start) note.startTime else note.endTime
-                        OutlinedButton(onClick = {
-                            val parts = time.split(":")
-                            TimePickerDialog(context, { _, h, m ->
-                                val selected = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
-                                onNoteChange { if (start) it.copy(startTime = selected) else it.copy(endTime = selected) }
-                            }, parts.getOrNull(0)?.toIntOrNull() ?: 9, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
-                        }) { Text((if (start) stringResource(R.string.calendar_start) else stringResource(R.string.calendar_end)) + " " + time) }
+        Column(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(stringResource(if (editing) R.string.calendar_edit_note else R.string.calendar_add_note), style = MaterialTheme.typography.titleLarge)
+                        Text(CalendarDates.formatDate(date, locale) + " • " + date.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-            }
-            OutlinedTextField(value = text, onValueChange = onTextChange, enabled = !busy,
-                label = { Text(stringResource(R.string.calendar_note_body)) },
-                modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
-                isError = noteError != null || failed,
-                supportingText = { Text("${text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith("\n")) "• " else "\n• ") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
-                    Text(stringResource(R.string.calendar_insert_list))
+                OutlinedTextField(value = note.title, onValueChange = { value -> onNoteChange { it.copy(title = value.take(100)) } },
+                    label = { Text(stringResource(R.string.calendar_note_title)) }, enabled = !busy, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.calendar_all_day))
                 }
-                TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith(" ")) "#" else " #") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
-                    Text(stringResource(R.string.calendar_insert_tag))
+                if (!note.isAllDay) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(true, false).forEach { start ->
+                            val time = if (start) note.startTime else note.endTime
+                            OutlinedButton(onClick = {
+                                val parts = time.split(":")
+                                TimePickerDialog(context, { _, h, m ->
+                                    val selected = "%02d:%02d".format(java.util.Locale.ROOT, h, m)
+                                    onNoteChange { if (start) it.copy(startTime = selected) else it.copy(endTime = selected) }
+                                }, parts.getOrNull(0)?.toIntOrNull() ?: 9, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
+                            }) { Text((if (start) stringResource(R.string.calendar_start) else stringResource(R.string.calendar_end)) + " " + time) }
+                        }
+                    }
                 }
-            }
-            Text(stringResource(R.string.calendar_category), style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("work", "personal", "important", "ideas").forEach { category ->
-                    FilterChip(selected = note.category == category, onClick = { onNoteChange { it.copy(category = category) } },
-                        label = { Text(stringResource(calendarCategoryLabel(category))) },
-                        leadingIcon = { Box(Modifier.size(10.dp).background(categoryColor(category), CircleShape)) }, enabled = !busy)
+                OutlinedTextField(value = text, onValueChange = onTextChange, enabled = !busy,
+                    label = { Text(stringResource(R.string.calendar_note_body)) },
+                    modifier = Modifier.fillMaxWidth().testTag("calendar_note_text"), minLines = 3, maxLines = 6,
+                    isError = noteError != null || failed,
+                    supportingText = { Text("${text.length} / ${CalendarNotePolicy.MAX_TEXT_LENGTH}") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith("\n")) "• " else "\n• ") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 3) {
+                        Text(stringResource(R.string.calendar_insert_list))
+                    }
+                    TextButton(onClick = { onTextChange(text + if (text.isEmpty() || text.endsWith(" ")) "#" else " #") }, enabled = !busy && text.length <= CalendarNotePolicy.MAX_TEXT_LENGTH - 2) {
+                        Text(stringResource(R.string.calendar_insert_tag))
+                    }
                 }
+                Text(stringResource(R.string.calendar_category), style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("work", "personal", "important", "ideas").forEach { category ->
+                        FilterChip(selected = note.category == category, onClick = { onNoteChange { it.copy(category = category) } },
+                            label = { Text(stringResource(calendarCategoryLabel(category))) },
+                            leadingIcon = { Box(Modifier.size(10.dp).background(categoryColor(category), CircleShape)) }, enabled = !busy)
+                    }
+                }
+                if (!validTime) Text(stringResource(R.string.calendar_time_invalid), color = MaterialTheme.colorScheme.error)
+                noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
+                if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
             }
-            val validTime = note.isAllDay || note.startTime < note.endTime
-            if (!validTime) Text(stringResource(R.string.calendar_time_invalid), color = MaterialTheme.colorScheme.error)
-            noteError?.let { Text(calendarNoteErrorText(it), color = MaterialTheme.colorScheme.error) }
-            if (failed) Text(stringResource(R.string.calendar_storage_error), color = MaterialTheme.colorScheme.error)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Keep the actions outside the scrolling content so the keyboard cannot hide them.
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = onSave, enabled = text.trim().isNotEmpty() && validTime && !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.calendar_save)) }
+                Button(onClick = onSave, enabled = text.trim().isNotEmpty() && validTime && !busy, modifier = Modifier.weight(1f).testTag("calendar_note_save")) { Text(stringResource(R.string.calendar_save)) }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

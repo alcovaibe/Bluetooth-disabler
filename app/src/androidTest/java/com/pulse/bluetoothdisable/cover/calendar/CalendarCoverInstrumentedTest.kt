@@ -155,9 +155,8 @@ class CalendarCoverInstrumentedTest {
             compose.waitUntil(5_000) { compose.onAllNodesWithText("No notes for this date.").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Add note").performClick()
             compose.onNodeWithTag("calendar_note_text").performTextInput("открой меня")
-            // The editor can extend below the keyboard on small and newer emulators.
-            // Scroll the actual button into view before injecting a physical tap.
-            compose.onNodeWithText("Save").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+            // Saving must stay visible and tappable while the text editor has focus.
+            compose.onNodeWithTag("calendar_note_save").assertIsDisplayed().assertIsEnabled().performClick()
             try {
                 compose.waitUntil(30_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
             } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
