@@ -118,6 +118,19 @@ fun CalendarScreen(
                 },
             )
         },
+        snackbarHost = {
+            // The user can add a note from any scroll position, including the end of a long day.
+            if (!state.editorOpen && state.noteError != null) {
+                Snackbar(
+                    modifier = Modifier.padding(12.dp),
+                    action = {
+                        TextButton(onClick = viewModel::clearNoteError) {
+                            Text(stringResource(R.string.calendar_close), color = MaterialTheme.colorScheme.inversePrimary)
+                        }
+                    },
+                ) { Text(calendarNoteErrorText(state.noteError)) }
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = viewModel::add,
@@ -232,14 +245,6 @@ fun CalendarScreen(
                 item {
                     Text(stringResource(R.string.calendar_reminder_error), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = viewModel::retryReminders, enabled = !state.busy) { Text(stringResource(R.string.calendar_retry)) }
-                }
-            }
-            if (!state.editorOpen && state.noteError != null) {
-                item {
-                    Text(
-                        calendarNoteErrorText(state.noteError),
-                        color = MaterialTheme.colorScheme.error,
-                    )
                 }
             }
             val notes = state.notes.filter { note ->

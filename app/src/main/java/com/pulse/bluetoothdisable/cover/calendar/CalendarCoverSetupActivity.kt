@@ -89,7 +89,7 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
     ) {
         Column(
             Modifier.fillMaxWidth().testTag("cover_mode_bottom_sheet").navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
@@ -104,13 +104,13 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
                         Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(22.dp).padding(4.dp))
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.calendar_cover_confirm_title), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.calendar_cover_intro), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
                             Icons.Rounded.DateRange to R.string.calendar_step_date,
                             Icons.Rounded.EditNote to R.string.calendar_step_note,
@@ -124,13 +124,13 @@ fun CalendarCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Uni
                         }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.calendar_cover_discreet), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = onContinue, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.continue_action)) }
+                Button(onClick = onContinue, modifier = Modifier.weight(1.2f), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)) { Text(stringResource(R.string.continue_action)) }
             }
         }
     }
@@ -185,7 +185,7 @@ private fun CalendarSetupScreen(
                 label = { Text(stringResource(R.string.calendar_secret_code_title)) },
                 supportingText = {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.calendar_code_hint), modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.calendar_code_hint), modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Text("${text.length} / ${CalendarAccessPolicy.MAX_LENGTH}")
                     }
                 },
