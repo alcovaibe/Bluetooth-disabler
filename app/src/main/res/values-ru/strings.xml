@@ -218,4 +218,6 @@
     <string name="calendar_no_search_results">Заметок не найдено.</string>
     <string name="calendar_insert_list">Список</string>
     <string name="calendar_insert_tag">#тег</string>
+    <string name="calendar_voice_input">Голосовой ввод</string>
+    <string name="calendar_voice_input_soon">Голосовой ввод скоро будет доступен</string>
 </resources>

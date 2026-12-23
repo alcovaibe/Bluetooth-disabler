@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import android.app.TimePickerDialog
+import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -361,8 +363,22 @@ private fun CalendarNoteDialog(
                         Text(CalendarDates.formatDate(date, locale) + " • " + date.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                OutlinedTextField(value = note.title, onValueChange = { value -> onNoteChange { it.copy(title = value.take(100)) } },
-                    label = { Text(stringResource(R.string.calendar_note_title)) }, enabled = !busy, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    value = note.title,
+                    onValueChange = { value -> onNoteChange { it.copy(title = value.take(100)) } },
+                    label = { Text(stringResource(R.string.calendar_note_title)) },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { Toast.makeText(context, R.string.calendar_voice_input_soon, Toast.LENGTH_SHORT).show() },
+                            enabled = !busy,
+                        ) {
+                            Icon(Icons.Rounded.Mic, contentDescription = stringResource(R.string.calendar_voice_input))
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Switch(checked = note.isAllDay, onCheckedChange = { value -> onNoteChange { it.copy(isAllDay = value) } }, enabled = !busy)
                     Spacer(Modifier.width(8.dp))

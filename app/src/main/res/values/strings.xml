@@ -219,4 +219,6 @@
     <string name="calendar_no_search_results">No matching notes.</string>
     <string name="calendar_insert_list">List</string>
     <string name="calendar_insert_tag">#tag</string>
+    <string name="calendar_voice_input">Voice input</string>
+    <string name="calendar_voice_input_soon">Voice input will be available soon</string>
 </resources>
