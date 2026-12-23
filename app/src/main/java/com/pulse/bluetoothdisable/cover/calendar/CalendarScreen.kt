@@ -341,7 +341,12 @@ private fun CalendarNoteDialog(
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
     val validTime = note.isAllDay || note.startTime < note.endTime
-    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }) {
+    // A partially expanded sheet clips the fixed action row on smaller windows.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onDismiss() },
+        sheetState = sheetState,
+    ) {
         Column(Modifier.fillMaxWidth().imePadding()) {
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())

@@ -156,6 +156,7 @@ class CalendarCoverInstrumentedTest {
             compose.onNodeWithContentDescription("Add note").performClick()
             compose.onNodeWithTag("calendar_note_text").performTextInput("открой меня")
             // Saving must stay visible and tappable while the text editor has focus.
+            capturePreview("calendar-editor-focused.png")
             compose.onNodeWithTag("calendar_note_save").assertIsDisplayed().assertIsEnabled().performClick()
             try {
                 compose.waitUntil(30_000) { compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty() }
