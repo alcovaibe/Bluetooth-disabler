@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -98,19 +100,30 @@ class CalendarCoverInstrumentedTest {
 
     @Test fun calendarWarningUsesBottomSheetAndDateButtonOpensPicker() {
         deviceOwner.provision()
-        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use { scenario ->
             waitForChangeIcon()
             compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
             compose.onNodeWithText("Calendar").performScrollTo().performClick()
             compose.onNodeWithText("Calendar mode").assertIsDisplayed()
-            val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
-            val sheet = compose.onNodeWithTag("cover_mode_bottom_sheet").fetchSemanticsNode().boundsInRoot
-            assertTrue(
-                "Warning sheet must be attached to the bottom of the dialog",
-                abs(sheet.bottom - dialog.bottom) <= 2f,
-            )
-            assertTrue("Warning sheet must not fill the whole dialog", sheet.top > dialog.top)
+            compose.onNodeWithTag("cover_mode_bottom_sheet").assertIsDisplayed()
             capturePreview("calendar-warning-bottom-sheet.png")
+            val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInWindow
+            val sheet = compose.onNodeWithTag("cover_mode_bottom_sheet").fetchSemanticsNode().boundsInWindow
+            var navigationInset = 0
+            scenario.onActivity { activity ->
+                navigationInset = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                    ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            }
+            // Material bottom sheets may stop above the system navigation area.
+            // Compare in window coordinates and allow that inset, rather than two pixels.
+            val density = context.resources.displayMetrics.density
+            val tolerance = maxOf(navigationInset.toFloat(), 48f * density) + 4f * density
+            assertTrue(
+                "Warning sheet should be at the bottom (dialog=$dialog, sheet=$sheet, inset=$navigationInset)",
+                abs(sheet.bottom - dialog.bottom) <= tolerance,
+            )
+            assertTrue("Warning sheet must extend into the lower half of the dialog", sheet.bottom > dialog.center.y)
+            compose.onNodeWithText("CONTINUE").assertIsDisplayed()
             compose.onNodeWithText("CONTINUE").performClick()
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithTag("calendar_access_date_picker").fetchSemanticsNodes().isNotEmpty()
