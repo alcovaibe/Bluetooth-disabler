@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirements_minimum">Minimum requirements</string>
+    <string name="requirements_recommended">Recommended requirements</string>
+    <string name="requirements_compatibility">Compatibility</string>
+    <string name="requirements_app">Application</string>
+    <string name="requirements_camera">Camera</string>
+    <string name="requirements_device_owner">Device Owner</string>
+    <string name="requirements_required">Required</string>
+    <string name="requirements_firmware_note">Availability of assignment depends on the device firmware.</string>
+    <string name="requirements_android_version">Android version</string>
+    <string name="requirements_manufacturer">Manufacturer</string>
+    <string name="requirements_unknown">Could not determine</string>
+    <string name="requirements_status_compatible">Compatible</string>
+    <string name="requirements_status_warning">Compatibility warning</string>
+    <string name="requirements_below_minimum">Android version is below the minimum requirement.</string>
+    <string name="requirements_hardware_missing">The required hardware is not available on this device.</string>
+    <string name="requirements_hardware_unknown">Could not determine hardware availability.</string>
+    <string name="requirements_camera_compatibility">Android 14 uses a separate compatibility mechanism.</string>
+    <string name="requirements_android_not_verified">This Android version is newer than the verified CI range.</string>
+</resources>

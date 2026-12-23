@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_first_title">Добро пожаловать!</string>
+    <string name="pc_first_message">Для использования приложения необходимо ознакомиться с политикой конфиденциальности.</string>
+    <string name="pc_update_title">Обновление политики конфиденциальности</string>
+    <string name="pc_update_message">Политика конфиденциальности была обновлена. Пожалуйста, ознакомьтесь с новой версией и подтвердите согласие.</string>
+    <string name="pc_decline_title">Политика не принята</string>
+    <string name="pc_decline_message">Вы можете ознакомиться с политикой позже. Действующие ограничения устройства и средства восстановления остаются доступны.</string>
+    <string name="pc_read">Ознакомиться</string>
+    <string name="pc_accept">Принять</string>
+    <string name="pc_decline">Отклонить</string>
+    <string name="pc_channel">Обновления политики</string>
+    <string name="pc_notification">Доступна редакция политики конфиденциальности %1$s.</string>
+    <string name="pc_accept_error">Это не последняя проверенная редакция. Повторите попытку, когда обновление будет доступно.</string>
+    <string name="pc_channel_description">Уведомления об изменениях политики конфиденциальности.</string>
+    <string name="pc_stale_edition">Офлайн-копия: редакция %1$d. Актуальная редакция: %2$d. Подключитесь к сети и повторите попытку для принятия текущей политики.</string>
+</resources>

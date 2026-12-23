@@ -142,6 +142,7 @@ class CoverModeManager(context: Context) {
             restore(snapshot)
             throw error
         }
+        if (mode != CoverMode.DEFAULT) com.pulse.bluetoothdisable.privacy.PolicyManager.cancelNotification(appContext)
         cleanup()
     }
 

@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.ui
 
+import com.pulse.bluetoothdisable.policy.Restriction
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,6 @@ import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.privacy.PolicyPdf
-import com.pulse.bluetoothdisable.privacy.GitHubHelpLauncher
 import com.pulse.bluetoothdisable.privacy.PrivacyPolicyActivity
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import com.pulse.bluetoothdisable.ui.theme.AppColors
@@ -108,9 +108,14 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     tourKind: MainTourKind = MainTourKind.NONE,
     onTourDismiss: () -> Unit = {},
+    cardStates: Map<Restriction, ProtectionUiState> = emptyMap(),
+    onCardChange: (Restriction, Boolean?) -> Unit = { _, _ -> },
+    microphoneCallPaused: Boolean = false,
+    onMicrophoneCallAction: (() -> Unit)? = null,
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var provisioningGuideOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val canChangeLauncher = uiState.isDeviceOwner || allowLauncherWithoutDeviceOwner
@@ -151,11 +156,23 @@ fun MainScreen(
         }
     }
 
+    var domainsOpen by rememberSaveable { mutableStateOf(false) }
+    if (domainsOpen && uiState.isDeviceOwner && Restriction.DOMAINS.visible) {
+        com.pulse.bluetoothdisable.domainblocker.DomainBlockerScreen(true) { domainsOpen = false }
+        return
+    }
+
+    if (provisioningGuideOpen) {
+        ProvisioningGuideScreen(onBack = { provisioningGuideOpen = false })
+        return
+    }
+
     if (aboutOpen) {
         AboutAppScreen(
             appVersion = appVersion,
             selectedLanguage = selectedLanguage,
             onBack = { aboutOpen = false },
+            onProvisioningGuide = { provisioningGuideOpen = true },
         )
         return
     }
@@ -163,60 +180,93 @@ fun MainScreen(
     Surface(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().testTag("main_screen").onGloballyPositioned { rootOrigin = it.positionInRoot() }) {
             Box(Modifier.fillMaxSize().then(if (tourActive) Modifier.clearAndSetSemantics { } else Modifier)) {
+                Text(
+                    text = stringResource(R.string.owner_protection_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()
+                        .padding(start = 24.dp, top = 16.dp, end = 72.dp)
+                        .testTag("device_owner_protection_title"),
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding()
-                        .then(if (uiState.isDeviceOwner) Modifier.statusBarsPadding() else Modifier)
+                        .statusBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(start = 24.dp, top = if (uiState.isDeviceOwner) 20.dp else 44.dp,
+                        .padding(start = 24.dp, top = 72.dp,
                             end = 24.dp, bottom = 44.dp),
                     verticalArrangement = if (uiState.isDeviceOwner) Arrangement.Top else Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (uiState.isDeviceOwner) {
-                        Text(
-                            text = stringResource(R.string.owner_protection_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier.fillMaxWidth().padding(end = 56.dp)
-                                .testTag("device_owner_protection_title"),
-                        )
                         Spacer(modifier = Modifier.height(24.dp))
-                        Box(modifier = targetModifier(MainTourTarget.PROTECTION)) {
-                            DeviceOwnerProtectionCard(
-                                uiState = uiState,
-                                onEnableProtection = onEnableProtection,
-                                onDisableProtection = onDisableProtection,
-                                onRefresh = onRefresh,
-                            )
+                        val labels = mapOf(
+                            Restriction.BLUETOOTH to stringResource(R.string.owner_bluetooth_title),
+                            Restriction.CAMERAS to stringResource(R.string.owner_cameras),
+                            Restriction.MICROPHONE to stringResource(R.string.owner_microphone),
+                            Restriction.LOCATION to stringResource(R.string.owner_location),
+                            Restriction.WIFI to stringResource(R.string.owner_wifi),
+                            Restriction.DOMAINS to stringResource(R.string.domain_title),
+                        )
+                        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                        val collator = remember(locale) { java.text.Collator.getInstance(locale) }
+                        val visible = labels.keys.filter { it.visible }.sortedWith { a, b ->
+                            collator.compare(labels.getValue(a), labels.getValue(b))
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
+                        visible.forEach { kind ->
+                            val label = labels.getValue(kind)
+                            when (kind) {
+                                Restriction.BLUETOOTH -> Box(targetModifier(MainTourTarget.PROTECTION)) {
+                                    DeviceOwnerProtectionCard(kind, label, uiState,
+                                        onEnableProtection, onDisableProtection, onRefresh)
+                                }
+                                Restriction.DOMAINS -> androidx.compose.material3.Card(
+                                    onClick = { domainsOpen = true },
+                                    modifier = Modifier.fillMaxWidth().testTag("device_owner_domain_card"),
+                                ) {
+                                    Text(label, Modifier.padding(20.dp), style = MaterialTheme.typography.headlineSmall)
+                                }
+                                else -> DeviceOwnerProtectionCard(
+                                    kind, label, cardStates[kind] ?: ProtectionUiState(),
+                                    onEnableProtection = { onCardChange(kind, true) },
+                                    onDisableProtection = { onCardChange(kind, false) },
+                                    onRefresh = { onCardChange(kind, null) },
+                                    microphoneCallPaused = kind == Restriction.MICROPHONE && microphoneCallPaused,
+                                    onMicrophoneCallAction = if (kind == Restriction.MICROPHONE) onMicrophoneCallAction else null,
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
                     }
 
                     val policyPrefs = remember(context) {
                         context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
                     }
-                    var viewedEdition by remember(policyPrefs) {
-                        mutableIntStateOf(policyPrefs.getInt(PolicyPdf.VIEWED, 0))
+                    var availableEdition by remember(policyPrefs) {
+                        mutableIntStateOf(policyPrefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION))
+                    }
+                    var acceptedEdition by remember(policyPrefs) {
+                        mutableIntStateOf(policyPrefs.getInt(com.pulse.bluetoothdisable.privacy.PolicyManager.ACCEPTED, 0))
                     }
                     DisposableEffect(policyPrefs) {
                         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
-                            viewedEdition = prefs.getInt(PolicyPdf.VIEWED, 0)
+                            availableEdition = prefs.getInt(PolicyPdf.AVAILABLE, PolicyPdf.EDITION)
+                            acceptedEdition = prefs.getInt(com.pulse.bluetoothdisable.privacy.PolicyManager.ACCEPTED, 0)
                         }
                         policyPrefs.registerOnSharedPreferenceChangeListener(listener)
                         onDispose { policyPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
                     }
-                    if (!tourActive && viewedEdition < PolicyPdf.EDITION) {
+                    if (!tourActive && com.pulse.bluetoothdisable.privacy.PolicyManager.publicBuild() && acceptedEdition < availableEdition) {
                         TextButton(onClick = {
                             context.startActivity(PrivacyPolicyActivity.intent(context, selectedLanguage))
                         }) {
-                            Text(stringResource(R.string.privacy_new_edition, PolicyPdf.EDITION))
+                            Text(stringResource(R.string.privacy_new_edition, availableEdition))
                         }
                     }
 
-                    // Keep the entire legacy setup/unmanaged UI unchanged.
+                    // Keep legacy unmanaged states; setup now opens the local guide.
                     if (!uiState.isDeviceOwner) {
                         val statusText = when (uiState.state) {
                             ProtectionState.NOT_PROVISIONED -> null
@@ -239,7 +289,7 @@ fun MainScreen(
                         }
 
                         val messageText = when (uiState.state) {
-                            ProtectionState.NOT_PROVISIONED -> stringResource(R.string.message_not_provisioned)
+                            ProtectionState.NOT_PROVISIONED -> stringResource(R.string.owner_not_assigned)
                             ProtectionState.READY -> stringResource(R.string.message_ready)
                             ProtectionState.ENABLING -> stringResource(R.string.message_enabling)
                             ProtectionState.PROTECTED -> stringResource(R.string.message_protected)
@@ -259,9 +309,8 @@ fun MainScreen(
                         if (uiState.state == ProtectionState.NOT_PROVISIONED) {
                             Spacer(modifier = Modifier.height(8.dp))
                             TextButton(
-                                onClick = {
-                                    GitHubHelpLauncher.open(context, selectedLanguage)
-                                },
+                                onClick = { provisioningGuideOpen = true },
+                                modifier = Modifier.testTag("open_provisioning_guide"),
                             ) {
                                 Text(stringResource(R.string.provisioning_help), color = AppColors.ProvisioningLink)
                             }
@@ -289,13 +338,13 @@ fun MainScreen(
                                 modifier = targetModifier(MainTourTarget.PROTECTION),
                             )
 
-                            ProtectionState.NOT_PROVISIONED,
                             ProtectionState.ERROR -> ActionButton(
                                 text = stringResource(R.string.action_refresh),
                                 onClick = onRefresh,
                                 modifier = targetModifier(MainTourTarget.PROTECTION),
                             )
 
+                            ProtectionState.NOT_PROVISIONED,
                             ProtectionState.ENABLING,
                             ProtectionState.DISABLING,
                             ProtectionState.UNSUPPORTED -> Unit
@@ -365,7 +414,6 @@ fun MainScreen(
                 TourNavigationSheet(
                     targetModifier = ::navTargetModifier,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    showDragHandle = !uiState.isDeviceOwner,
                 )
             }
             val bounds = tourTarget?.let { anchors[it] }?.translate(-rootOrigin)
@@ -384,7 +432,6 @@ fun MainScreen(
 
     if (menuOpen && !tourActive && !aboutOpen) {
         MainNavigationSheet(
-            showDragHandle = !uiState.isDeviceOwner,
             onDismiss = { menuOpen = false },
             onSelect = { destination ->
                 menuOpen = false

@@ -13,6 +13,10 @@ The current implementation supports:
 - date selection;
 - quick return to today's date;
 - creating, editing and deleting notes for specific dates;
+- note titles, bodies, categories, time ranges and tags;
+- bold, italic, underline and strikethrough styles, plus insertion of list markers and tag characters;
+- daily, weekly, monthly and yearly recurrence and local reminders;
+- search across dates by text, category and tags, plus move, copy, pin and share;
 - local note storage;
 - light and dark themes.
 
@@ -49,7 +53,7 @@ Cancelling system authentication or declining the confirmation leaves the active
 
 ## Data storage
 
-Calendar notes are stored locally in encrypted form. `CalendarNotesCipher` uses AES-GCM with an Android Keystore key. The hidden-access rule uses a separate HMAC-SHA256 key.
+Calendar notes are stored locally in encrypted form. Legacy records containing `text` are read with defaults for new fields; saved records retain `text` for compatibility alongside the new data. Secret entry checks the note body independently of the title and category. Styles are stored separately and do not alter the secret verifier. Recurrences begin on the original date; monthly and yearly rules skip nonexistent dates. All-day reminders use 9:00 local time. WorkManager delivers reminders on a best-effort basis, so Android may delay them; notification permission is required. Boot, app update, clock and timezone changes trigger rescheduling. Note bodies are not put into background work data or notifications; tapping a reminder opens the occurrence date without unlocking the main screen. Draft text, formatting and editor settings are encrypted. `CalendarNotesCipher` uses AES-GCM with an Android Keystore key. The hidden-access rule uses a separate HMAC-SHA256 key.
 
 Application data is excluded from Android backup and device-to-device transfer. `DeviceTransferGuard` adds a separate non-exportable Keystore identity and returns migrated app-private state to clean-install state when copied data is detected on another device.
 
@@ -78,4 +82,10 @@ Calendar Cover Mode is covered by unit and instrumentation tests for:
 - the 3-second recovery gesture;
 - compatibility behavior on slower legacy APIs.
 
-Instrumentation tests run in the shared CI compatibility matrix for Android API 26–36.
+Instrumentation tests run in the shared CI compatibility matrix for Android API 26–37.2.
+
+## Editor and UI verification
+
+Selecting text opens a style and link menu above the keyboard. HTTP and HTTPS addresses are stored in the `url` field of encrypted note and draft `link` spans. The viewer opens a URL only on explicit tap. Up to 50 text and style edits are kept in memory while the editor is open. The microphone shows a toast. File attachments are unsupported.
+
+The `russianDarkCalendarActionsRemainAccessible` test opens the card menu by touch and captures `calendar-ru-dark-*.png`. The test script collects screenshots in `app/build/calendar-previews` even on test failure.

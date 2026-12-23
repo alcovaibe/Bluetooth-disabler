@@ -3,7 +3,7 @@ package com.pulse.bluetoothdisable.domainblocker
 import java.net.IDN
 import java.net.URI
 import java.util.Locale
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import com.google.common.net.InternetDomainName
 
 internal data class DomainRule(val domain: String, val enabled: Boolean = true)
 
@@ -27,10 +27,9 @@ internal object DomainNormalizer {
                 it.length !in 1..63 || it.startsWith('-') || it.endsWith('-') ||
                     it.any { c -> c !in 'a'..'z' && c !in '0'..'9' && c != '-' }
             }) return null
-        // OkHttp already ships the Public Suffix List; reject public suffixes, IPs and single labels.
-        val parsed = "https://$ascii/".toHttpUrlOrNull() ?: return null
-        if (parsed.host != ascii || parsed.topPrivateDomain() == null) return null
-        return ascii
+        // Use the same embedded public suffix data on Android and the host JVM.
+        val parsed = runCatching { InternetDomainName.from(ascii) }.getOrNull() ?: return null
+        return ascii.takeIf { parsed.isUnderPublicSuffix }
     }
 }
 

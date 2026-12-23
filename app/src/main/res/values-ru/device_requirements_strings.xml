@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="requirements_minimum">Минимальные требования</string>
+    <string name="requirements_recommended">Рекомендуемые требования</string>
+    <string name="requirements_compatibility">Совместимость</string>
+    <string name="requirements_app">Приложение</string>
+    <string name="requirements_camera">Камера</string>
+    <string name="requirements_device_owner">Device Owner</string>
+    <string name="requirements_required">Требуется</string>
+    <string name="requirements_firmware_note">Назначение зависит от прошивки.</string>
+    <string name="requirements_android_version">Версия Android</string>
+    <string name="requirements_manufacturer">Производитель</string>
+    <string name="requirements_unknown">Не удалось определить</string>
+    <string name="requirements_status_compatible">Совместимо</string>
+    <string name="requirements_status_warning">Предупреждение о совместимости</string>
+    <string name="requirements_below_minimum">Версия Android ниже минимальной.</string>
+    <string name="requirements_hardware_missing">Необходимый аппаратный компонент отсутствует.</string>
+    <string name="requirements_hardware_unknown">Не удалось определить наличие аппаратного компонента.</string>
+    <string name="requirements_camera_compatibility">На Android 14 используется отдельный механизм совместимости.</string>
+    <string name="requirements_android_not_verified">Версия Android новее проверенного в CI диапазона.</string>
+</resources>

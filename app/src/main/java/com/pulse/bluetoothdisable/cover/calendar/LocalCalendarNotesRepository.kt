@@ -17,36 +17,35 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     override fun notes(): List<CalendarNote> = synchronized(lock) { readNotes() }
 
     override fun save(date: LocalDate, text: String, id: String?): CalendarNote = synchronized(lock) {
+        val existing = id?.let { noteId -> readNotes().firstOrNull { it.id == noteId } }
+        require(id == null || existing != null)
+        saveNote(existing?.copy(date = date, text = text,
+            styles = CalendarTextStyles.afterEdit(existing.text, text, existing.styles))
+            ?: CalendarNote("", date, text, 0, 0), create = id == null)
+    }
+
+    override fun saveNote(note: CalendarNote, create: Boolean): CalendarNote = synchronized(lock) {
         val notes = readNotes().toMutableList()
-        val previous = id?.let { noteId -> notes.firstOrNull { it.id == noteId } }
-        require(id == null || previous != null)
-        require(previous == null || previous.date == date) { "Calendar note date cannot be changed" }
-
-        val normalized = CalendarNotePolicy.normalize(text)
-        CalendarNotePolicy.validate(date, normalized, notes, id)?.let { violation ->
-            throw CalendarNoteValidationException(violation)
+        val previous = if (create) null else notes.firstOrNull { it.id == note.id }
+        require(create || previous != null)
+        val normalized = CalendarNotePolicy.normalize(note.text)
+        CalendarNotePolicy.validate(note.date, normalized, notes, previous?.id)?.let {
+            throw CalendarNoteValidationException(it)
         }
-
         val clock = System.currentTimeMillis()
-        val latestStoredTimestamp = notes.maxOfOrNull { note ->
-            maxOf(note.createdAt, note.updatedAt)
-        }
-        val timestamp = if (latestStoredTimestamp != null && clock <= latestStoredTimestamp) {
-            latestStoredTimestamp + 1
-        } else {
-            clock
-        }
-        val note = CalendarNote(
+        val latest = notes.maxOfOrNull { maxOf(it.createdAt, it.updatedAt) }
+        val timestamp = if (latest != null && clock <= latest) latest + 1 else clock
+        val saved = note.copy(
             id = previous?.id ?: UUID.randomUUID().toString(),
-            date = previous?.date ?: date,
             text = normalized,
+            styles = CalendarTextStyles.trim(note.text, note.styles),
             createdAt = previous?.createdAt ?: timestamp,
             updatedAt = timestamp,
         )
-        notes.removeAll { it.id == note.id }
-        notes.add(note)
+        notes.removeAll { it.id == saved.id }
+        notes.add(saved)
         writeNotes(CalendarNotePolicy.sorted(notes))
-        note
+        saved
     }
 
     override fun delete(id: String) = synchronized(lock) {
@@ -54,6 +53,7 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     }
 
     override fun clear() = synchronized(lock) {
+        runCatching { CalendarReminder.cancelAll(appContext) }
         CalendarDraftStore(appContext).clearAll()
         file.delete()
         CalendarNotesCipher.clearKey()
@@ -75,6 +75,24 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     item.getString("text"),
                     item.getLong("createdAt"),
                     item.getLong("updatedAt"),
+                    title = item.optString("title", ""),
+                    isAllDay = item.optBoolean("isAllDay", true),
+                    startTime = item.optString("startTime", "09:00"),
+                    endTime = item.optString("endTime", "10:00"),
+                    repeatRule = item.optString("repeatRule", "none"),
+                    category = item.optString("category", "personal"),
+                    tags = item.optJSONArray("tags")?.let { tags ->
+                        (0 until tags.length()).mapNotNull { tags.optString(it).takeIf(String::isNotEmpty) }
+                    } ?: emptyList(),
+                    reminder = item.optString("reminder", "none"),
+                    isPinned = item.optBoolean("isPinned", false),
+                    styles = item.optJSONArray("styles")?.let { array ->
+                        CalendarTextStyles.valid((0 until array.length()).mapNotNull { index ->
+                            array.optJSONObject(index)?.let { span ->
+                                CalendarTextSpan(span.optInt("start", -1), span.optInt("end", -1), span.optString("style", ""), span.optString("url", ""))
+                            }
+                        }, item.getString("text").length)
+                    } ?: emptyList(),
                 )
             },
         )
@@ -89,6 +107,22 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
                     put("text", note.text)
                     put("createdAt", note.createdAt)
                     put("updatedAt", note.updatedAt)
+                    put("title", note.title)
+                    put("body", note.text)
+                    put("isAllDay", note.isAllDay)
+                    put("startTime", note.startTime)
+                    put("endTime", note.endTime)
+                    put("repeatRule", note.repeatRule)
+                    put("category", note.category)
+                    put("tags", JSONArray(note.tags))
+                    put("reminder", note.reminder)
+                    put("isPinned", note.isPinned)
+                    put("styles", JSONArray().apply {
+                        note.styles.forEach { span -> put(JSONObject().apply {
+                            put("start", span.start); put("end", span.end); put("style", span.style)
+                            if (span.style == "link") put("url", span.url)
+                        }) }
+                    })
                 })
             }
         }.toString()

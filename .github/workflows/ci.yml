@@ -3,7 +3,8 @@ name: Platform CI
 # Do not add paths filters: CI Gate must be reported for every PR.
 on:
   pull_request:
-    branches: [main]
+    # Also validate the stacked QR guide PR before it enters the 1.6.1 integration branch.
+    branches: [main, feature/android-1.6.1-microphone]
   push:
     branches: [main]
   merge_group:

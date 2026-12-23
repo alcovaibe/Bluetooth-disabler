@@ -50,6 +50,17 @@ jobs:
       - name: Use verified Gradle from this CI run
         if: inputs.prepared_gradle
         uses: ./.github/actions/use-gradle-distribution
+      # Temporary: CodeQL currently supports Kotlin versions below 2.4.30.
+      # Keep the project's Kotlin version unchanged outside this analysis job.
+      - name: Apply Kotlin compatibility override for CodeQL
+        shell: bash
+        run: |
+          catalog=gradle/libs.versions.toml
+          if grep -Fxq 'kotlin = "2.5.0"' "$catalog"; then
+            sed -i 's/^kotlin = "2\.5\.0"$/kotlin = "2.4.21"/' "$catalog"
+            grep -Fxq 'kotlin = "2.4.21"' "$catalog"
+            echo "::notice::Android CodeQL uses Kotlin 2.4.21 instead of 2.5.0 for this job only."
+          fi
       - name: Initialize Android CodeQL
         uses: github/codeql-action/init@v4
         with:

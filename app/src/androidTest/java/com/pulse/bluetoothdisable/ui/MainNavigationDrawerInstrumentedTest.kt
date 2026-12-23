@@ -2,6 +2,8 @@ package com.pulse.bluetoothdisable.ui
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,7 +28,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.5.3",
+                    appVersion = "1.6",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,
@@ -54,7 +56,7 @@ class MainNavigationDrawerInstrumentedTest {
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         for (item in listOf("bottom_nav_theme", "bottom_nav_language", "bottom_nav_about",
             "bottom_nav_cover_mode", "check_updates")) {
-            compose.onNodeWithTag(item).assertIsDisplayed()
+            compose.onNodeWithTag(item).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithTag("check_updates").performClick()
         compose.onNodeWithTag("main_navigation_drawer").assertDoesNotExist()
@@ -63,7 +65,9 @@ class MainNavigationDrawerInstrumentedTest {
         compose.onNodeWithTag("bottom_nav_domain_blocking").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("bottom_nav_domain_blocking").performClick()
         compose.onNodeWithTag("domain_blocker_screen").assertIsDisplayed()
-        compose.waitForIdle()
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText("Back") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Back").performClick()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
@@ -80,7 +84,7 @@ class MainNavigationDrawerInstrumentedTest {
             BluetoothDisableTheme {
                 MainScreen(
                     uiState = ProtectionUiState(ProtectionState.READY, isDeviceOwner = true),
-                    appVersion = "1.5.3",
+                    appVersion = "1.6",
                     launcherIconHidden = false,
                     selectedLauncherStyle = LauncherStyle.DEFAULT,
                     tileAdded = true,

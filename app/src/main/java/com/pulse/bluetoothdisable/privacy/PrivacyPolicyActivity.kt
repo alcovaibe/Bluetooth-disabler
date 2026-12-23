@@ -110,7 +110,9 @@ class PrivacyPolicyActivity : ComponentActivity() {
                 onDispose { }
             }
             BluetoothDisableTheme(darkTheme = dark) {
-                PrivacyPolicyScreen(language, onClose = ::finish)
+                PrivacyPolicyScreen(language, onClose = ::finish) { lang, cache ->
+                    PolicyUpdates.open(applicationContext, lang, cache)
+                }
             }
         }
     }
@@ -129,14 +131,25 @@ class PrivacyPolicyActivity : ComponentActivity() {
 internal fun PrivacyPolicyScreen(
     language: String,
     onClose: () -> Unit,
-    load: (String, java.io.File) -> List<android.graphics.Bitmap> = { lang, cache ->
-        OkHttpPrivacyTransport().use { renderPolicy(PolicyPdf.forLanguage(lang).load(cache, it)) }
-    },
+    load: (String, java.io.File) -> RenderedPolicy,
 ) {
     val context = LocalContext.current
     var attempt by remember { mutableStateOf(0) }
     var bitmaps by remember(language, attempt) { mutableStateOf<List<android.graphics.Bitmap>?>(null) }
     var failed by remember(language, attempt) { mutableStateOf(false) }
+    var renderedEdition by remember(language, attempt) { androidx.compose.runtime.mutableIntStateOf(0) }
+    var acceptedEdition by remember { androidx.compose.runtime.mutableIntStateOf(PolicyManager.accepted(context)) }
+    var acceptanceFailed by remember(language, attempt) { mutableStateOf(false) }
+    var availableEdition by remember { androidx.compose.runtime.mutableIntStateOf(PolicyManager.available(context)) }
+    DisposableEffect(context) {
+        val prefs = PolicyManager.prefs(context)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            availableEdition = PolicyManager.available(context)
+            acceptedEdition = PolicyManager.accepted(context)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     val listState = rememberLazyListState()
     var scale by remember(language, attempt) { mutableFloatStateOf(1f) }
     var offset by remember(language, attempt) { mutableStateOf(Offset.Zero) }
@@ -144,9 +157,13 @@ internal fun PrivacyPolicyScreen(
     var isBackButtonVisible by remember(language, attempt) { mutableStateOf(true) }
     LaunchedEffect(language, attempt) {
         try {
-            bitmaps = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
-            context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
-                .edit().putInt(PolicyPdf.VIEWED, PolicyPdf.EDITION).apply()
+            val rendered = withContext(Dispatchers.IO) { load(language, context.cacheDir) }
+            bitmaps = rendered.pages
+            renderedEdition = rendered.edition
+            val prefs = context.getSharedPreferences(PolicyPdf.PREFS, Context.MODE_PRIVATE)
+            if (rendered.edition > prefs.getInt(PolicyPdf.VIEWED, 0)) {
+                prefs.edit().putInt(PolicyPdf.VIEWED, rendered.edition).apply()
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -236,6 +253,32 @@ internal fun PrivacyPolicyScreen(
                                 .aspectRatio(page.width.toFloat() / page.height),
                             contentScale = ContentScale.FillWidth,
                         )
+                    }
+                    if (renderedEdition < availableEdition) {
+                        item(key = "policy_stale") {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.pc_stale_edition, renderedEdition, availableEdition), color = Color.Black)
+                                Button(onClick = { attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
+                            }
+                        }
+                    } else if (PolicyManager.publicBuild() && renderedEdition > acceptedEdition) {
+                        item(key = "policy_accept") {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Button(onClick = {
+                                    if (PolicyManager.acceptVerified(context, renderedEdition)) {
+                                        acceptedEdition = renderedEdition
+                                        onClose()
+                                    } else acceptanceFailed = true
+                                }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50), contentColor = Color.White)) {
+                                    Text(stringResource(R.string.pc_accept))
+                                }
+                                if (acceptanceFailed) {
+                                    Text(stringResource(R.string.pc_accept_error), color = Color.Black)
+                                    Button(onClick = { acceptanceFailed = false; attempt++ }) { Text(stringResource(R.string.privacy_retry)) }
+                                }
+                            }
+                        }
                     }
                 }
             }

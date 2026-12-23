@@ -12,14 +12,15 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import kotlin.math.sqrt
 
-/** Immutable policy edition. The expected bytes travel with the signed APK. */
-internal data class PolicyPdf(val language: String, val size: Int, val sha256: String) {
+/** Immutable policy edition. Digests come from the APK or a verified manifest. */
+internal data class PolicyPdf(val language: String, val size: Int, val sha256: String, val edition: Int = EDITION) {
     companion object {
-        const val EDITION = 2
+        const val EDITION = 4
         const val PREFS = "privacy_policy"
+        const val AVAILABLE = "available_edition"
         const val VIEWED = "viewed_edition"
-        val ru = PolicyPdf("ru", 57942, "8e9b43ce7b16dced5468d3399a1f7a44d480b457798659065156f969f5ad8736")
-        val en = PolicyPdf("en", 48282, "5c99bc213c6066ab64cb90f337dfc146233c000552186dd6cd685f9fa0b61992")
+        val ru = PolicyPdf("ru", 58826, "4683846373ee720c79e8395df2215bf10a327af7bd56bf331dfcd68a6acd637c")
+        val en = PolicyPdf("en", 49270, "a0ead3cc9b034fef1649ec5e115926a804d9328802d8c0caaf55b6916944ece5")
         fun forLanguage(language: String) = if (language == "ru") ru else en
     }
 
@@ -28,11 +29,39 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
         return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } == sha256
     }
 
-    fun load(cache: File, transport: PrivacyTransport): File {
+    fun cached(cache: File): File? = File(cache, "policy-$sha256.pdf").takeIf {
+        it.length() == size.toLong() && verified(it.readBytes())
+    }
+
+    fun load(cache: File, transport: PrivacyTransport, bundled: (() -> ByteArray)? = null): File {
+        cached(cache)?.let { return it }
+        val bytes = try {
+            download(transport)
+        } catch (failure: IOException) {
+            // A missing deployment or offline first launch must not hide this edition.
+            val local = bundled?.invoke() ?: throw failure
+            if (!verified(local)) throw IOException("Bundled policy integrity", failure)
+            local
+        }
+        return store(cache, bytes)
+    }
+
+    fun store(cache: File, bytes: ByteArray): File {
+        if (!verified(bytes)) throw IOException("Policy integrity")
         val target = File(cache, "policy-$sha256.pdf")
-        if (target.length() == size.toLong() && verified(target.readBytes())) return target
-        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${EDITION}-print.pdf")
-        val bytes = transport.get(uri).use { reply ->
+        val tmp = File.createTempFile("policy-", ".part", cache)
+        try {
+            tmp.writeBytes(bytes)
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            tmp.delete()
+        }
+        return target
+    }
+
+    private fun download(transport: PrivacyTransport): ByteArray {
+        val uri = URI("${PublicSiteUrls.ORIGIN}/privacy/$language/policy-v${edition}-print.pdf")
+        return transport.get(uri).use { reply ->
             if (reply.code() != 200 || reply.header("Content-Type")?.substringBefore(';')?.trim() != "application/pdf")
                 throw IOException("Unexpected policy response")
             reply.header("Content-Length")?.let { if (it.toLongOrNull() != size.toLong()) throw IOException("Policy length") }
@@ -43,14 +72,6 @@ internal data class PolicyPdf(val language: String, val size: Int, val sha256: S
                 data
             }
         }
-        val tmp = File.createTempFile("policy-", ".part", cache)
-        try {
-            tmp.writeBytes(bytes)
-            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-            tmp.delete()
-        }
-        return target
     }
 }
 

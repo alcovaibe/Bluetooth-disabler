@@ -20,6 +20,7 @@ import com.pulse.bluetoothdisable.cover.CoverRecoveryManager
 import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeRecoveryDialog
+import java.time.LocalDate
 
 class CalendarCoverActivity : FragmentActivity() {
     private lateinit var viewModel: CalendarViewModel
@@ -52,6 +53,7 @@ class CalendarCoverActivity : FragmentActivity() {
         )
         authenticator = CoverDeviceAuthenticator(this)
         viewModel = ViewModelProvider(this)[CalendarViewModel::class.java]
+        reminderDate(intent)?.let(viewModel::select)
 
         setContent {
             CalendarCoverTheme(this) {
@@ -117,6 +119,11 @@ class CalendarCoverActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    private fun reminderDate(intent: Intent): LocalDate? =
+        intent.getStringExtra(CalendarReminder.EXTRA_DATE)?.let { value ->
+            runCatching { LocalDate.parse(value) }.getOrNull()?.takeIf { it.year in CalendarDates.YEAR_RANGE }
+        }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -124,7 +131,8 @@ class CalendarCoverActivity : FragmentActivity() {
         if (::viewModel.isInitialized) {
             viewModel.closeEditor()
             viewModel.closeViewer()
-            viewModel.today()
+            val date = reminderDate(intent)
+            if (date != null) viewModel.select(date) else viewModel.today()
             viewModel.refresh()
         }
     }

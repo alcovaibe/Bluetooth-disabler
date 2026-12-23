@@ -7,7 +7,7 @@ Android 8–17 (API 26–37), stable Google Chrome 86+. The module is off with a
 - Only inserted exact strings are owned; preexisting equal values are not claimed. A durable encrypted journal precedes writes. Android does not expose per-entry attribution or atomic compare-and-swap; another writer editing the same exact entries concurrently cannot be distinguished. Avoid simultaneous administrators editing this key.
 - Local settings use AtomicFile in noBackupFilesDir and Android Keystore AES-GCM; Android-managed policy necessarily remains readable by Chrome and the OS.
 - On opening the screen and Refresh, reconcile desired rules. Disable/Clear removes only owned entries; preserve external entries and the original empty key when applicable. Turn off and verify removal before relinquishing Device Owner. The current production app has no owner-removal operation (Bluetooth disable only clears DISALLOW_BLUETOOTH). clearBeforeOwnerRemoval() is provided for future removal paths; external forced removal cannot execute app cleanup. If privileges have already been lost, the app cannot change DPM policy.
-- Rules use OkHttp's bundled public suffix list; public suffixes, private registry suffixes, IPs, wildcards, invalid labels and single labels are rejected.
+- Rules use Guava's bundled public suffix list; public suffixes, private registry suffixes, IPs, wildcards, invalid labels and single labels are rejected.
 - Stable Chrome only; package visibility queries are scoped to Chrome and Samsung Internet.
 
 ## Samsung Internet
