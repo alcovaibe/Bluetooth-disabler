@@ -30,3 +30,12 @@ jobs:
         with:
           node-version: '22'
       - run: node --test scripts/site-api-separation.test.mjs
+      - name: Test migrated internal API (synthetic configuration only)
+        run: node --test cloudflare/internal-config/test/*.test.mjs
+      - name: Verify Worker bundle (dry run, no credentials)
+        working-directory: cloudflare/internal-config
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm ci --ignore-scripts
+          npm run build

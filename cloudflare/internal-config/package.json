@@ -1,0 +1,14 @@
+{
+  "name": "bluetooth-disable-internal-config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test test/*.test.mjs",
+    "build": "wrangler deploy --dry-run --config wrangler.jsonc --outdir dist"
+  },
+  "devDependencies": {
+    "wrangler": "4.149.0"
+  }
+}
