@@ -46,4 +46,4 @@ jobs:
           name: windows-nuget-audit
           path: windows/TestResults/audit/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7

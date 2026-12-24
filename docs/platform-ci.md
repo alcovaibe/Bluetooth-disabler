@@ -50,7 +50,7 @@ report includes direct and transitive vulnerabilities at every severity; the
 Python checker validates the report and inventories nuspec license metadata.
 License-file evidence is copied into the retained artifact. Missing metadata
 fails CI; custom/file licenses and legacy URLs are release-review items, not an
-automatic declaration of license compatibility. Artifacts are kept for 14 days.
+automatic declaration of license compatibility. Artifacts are kept for 7 days.
 Dependabot monitors /windows NuGet packages monthly.
 
 ## Acceptance checks
@@ -64,3 +64,10 @@ MSIX signing/install/update and real device mutation remain separate validation.
 PR #69 adds an earlier version of windows.yml. When incorporating this main
 commit into that branch, retain the reusable windows.yml from main so there is
 one dispatcher and no duplicate Windows runs.
+
+## CI artifact retention
+
+All new Actions artifacts are retained for at most 7 days. The same-run verified
+Gradle distribution keeps its existing 1-day retention. Existing artifacts retain
+their original expiry dates; published release assets and workflow run history
+are not affected by these per-artifact settings.
