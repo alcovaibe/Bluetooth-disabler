@@ -89,6 +89,7 @@ jobs:
       - name: Upload verified Internal APK for private import
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: bluetooth-disable-internal
           path: app/build/outputs/apk/internal/*.apk
           if-no-files-found: error

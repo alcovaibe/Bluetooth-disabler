@@ -75,6 +75,7 @@ jobs:
       - name: Share prebuilt APKs with emulator jobs
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: android-instrumentation-apks
           path: ${{ runner.temp }}/android-test-apks/
           if-no-files-found: error
@@ -116,6 +117,7 @@ jobs:
       - name: Upload internal test APK
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: bluetooth-disable-internal
           overwrite: true
           path: app/build/outputs/apk/internal/*.apk
@@ -195,6 +197,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: android-full-tests-api-${{ matrix.api-level }}
           overwrite: true
           path: |
