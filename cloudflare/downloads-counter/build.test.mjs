@@ -169,3 +169,9 @@ test('the counter deploy stays separate from the public site and private API', a
     assert.ok(!readme.includes('/latest/downloads'));
   }
 });
+
+test('retired APK counts survive deletion and do not double count live assets', async () => {
+  const retired = [release([asset(1, 'old.apk', 10), asset(2, 'gone.apk', 20), asset(3, 'qr.png', 100)])];
+  assert.equal(await countDownloads(async () => response([release([asset(1, 'old.apk', 11), asset(4, 'latest.apk', 5)])]), '', retired), 36);
+  assert.equal(await countDownloads(async () => response([release([asset(4, 'latest.apk', 5)])]), '', retired), 35);
+});
