@@ -1,0 +1,62 @@
+name: Archive old release downloads
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cleanup-release-assets.yml'
+      - 'cloudflare/downloads-counter/**'
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/downloads-counter/retired-release-assets.json'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Permanently remove reviewed old assets (unchecked = preview)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-assets-cleanup-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: node --test cloudflare/downloads-counter/cleanup-release-assets.test.mjs cloudflare/downloads-counter/build.test.mjs
+
+  cleanup:
+    needs: test
+    if: github.repository == 'alcovaibe/Bluetooth-disabler' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Preview or remove reviewed assets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APPLY: ${{ github.event_name == 'push' || inputs.apply }}
+        run: |
+          if [ "$APPLY" = true ]; then
+            node cloudflare/downloads-counter/cleanup-release-assets.mjs --apply
+          else
+            node cloudflare/downloads-counter/cleanup-release-assets.mjs
+          fi
