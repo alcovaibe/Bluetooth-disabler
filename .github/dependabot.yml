@@ -4,14 +4,20 @@ updates:
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "cron"
+      cronjob: "0 0 */3 * *"
+      timezone: "UTC"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: "cron"
+      cronjob: "0 0 */3 * *"
+      timezone: "UTC"
 
   - package-ecosystem: "nuget"
     directory: "/windows"
     schedule:
-      interval: "monthly"
+      interval: "cron"
+      cronjob: "0 0 */3 * *"
+      timezone: "UTC"
