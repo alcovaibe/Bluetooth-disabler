@@ -142,7 +142,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download prebuilt APKs from this run
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: android-instrumentation-apks
           path: ${{ runner.temp }}/android-test-apks
