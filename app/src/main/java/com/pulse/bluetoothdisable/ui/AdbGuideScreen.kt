@@ -51,7 +51,7 @@ private val adbSteps = listOf(
     R.string.adb_step_owner to R.string.adb_step_owner_detail,
 )
 
-/** Use the actual installed application ID and receiver class, including internal builds. */
+/** Use the actual installed application ID and receiver class, rather than a hard-coded package. */
 internal fun deviceOwnerAdbCommand(packageName: String): String =
     "adb shell dpm set-device-owner " + packageName + "/" + AppDeviceAdminReceiver::class.java.name
 

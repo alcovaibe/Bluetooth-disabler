@@ -7,7 +7,7 @@
     <string name="updates_current">This is the latest version of the app.</string>
     <string name="updates_network_error">Could not check for updates. Check your connection and try again.</string>
     <string name="updates_invalid_response">The update server returned an invalid response. Try again later.</string>
-    <string name="updates_internal_disabled">Public update checks are disabled in the internal build.</string>
+    <string name="updates_unsupported_package">Public update checks are unavailable for this application ID.</string>
     <string name="updates_browser_error">Could not open the release page. Check that a browser is available.</string>
     <string name="updates_close">Close</string>
     <string name="updates_retry">Try again</string>

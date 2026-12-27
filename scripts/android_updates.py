@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from verify_internal_signing import apk_certificates
+from apk_certificates import apk_certificates
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "alcovaibe/Bluetooth-disabler"
@@ -26,7 +26,7 @@ MANIFEST_URL = "https://bluetoothdisable.app/updates/android.json"
 OUTPUT = ROOT / "config/android-stable.json"
 MAX_JSON = 16384
 MAX_APK = 200 * 1024 * 1024
-VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,3}"
+VERSION = r"[0-9]{1,6}(?:\.[0-9]{1,6}){1,5}"
 BASE = {"schemaVersion": 1, "platform": "android", "channel": "stable", "applicationId": "com.pulse.bluetoothdisable"}
 
 
@@ -310,7 +310,7 @@ def generate(*, mirror=None):
         tag = release.get("tag_name", "")
         if isinstance(tag, str) and re.fullmatch("v" + VERSION, tag):
             parts = tuple(map(int, tag[1:].split(".")))
-            legacy = parts + (0,) * (4 - len(parts)) < (1, 2, 0, 0)
+            legacy = parts + (0,) * (6 - len(parts)) < (1, 2, 0, 0, 0, 0)
     if legacy:
         print("Latest release predates the 1.2.0 checker; preserving the verified baseline (initially null)")
     elif release is not None:

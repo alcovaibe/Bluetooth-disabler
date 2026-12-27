@@ -119,7 +119,7 @@ jobs:
             windows/artifacts/build/**/*.binlog
             windows/TestResults/installer/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       - name: Upload build and test diagnostics
         if: always()
@@ -130,4 +130,4 @@ jobs:
             windows/TestResults/${{ matrix.configuration }}/*.binlog
             windows/TestResults/${{ matrix.configuration }}/*.trx
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7

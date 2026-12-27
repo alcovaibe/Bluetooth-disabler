@@ -23,7 +23,7 @@ class UpdateSourceTest {
         .code(code).message("Fixture").body(bytes.toResponseBody(type.toMediaType()))
 
     @Test fun clientDisablesRedirectsCookiesAuthenticationAndRetries() {
-        assertEquals(BuildConfig.BUILD_TYPE != "internal", BuildConfig.PUBLIC_UPDATE_CHECKS)
+        assertEquals(UpdateUrls.APPLICATION_ID, BuildConfig.APPLICATION_ID)
         SiteUpdateSource().use { source ->
             assertFalse(source.client.followRedirects)
             assertFalse(source.client.followSslRedirects)

@@ -12,8 +12,6 @@ from unittest.mock import patch
 import audit_nuget
 import ci_changes
 import ci_gate
-import verify_internal_signing
-import hashlib
 import gradle_ci_retry
 import parse_android_instrumentation
 
@@ -92,42 +90,79 @@ class WorkflowConcurrencyTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
 
 
-class InternalSigningTests(unittest.TestCase):
-    def evidence(self):
-        certificate = b"public certificate fixture"
-        return ("package: name='com.pulse.bluetoothdisable.internal' versionCode='1000123'",
-                [certificate], certificate, 1000123)
+class ReleaseTagTests(unittest.TestCase):
+    def test_release_workflows_accept_two_to_six_numeric_components(self):
+        root = Path(__file__).resolve().parents[1] / ".github/workflows"
+        for filename, variable, prefix in (
+            ("release.yml", "RELEASE_TAG", "v"),
+            ("version-check.yml", "VERSION_NAME", ""),
+        ):
+            workflow = (root / filename).read_text()
+            guards = [line.strip() for line in workflow.splitlines()
+                      if line.strip().startswith(f'[[ "${variable}" =~ ')]
+            self.assertEqual(len(guards), 2 if filename == "release.yml" else 1)
+            for name, accepted in (
+                ("1.6", True), ("1.6.4", True), ("1.6.4.2", True),
+                ("1.6.4.2.1", True), ("1.6.4.2.1.3", True),
+                ("999999.999999.999999.999999.999999.999999", True),
+                ("1", False), ("1.6.4.2.1.3.7", False),
+                ("1000000.1", False), ("1.6.4-beta", False),
+                ("1.6.4.2-rc", False), ("1.6.x.2", False),
+                ("1..4.2", False), ("1.6.4.", False),
+                ("1.6.4.2 ", False), ("١.٢", False), ("", False),
+            ):
+                for guard in guards:
+                    with self.subTest(workflow=filename, version=name, guard=guard):
+                        result = subprocess.run(
+                            ["bash", "-c", guard],
+                            env={**os.environ, variable: prefix + name},
+                            check=False,
+                        )
+                        self.assertEqual(result.returncode == 0, accepted)
+            invalid_prefix = "1.6.4.2" if prefix else "v1.6.4.2"
+            for guard in guards:
+                self.assertNotEqual(subprocess.run(
+                    ["bash", "-c", guard],
+                    env={**os.environ, variable: invalid_prefix},
+                    check=False,
+                ).returncode, 0)
 
-    def test_correct_persistent_signer_and_version_are_accepted(self):
-        self.assertEqual(verify_internal_signing.validate_evidence(*self.evidence()),
-                         hashlib.sha256(self.evidence()[2]).hexdigest())
 
-    def test_another_ci_debug_key_is_rejected(self):
-        evidence = list(self.evidence()); evidence[1] = [b"another certificate"]
-        with self.assertRaises(ValueError): verify_internal_signing.validate_evidence(*evidence)
-
-    def test_missing_or_additional_signer_is_rejected(self):
-        for certificates in ([], [self.evidence()[2], b"another certificate"]):
-            evidence = list(self.evidence()); evidence[1] = certificates
-            with self.assertRaises(ValueError): verify_internal_signing.validate_evidence(*evidence)
-
-    def test_wrong_package_or_version_is_rejected(self):
-        for change in ("com.pulse.bluetoothdisable", "1000122", "27"):
-            evidence = list(self.evidence())
-            evidence[0] = evidence[0].replace("com.pulse.bluetoothdisable.internal", change) if "." in change else evidence[0].replace("1000123", change)
-            with self.assertRaises(ValueError): verify_internal_signing.validate_evidence(*evidence)
-
-    def test_release_key_is_passed_only_to_main_not_pr(self):
+class PublicBuildTests(unittest.TestCase):
+    def test_release_secrets_not_passed_to_compatibility_workflows(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/ci.yml").read_text()
-        pr = workflow.split("  android_pr:\n", 1)[1].split("  android_main:\n", 1)[0]
-        main = workflow.split("  android_main:\n", 1)[1].split("  windows:\n", 1)[0]
-        self.assertNotIn("secrets:", pr)
-        self.assertIn("github.event_name == 'push'", main)
-        self.assertIn("RELEASE_KEYSTORE_BASE64", main)
-        signing = (root / ".github/workflows/android-full-compat.yml").read_text()
-        self.assertIn('test "$GITHUB_REF" = \'refs/heads/main\'', signing)
-        self.assertIn("INTERNAL_SIGNING_REQUIRED: 'true'", signing)
+        android_jobs = workflow.split("  android_pr:\n", 1)[1].split("  windows:\n", 1)[0]
+        self.assertNotIn("secrets:", android_jobs)
+        self.assertNotIn("RELEASE_KEYSTORE_BASE64", android_jobs)
+        self.assertIn("github.event_name == 'push'", android_jobs)
+        compat = (root / ".github/workflows/android-full-compat.yml").read_text()
+        self.assertNotIn("secrets.", compat)
+        self.assertIn("testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest", compat)
+        pr = (root / ".github/workflows/android-ci.yml").read_text()
+        self.assertIn("assembleRelease", pr)
+        self.assertIn("scripts/verify-public-apks.py", pr)
+        self.assertIn("scripts/verify_update_release_apk.py", pr)
+
+    def test_retired_variant_and_deploy_sources_are_absent(self):
+        root = Path(__file__).resolve().parents[1]
+        for path in ("app/src/internal", "app/src/testInternal", "app/src/standard",
+                     "cloudflare/internal-config", ".github/workflows/internal-release.yml",
+                     ".github/workflows/test-config.yml"):
+            self.assertFalse((root / path).exists(), path)
+        gradle = (root / "app/build.gradle.kts").read_text()
+        for marker in ('create("internal")', 'INTERNAL_VERSION_CODE', 'internalImplementation'):
+            self.assertNotIn(marker, gradle)
+        for filename in ("android-ci.yml", "android-full-compat.yml"):
+            workflow = (root / ".github/workflows" / filename).read_text()
+            for marker in ("assembleInternal", "lintInternal", "testInternalUnitTest"):
+                self.assertNotIn(marker, workflow)
+
+    def test_certificate_helper_is_shared_by_public_verifiers(self):
+        root = Path(__file__).resolve().parents[1] / "scripts"
+        for name in ("android_updates.py", "verify_update_release_apk.py"):
+            self.assertIn("from apk_certificates import apk_certificates", (root / name).read_text())
+        self.assertIn("if (!result.isVerified())", (root / "apk_certificates.py").read_text())
 
 
 class GateTests(unittest.TestCase):

@@ -58,13 +58,13 @@ jobs:
             -validity 3650 \
             -dname "CN=Bluetooth Disabler CI, OU=CI, O=Bluetooth Disabler, C=XX"
 
-      - name: Verify debug, internal and release builds
+      - name: Verify debug and release builds
         env:
           RELEASE_STORE_FILE: ${{ runner.temp }}/calculator-ci-release.jks
           RELEASE_STORE_PASSWORD: calculator-ci-password
           RELEASE_KEY_ALIAS: calculator-ci
           RELEASE_KEY_PASSWORD: calculator-ci-password
-        run: python3 scripts/gradle_ci_retry.py testDebugUnitTest testInternalUnitTest lintDebug lintInternal assembleDebug assembleInternal assembleDebugAndroidTest assembleRelease
+        run: python3 scripts/gradle_ci_retry.py testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
 
       - name: Upload prebuilt debug and instrumentation APKs
         shell: bash
@@ -81,13 +81,14 @@ jobs:
       - name: Share prebuilt APKs with emulator jobs
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: android-instrumentation-apks
           path: ${{ runner.temp }}/android-test-apks/
           if-no-files-found: error
           overwrite: true
 
-      - name: Verify packaged permissions and internal isolation
-        run: python3 scripts/verify-test-access-apks.py
+      - name: Verify public APK manifests and absence of retired access
+        run: python3 scripts/verify-public-apks.py
 
       - name: Verify update manifest against actual release APK (offline fixture)
         env:
@@ -95,13 +96,6 @@ jobs:
           RELEASE_STORE_PASSWORD: calculator-ci-password
           RELEASE_KEY_ALIAS: calculator-ci
         run: python3 scripts/verify_update_release_apk.py
-
-      - name: Upload internal test APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: bluetooth-disable-internal
-          overwrite: true
-          path: app/build/outputs/apk/internal/*.apk
 
   instrumented-tests:
     needs: build
@@ -140,7 +134,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download prebuilt APKs from this run
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: android-instrumentation-apks
           path: ${{ runner.temp }}/android-test-apks
@@ -173,6 +167,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 7
           name: android-tests-api-${{ matrix.api-level }}
           overwrite: true
           path: |

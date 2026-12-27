@@ -48,7 +48,6 @@ class DeviceOwnerTilesInstrumentedTest {
         dark: Boolean = false,
         fontScale: Float = 1f,
         compact: Boolean = false,
-        allowLauncherWithoutDeviceOwner: Boolean = false,
         onEnable: () -> Unit = {},
         onDisable: () -> Unit = {},
         onRefresh: () -> Unit = {},
@@ -88,7 +87,6 @@ class DeviceOwnerTilesInstrumentedTest {
                         },
                         onEnableProtection = onEnable, onDisableProtection = onDisable, onRefresh = onRefresh,
                         onLauncherStyleSelected = {}, onRequestAddTile = {},
-                        allowLauncherWithoutDeviceOwner = allowLauncherWithoutDeviceOwner,
                         modifier = if (compact) Modifier.width(320.dp).height(420.dp) else Modifier,
                     )
                 }
@@ -348,16 +346,16 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("about_app_screen").assertIsDisplayed()
     }
 
-    @Test fun internalLauncherAllowanceDoesNotEnableTheOwnerRedesign() {
+    @Test fun nonOwnerCannotOpenCoverModeChooserOrEnableOwnerRedesign() {
         val state = mutableStateOf(ProtectionUiState(ProtectionState.NOT_PROVISIONED, isDeviceOwner = false))
-        val localized = render(state, allowLauncherWithoutDeviceOwner = true)
+        val localized = render(state)
         compose.onNodeWithTag("device_owner_bluetooth_card").assertDoesNotExist()
         compose.onNodeWithTag("bluetooth_blocking_switch").assertDoesNotExist()
         compose.onNodeWithText(localized.getString(R.string.owner_not_assigned)).assertIsDisplayed()
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("bottom_nav_cover_mode").performClick()
-        compose.onNodeWithText("Change app icon").assertIsDisplayed()
+        compose.onNodeWithText(localized.getString(R.string.change_launcher_icon_title)).assertDoesNotExist()
     }
 
     @Test fun largeTextAndCompactScreenKeepSwitchAndMenuWithinBounds() {

@@ -7,7 +7,7 @@ export const ORIGIN = 'https://bluetoothdisable-downloads.ivanzavalov391.workers
 const API = `https://api.github.com/repos/${REPOSITORY}/releases`;
 const OUTPUT = fileURLToPath(new URL('./public/', import.meta.url));
 
-export async function countDownloads(fetcher = fetch, token = '') {
+export async function countDownloads(fetcher = fetch, token = '', retiredReleases = []) {
   const seen = new Set();
   let total = 0;
   for (let page = 1; page <= 100; page++) {
@@ -41,7 +41,23 @@ export async function countDownloads(fetcher = fetch, token = '') {
         if (!Number.isSafeInteger(total)) throw new Error('Download total overflow');
       }
     }
-    if (releases.length < 100) return total;
+    if (releases.length < 100) {
+      // Deleted release assets are absent from GitHub's API. Count their recorded
+      // downloads once, and prefer live statistics while an asset still exists.
+      for (const release of retiredReleases) {
+        for (const asset of release.assets) {
+          if (!/\.apk$/i.test(asset.name) || asset.state !== 'uploaded' || seen.has(asset.id)) continue;
+          if (!Number.isSafeInteger(asset.id) || asset.id <= 0 ||
+              !Number.isSafeInteger(asset.download_count) || asset.download_count < 0) {
+            throw new Error('Invalid retired APK statistics');
+          }
+          seen.add(asset.id);
+          total += asset.download_count;
+          if (!Number.isSafeInteger(total)) throw new Error('Download total overflow');
+        }
+      }
+      return total;
+    }
   }
   throw new Error('Release pagination limit reached; refusing an incomplete count');
 }
@@ -55,9 +71,9 @@ export function badge(total, language = 'ru') {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="${label}: ${total}"><title>${label}: ${total}</title><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="${width}" height="20" rx="3"/></clipPath><g clip-path="url(#r)"><path fill="#555" d="M0 0h${left}v20H0z"/><path fill="#007ec6" d="M${left} 0h${right}v20h-${right}z"/><path fill="url(#s)" d="M0 0h${width}v20H0z"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="${left / 2}" y="15" fill="#010101" fill-opacity=".3">${label}</text><text x="${left / 2}" y="14">${label}</text><text x="${left + right / 2}" y="15" fill="#010101" fill-opacity=".3">${total}</text><text x="${left + right / 2}" y="14">${total}</text></g></svg>\n`;
 }
 
-export async function build(output = OUTPUT, fetcher = fetch, token = '') {
+export async function build(output = OUTPUT, fetcher = fetch, token = '', retiredReleases = []) {
   // Complete the API traversal before touching published output. Errors never become zero.
-  const totalDownloads = await countDownloads(fetcher, token);
+  const totalDownloads = await countDownloads(fetcher, token, retiredReleases);
   const snapshot = {
     totalDownloads,
     updatedAt: new Date().toISOString(),
@@ -133,5 +149,8 @@ export async function verifyLive({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--verify-live')) await verifyLive();
-  else await build(OUTPUT, fetch, process.env.GITHUB_TOKEN || '');
+  else {
+    const archive = JSON.parse(await readFile(new URL('./retired-release-assets.json', import.meta.url), 'utf8'));
+    await build(OUTPUT, fetch, process.env.GITHUB_TOKEN || '', archive.releases);
+  }
 }

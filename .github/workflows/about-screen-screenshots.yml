@@ -87,7 +87,7 @@ jobs:
           name: about-screen-real-emulator-screenshots
           path: app/build/about-previews/*.png
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       - name: Upload screenshot instrumentation diagnostics
         if: always()
@@ -98,4 +98,4 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7

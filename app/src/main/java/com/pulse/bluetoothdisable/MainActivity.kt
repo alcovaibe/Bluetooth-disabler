@@ -66,8 +66,6 @@ import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.quicksettings.BluetoothDisableTileService
 import com.pulse.bluetoothdisable.quicksettings.TileStateStore
-import com.pulse.bluetoothdisable.testaccess.LauncherTestAccessControls
-import com.pulse.bluetoothdisable.testaccess.LauncherTestAccessViewModel
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import com.pulse.bluetoothdisable.ui.MainScreen
 import com.pulse.bluetoothdisable.ui.MainViewModel
@@ -82,7 +80,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var mainTour: MainTourViewModel
     private lateinit var viewModel: MainViewModel
     private lateinit var updates: UpdateViewModel
-    private lateinit var testAccess: LauncherTestAccessViewModel
     private lateinit var launcherIconController: LauncherIconController
     private var launcherIconHidden by mutableStateOf(false)
     private var selectedLauncherStyle by mutableStateOf(LauncherStyle.DEFAULT)
@@ -116,7 +113,6 @@ class MainActivity : ComponentActivity() {
         mainTour = ViewModelProvider(this)[MainTourViewModel::class.java]
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         updates = ViewModelProvider(this)[UpdateViewModel::class.java]
-        testAccess = ViewModelProvider(this)[LauncherTestAccessViewModel::class.java]
         launcherIconController = LauncherIconController(this)
         launcherIconHidden = launcherIconController.isHidden()
         selectedLauncherStyle = launcherIconController.selectedStyle()
@@ -135,7 +131,6 @@ class MainActivity : ComponentActivity() {
             val uiState by viewModel.uiState.collectAsState()
             val microphoneCallPaused by CallMicrophonePolicy.paused.collectAsState()
             LaunchedEffect(microphoneCallPaused) { viewModel.changeCard(Restriction.MICROPHONE, null) }
-            val testAccessState by testAccess.state.collectAsState()
             val systemDarkTheme = isSystemInDarkTheme()
             val darkTheme = when (selectedTheme) {
                 ThemeManager.LIGHT -> false
@@ -181,15 +176,6 @@ class MainActivity : ComponentActivity() {
                     onLauncherStyleSelected = ::handleLauncherStyleSelection,
                     onRequestAddTile = ::requestQuickSettingsTile,
                     onCheckUpdates = { updates.controller.check() },
-                    allowLauncherWithoutDeviceOwner = testAccessState.allowed,
-                    testAccessControls = {
-                        LauncherTestAccessControls(
-                            state = testAccessState,
-                            onSaveToken = testAccess::saveToken,
-                            onRefresh = testAccess::refresh,
-                            onClearToken = testAccess::clearToken,
-                        )
-                    },
                     updateControls = { UpdatePanel(updates.controller, selectedLanguage, showTrigger = false) },
                     tourKind = mainTour.kind,
                     onTourDismiss = mainTour::dismiss,
@@ -453,8 +439,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLauncherStyleSelection(style: LauncherStyle) {
-        // Recheck the lease when selecting, including an already-open chooser.
-        if (!viewModel.uiState.value.isDeviceOwner && !testAccess.allowsLauncherChange()) return
+        // Recheck Device Owner when selecting, including an already-open chooser.
+        if (!viewModel.uiState.value.isDeviceOwner) return
         if (style == LauncherStyle.CALCULATOR) {
             showCalculatorCoverSetup = false
             showCalculatorCoverConfirmation = true
@@ -477,7 +463,6 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshStatus() {
         viewModel.refresh()
-        testAccess.refresh()
     }
 
     private fun completeCalculatorCoverSetup(code: String): Boolean = try {

@@ -1,0 +1,428 @@
+{
+  "latest": {
+    "id": 493416099,
+    "tag": "v1.6.3"
+  },
+  "releases": [
+    {
+      "id": 492013164,
+      "tag": "v1.6.2",
+      "draft": false,
+      "assets": [
+        {
+          "id": 918468180,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 4,
+          "state": "uploaded",
+          "size": 2329
+        },
+        {
+          "id": 918467826,
+          "name": "BluetoothDisable-v1.6.2.apk",
+          "download_count": 16,
+          "state": "uploaded",
+          "size": 4151663
+        }
+      ]
+    },
+    {
+      "id": 488485482,
+      "tag": "v1.6.1",
+      "draft": false,
+      "assets": [
+        {
+          "id": 903054601,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 7,
+          "state": "uploaded",
+          "size": 2326
+        },
+        {
+          "id": 903054344,
+          "name": "BluetoothDisable-v1.6.1.apk",
+          "download_count": 40,
+          "state": "uploaded",
+          "size": 4127623
+        }
+      ]
+    },
+    {
+      "id": 480125486,
+      "tag": "v1.6",
+      "draft": false,
+      "assets": [
+        {
+          "id": 873234962,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 5,
+          "state": "uploaded",
+          "size": 2265
+        },
+        {
+          "id": 873234756,
+          "name": "BluetoothDisable-v1.6.apk",
+          "download_count": 38,
+          "state": "uploaded",
+          "size": 3893747
+        }
+      ]
+    },
+    {
+      "id": 478866810,
+      "tag": "v1.5.3",
+      "draft": false,
+      "assets": [
+        {
+          "id": 867367080,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 2294
+        },
+        {
+          "id": 867366883,
+          "name": "BluetoothDisable-v1.5.3.apk",
+          "download_count": 17,
+          "state": "uploaded",
+          "size": 3712981
+        }
+      ]
+    },
+    {
+      "id": 476405203,
+      "tag": "v1.5.2",
+      "draft": false,
+      "assets": [
+        {
+          "id": 859539789,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 4,
+          "state": "uploaded",
+          "size": 2268
+        },
+        {
+          "id": 859539579,
+          "name": "BluetoothDisable-v1.5.2.apk",
+          "download_count": 12,
+          "state": "uploaded",
+          "size": 3692409
+        }
+      ]
+    },
+    {
+      "id": 475582523,
+      "tag": "v1.5.1",
+      "draft": false,
+      "assets": [
+        {
+          "id": 856494672,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 2,
+          "state": "uploaded",
+          "size": 2325
+        },
+        {
+          "id": 856494345,
+          "name": "BluetoothDisable-v1.5.1.apk",
+          "download_count": 10,
+          "state": "uploaded",
+          "size": 3692457
+        }
+      ]
+    },
+    {
+      "id": 471154262,
+      "tag": "v1.5.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 842395777,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 1,
+          "state": "uploaded",
+          "size": 2317
+        },
+        {
+          "id": 842395773,
+          "name": "BluetoothDisable-v1.5.0.apk",
+          "download_count": 21,
+          "state": "uploaded",
+          "size": 3646761
+        }
+      ]
+    },
+    {
+      "id": 438665045,
+      "tag": "v1.4.3",
+      "draft": false,
+      "assets": [
+        {
+          "id": 727210200,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 2280
+        },
+        {
+          "id": 727210208,
+          "name": "BluetoothDisable-v1.4.3.apk",
+          "download_count": 74,
+          "state": "uploaded",
+          "size": 3532779
+        }
+      ]
+    },
+    {
+      "id": 438306960,
+      "tag": "v1.4.2",
+      "draft": false,
+      "assets": [
+        {
+          "id": 724369772,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 1,
+          "state": "uploaded",
+          "size": 2329
+        },
+        {
+          "id": 724369773,
+          "name": "BluetoothDisable-v1.4.2.apk",
+          "download_count": 4,
+          "state": "uploaded",
+          "size": 3526119
+        }
+      ]
+    },
+    {
+      "id": 434129421,
+      "tag": "v1.4.1",
+      "draft": false,
+      "assets": [
+        {
+          "id": 710034232,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 1,
+          "state": "uploaded",
+          "size": 2348
+        },
+        {
+          "id": 710034090,
+          "name": "BluetoothDisable-v1.4.1.apk",
+          "download_count": 25,
+          "state": "uploaded",
+          "size": 3482354
+        }
+      ]
+    },
+    {
+      "id": 416387970,
+      "tag": "v1.4.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 653223599,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 6,
+          "state": "uploaded",
+          "size": 2320
+        },
+        {
+          "id": 653223468,
+          "name": "BluetoothDisable-v1.4.0.apk",
+          "download_count": 103,
+          "state": "uploaded",
+          "size": 3448795
+        }
+      ]
+    },
+    {
+      "id": 416026485,
+      "tag": "v1.3.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 651444516,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 4,
+          "state": "uploaded",
+          "size": 2308
+        },
+        {
+          "id": 651444405,
+          "name": "BluetoothDisable-v1.3.0.apk",
+          "download_count": 14,
+          "state": "uploaded",
+          "size": 3443890
+        }
+      ]
+    },
+    {
+      "id": 415724282,
+      "tag": "v1.2.3",
+      "draft": false,
+      "assets": [
+        {
+          "id": 650140709,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 2327
+        },
+        {
+          "id": 650140567,
+          "name": "BluetoothDisable-v1.2.3.apk",
+          "download_count": 8,
+          "state": "uploaded",
+          "size": 3377950
+        }
+      ]
+    },
+    {
+      "id": 415038551,
+      "tag": "v1.2.2",
+      "draft": false,
+      "assets": [
+        {
+          "id": 647544255,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 2331
+        },
+        {
+          "id": 647544047,
+          "name": "BluetoothDisable-v1.2.2.apk",
+          "download_count": 13,
+          "state": "uploaded",
+          "size": 3376014
+        }
+      ]
+    },
+    {
+      "id": 414919971,
+      "tag": "v1.2.1",
+      "draft": false,
+      "assets": [
+        {
+          "id": 647214926,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 2,
+          "state": "uploaded",
+          "size": 2297
+        },
+        {
+          "id": 647214726,
+          "name": "BluetoothDisable-v1.2.1.apk",
+          "download_count": 6,
+          "state": "uploaded",
+          "size": 3354814
+        }
+      ]
+    },
+    {
+      "id": 413701587,
+      "tag": "v1.2.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 643567017,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 5,
+          "state": "uploaded",
+          "size": 2298
+        },
+        {
+          "id": 643566831,
+          "name": "BluetoothDisable-v1.2.0.apk",
+          "download_count": 14,
+          "state": "uploaded",
+          "size": 3354814
+        }
+      ]
+    },
+    {
+      "id": 403645998,
+      "tag": "v1.1.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 612388089,
+          "name": "bluetooth-disable-device-owner-provisioning.json",
+          "download_count": 1,
+          "state": "uploaded",
+          "size": 406
+        },
+        {
+          "id": 612388088,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 2332
+        },
+        {
+          "id": 612387882,
+          "name": "BluetoothDisable-v1.1.0.apk",
+          "download_count": 74,
+          "state": "uploaded",
+          "size": 3100387
+        }
+      ]
+    },
+    {
+      "id": 399370503,
+      "tag": "1.0.6",
+      "draft": false,
+      "assets": [
+        {
+          "id": 598781341,
+          "name": "BluetoothDisable-v1.0.6.apk",
+          "download_count": 4,
+          "state": "uploaded",
+          "size": 8909702
+        }
+      ]
+    },
+    {
+      "id": 399089192,
+      "tag": "1.0.5",
+      "draft": false,
+      "assets": [
+        {
+          "id": 598073497,
+          "name": "1.0.5.apk",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 8791763
+        }
+      ]
+    },
+    {
+      "id": 398450955,
+      "tag": "1.0.4",
+      "draft": false,
+      "assets": [
+        {
+          "id": 595926672,
+          "name": "1.0.4.apk",
+          "download_count": 2,
+          "state": "uploaded",
+          "size": 8013287
+        }
+      ]
+    },
+    {
+      "id": 398187095,
+      "tag": "v1.0.0",
+      "draft": false,
+      "assets": [
+        {
+          "id": 595251380,
+          "name": "NoBluetooth-v1.0.0.apk.apk",
+          "download_count": 3,
+          "state": "uploaded",
+          "size": 8008203
+        }
+      ]
+    }
+  ]
+}

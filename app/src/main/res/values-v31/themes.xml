@@ -2,18 +2,18 @@
 <resources>
 
     <style name="Theme.BluetoothDisable.Cover.Calculator" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/calculator_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_calculator_splash</item>
     </style>
 
     <style name="Theme.BluetoothDisable.Cover.Calendar" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/calendar_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_calendar_splash</item>
     </style>
 
     <style name="Theme.BluetoothDisable.Cover.Notes" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/notes_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_notes_splash</item>
     </style>
 
     <style name="Theme.BluetoothDisable.Cover.Gallery" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/gallery_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_gallery_splash</item>
     </style>
 </resources>
