@@ -92,6 +92,28 @@ class WorkflowConcurrencyTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
 
 
+class ReleaseTagTests(unittest.TestCase):
+    def test_new_release_tag_accepts_two_to_four_numeric_components(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/release.yml").read_text()
+        guard = next(line.strip() for line in workflow.splitlines()
+                     if line.strip().startswith('[[ "$RELEASE_TAG" =~ '))
+        for tag, accepted in (
+            ("v1.6", True), ("v1.6.4", True), ("v1.6.4.2", True),
+            ("v10.20.300.400", True),
+            ("v1", False), ("1.6.4.2", False), ("v1.6.4.2.3", False),
+            ("v1.6.4-beta", False), ("v1.6.4.2-rc", False),
+            ("v1.6.x.2", False), ("v1..4.2", False), ("v1.6.4.", False),
+            ("v1.6.4.2 ", False), ("", False),
+        ):
+            with self.subTest(tag=tag):
+                result = subprocess.run(
+                    ["bash", "-c", guard],
+                    env={**os.environ, "RELEASE_TAG": tag},
+                    check=False,
+                )
+                self.assertEqual(result.returncode == 0, accepted)
+
+
 class InternalSigningTests(unittest.TestCase):
     def evidence(self):
         certificate = b"public certificate fixture"
