@@ -1,0 +1,11 @@
+{
+  "run_date": "2026-12-28",
+  "command_from_repository_root": "python3 -m unittest discover -s note-library/tests -v",
+  "actual_command_from_parent_workspace": "python3 -m unittest discover -s note-library/tests -v",
+  "exit_code": 0,
+  "tests_run": 15,
+  "failures": 0,
+  "errors": 0,
+  "result": "OK",
+  "scope": "File/schema/count fixtures isolate text analysis; separate tests exercise real repeat detection. Two new tests cover review hash invalidation and required review reasons. Actual note-library validation runs real text analysis without mocking."
+}

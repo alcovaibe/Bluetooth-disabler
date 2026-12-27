@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "library_version": "0.1.0-work-in-progress",
+  "language": "ru",
+  "status": "incomplete",
+  "note_count": 320,
+  "target_note_count": 3200,
+  "taxonomy_path": "taxonomy.json",
+  "packs": [
+    {
+      "topic_id": "topic-01",
+      "path": "packs/ru/topic-01.json",
+      "count": 80,
+      "bytes": 72320,
+      "sha256": "404130647bb30c635b71ae152b296a9c45fa805ed8ee322c9bf8af7aff027931"
+    },
+    {
+      "topic_id": "topic-02",
+      "path": "packs/ru/topic-02.json",
+      "count": 80,
+      "bytes": 77146,
+      "sha256": "93e02a237c477825b5551c2c592dbccb851741d54b235a19b31c7e3917e55cff"
+    },
+    {
+      "topic_id": "topic-03",
+      "path": "packs/ru/topic-03.json",
+      "count": 80,
+      "bytes": 78380,
+      "sha256": "62efbf95a714e88f00e866ec88e6ba96ecc9c5765eed9df8bcdd3d169443149d"
+    },
+    {
+      "topic_id": "topic-04",
+      "path": "packs/ru/topic-04.json",
+      "count": 80,
+      "bytes": 79818,
+      "sha256": "eb44d8b67494d88e2a7681e4ddf01d51c6c9fb62ef76762223fd4c047bbe10a4"
+    }
+  ]
+}

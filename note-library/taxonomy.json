@@ -1,0 +1,3046 @@
+{
+  "schema_version": "1.0.0",
+  "language": "ru",
+  "topics": [
+    {
+      "id": "topic-01",
+      "name": "Дом и порядок",
+      "subtopics": [
+        {
+          "id": "topic-01-sub-01",
+          "name": "Уборка",
+          "directions": [
+            {
+              "id": "topic-01-sub-01-dir-01",
+              "name": "ежедневная"
+            },
+            {
+              "id": "topic-01-sub-01-dir-02",
+              "name": "генеральная"
+            }
+          ]
+        },
+        {
+          "id": "topic-01-sub-02",
+          "name": "Хранение",
+          "directions": [
+            {
+              "id": "topic-01-sub-02-dir-01",
+              "name": "открытые полки"
+            },
+            {
+              "id": "topic-01-sub-02-dir-02",
+              "name": "закрытые шкафы"
+            }
+          ]
+        },
+        {
+          "id": "topic-01-sub-03",
+          "name": "Вещи",
+          "directions": [
+            {
+              "id": "topic-01-sub-03-dir-01",
+              "name": "сортировка"
+            },
+            {
+              "id": "topic-01-sub-03-dir-02",
+              "name": "избавление от лишнего"
+            }
+          ]
+        },
+        {
+          "id": "topic-01-sub-04",
+          "name": "Домашние обязанности",
+          "directions": [
+            {
+              "id": "topic-01-sub-04-dir-01",
+              "name": "распределение"
+            },
+            {
+              "id": "topic-01-sub-04-dir-02",
+              "name": "расписание"
+            }
+          ]
+        },
+        {
+          "id": "topic-01-sub-05",
+          "name": "Уют",
+          "directions": [
+            {
+              "id": "topic-01-sub-05-dir-01",
+              "name": "освещение"
+            },
+            {
+              "id": "topic-01-sub-05-dir-02",
+              "name": "оформление комнат"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-02",
+      "name": "Ремонт и обустройство",
+      "subtopics": [
+        {
+          "id": "topic-02-sub-01",
+          "name": "Планирование ремонта",
+          "directions": [
+            {
+              "id": "topic-02-sub-01-dir-01",
+              "name": "отдельная комната"
+            },
+            {
+              "id": "topic-02-sub-01-dir-02",
+              "name": "вся квартира"
+            }
+          ]
+        },
+        {
+          "id": "topic-02-sub-02",
+          "name": "Материалы",
+          "directions": [
+            {
+              "id": "topic-02-sub-02-dir-01",
+              "name": "выбор"
+            },
+            {
+              "id": "topic-02-sub-02-dir-02",
+              "name": "расчёт количества"
+            }
+          ]
+        },
+        {
+          "id": "topic-02-sub-03",
+          "name": "Инструменты",
+          "directions": [
+            {
+              "id": "topic-02-sub-03-dir-01",
+              "name": "покупка"
+            },
+            {
+              "id": "topic-02-sub-03-dir-02",
+              "name": "обслуживание"
+            }
+          ]
+        },
+        {
+          "id": "topic-02-sub-04",
+          "name": "Мелкий ремонт",
+          "directions": [
+            {
+              "id": "topic-02-sub-04-dir-01",
+              "name": "мебель"
+            },
+            {
+              "id": "topic-02-sub-04-dir-02",
+              "name": "бытовые крепления"
+            }
+          ]
+        },
+        {
+          "id": "topic-02-sub-05",
+          "name": "Работы",
+          "directions": [
+            {
+              "id": "topic-02-sub-05-dir-01",
+              "name": "самостоятельные"
+            },
+            {
+              "id": "topic-02-sub-05-dir-02",
+              "name": "с мастером"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-03",
+      "name": "Приготовление еды",
+      "subtopics": [
+        {
+          "id": "topic-03-sub-01",
+          "name": "Завтраки",
+          "directions": [
+            {
+              "id": "topic-03-sub-01-dir-01",
+              "name": "быстрые"
+            },
+            {
+              "id": "topic-03-sub-01-dir-02",
+              "name": "выходного дня"
+            }
+          ]
+        },
+        {
+          "id": "topic-03-sub-02",
+          "name": "Основные блюда",
+          "directions": [
+            {
+              "id": "topic-03-sub-02-dir-01",
+              "name": "на каждый день"
+            },
+            {
+              "id": "topic-03-sub-02-dir-02",
+              "name": "для гостей"
+            }
+          ]
+        },
+        {
+          "id": "topic-03-sub-03",
+          "name": "Выпечка",
+          "directions": [
+            {
+              "id": "topic-03-sub-03-dir-01",
+              "name": "сладкая"
+            },
+            {
+              "id": "topic-03-sub-03-dir-02",
+              "name": "несладкая"
+            }
+          ]
+        },
+        {
+          "id": "topic-03-sub-04",
+          "name": "Заготовки",
+          "directions": [
+            {
+              "id": "topic-03-sub-04-dir-01",
+              "name": "заморозка"
+            },
+            {
+              "id": "topic-03-sub-04-dir-02",
+              "name": "длительное хранение"
+            }
+          ]
+        },
+        {
+          "id": "topic-03-sub-05",
+          "name": "Кулинарные эксперименты",
+          "directions": [
+            {
+              "id": "topic-03-sub-05-dir-01",
+              "name": "новые рецепты"
+            },
+            {
+              "id": "topic-03-sub-05-dir-02",
+              "name": "изменение знакомых"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-04",
+      "name": "Продукты и питание дома",
+      "subtopics": [
+        {
+          "id": "topic-04-sub-01",
+          "name": "Меню",
+          "directions": [
+            {
+              "id": "topic-04-sub-01-dir-01",
+              "name": "на несколько дней"
+            },
+            {
+              "id": "topic-04-sub-01-dir-02",
+              "name": "на неделю"
+            }
+          ]
+        },
+        {
+          "id": "topic-04-sub-02",
+          "name": "Покупка продуктов",
+          "directions": [
+            {
+              "id": "topic-04-sub-02-dir-01",
+              "name": "обычное пополнение"
+            },
+            {
+              "id": "topic-04-sub-02-dir-02",
+              "name": "большой запас"
+            }
+          ]
+        },
+        {
+          "id": "topic-04-sub-03",
+          "name": "Домашние запасы",
+          "directions": [
+            {
+              "id": "topic-04-sub-03-dir-01",
+              "name": "холодильник"
+            },
+            {
+              "id": "topic-04-sub-03-dir-02",
+              "name": "кухонные шкафы"
+            }
+          ]
+        },
+        {
+          "id": "topic-04-sub-04",
+          "name": "Выбор продуктов",
+          "directions": [
+            {
+              "id": "topic-04-sub-04-dir-01",
+              "name": "сезонные"
+            },
+            {
+              "id": "topic-04-sub-04-dir-02",
+              "name": "местные"
+            }
+          ]
+        },
+        {
+          "id": "topic-04-sub-05",
+          "name": "Расход продуктов",
+          "directions": [
+            {
+              "id": "topic-04-sub-05-dir-01",
+              "name": "использование остатков"
+            },
+            {
+              "id": "topic-04-sub-05-dir-02",
+              "name": "предотвращение порчи"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-05",
+      "name": "Одежда и гардероб",
+      "subtopics": [
+        {
+          "id": "topic-05-sub-01",
+          "name": "Сезонный гардероб",
+          "directions": [
+            {
+              "id": "topic-05-sub-01-dir-01",
+              "name": "тёплый сезон"
+            },
+            {
+              "id": "topic-05-sub-01-dir-02",
+              "name": "холодный сезон"
+            }
+          ]
+        },
+        {
+          "id": "topic-05-sub-02",
+          "name": "Комплекты",
+          "directions": [
+            {
+              "id": "topic-05-sub-02-dir-01",
+              "name": "повседневные"
+            },
+            {
+              "id": "topic-05-sub-02-dir-02",
+              "name": "для особых случаев"
+            }
+          ]
+        },
+        {
+          "id": "topic-05-sub-03",
+          "name": "Уход",
+          "directions": [
+            {
+              "id": "topic-05-sub-03-dir-01",
+              "name": "стирка"
+            },
+            {
+              "id": "topic-05-sub-03-dir-02",
+              "name": "хранение"
+            }
+          ]
+        },
+        {
+          "id": "topic-05-sub-04",
+          "name": "Обновление",
+          "directions": [
+            {
+              "id": "topic-05-sub-04-dir-01",
+              "name": "недостающие вещи"
+            },
+            {
+              "id": "topic-05-sub-04-dir-02",
+              "name": "замена изношенных"
+            }
+          ]
+        },
+        {
+          "id": "topic-05-sub-05",
+          "name": "Ремонт одежды",
+          "directions": [
+            {
+              "id": "topic-05-sub-05-dir-01",
+              "name": "мелкие исправления"
+            },
+            {
+              "id": "topic-05-sub-05-dir-02",
+              "name": "переделка"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-06",
+      "name": "Личный бюджет",
+      "subtopics": [
+        {
+          "id": "topic-06-sub-01",
+          "name": "Расходы",
+          "directions": [
+            {
+              "id": "topic-06-sub-01-dir-01",
+              "name": "обязательные"
+            },
+            {
+              "id": "topic-06-sub-01-dir-02",
+              "name": "необязательные"
+            }
+          ]
+        },
+        {
+          "id": "topic-06-sub-02",
+          "name": "Доходы",
+          "directions": [
+            {
+              "id": "topic-06-sub-02-dir-01",
+              "name": "регулярные"
+            },
+            {
+              "id": "topic-06-sub-02-dir-02",
+              "name": "нерегулярные"
+            }
+          ]
+        },
+        {
+          "id": "topic-06-sub-03",
+          "name": "Накопления",
+          "directions": [
+            {
+              "id": "topic-06-sub-03-dir-01",
+              "name": "небольшой резерв"
+            },
+            {
+              "id": "topic-06-sub-03-dir-02",
+              "name": "конкретная цель"
+            }
+          ]
+        },
+        {
+          "id": "topic-06-sub-04",
+          "name": "Платежи",
+          "directions": [
+            {
+              "id": "topic-06-sub-04-dir-01",
+              "name": "ежемесячные"
+            },
+            {
+              "id": "topic-06-sub-04-dir-02",
+              "name": "ежегодные"
+            }
+          ]
+        },
+        {
+          "id": "topic-06-sub-05",
+          "name": "Итоги",
+          "directions": [
+            {
+              "id": "topic-06-sub-05-dir-01",
+              "name": "за месяц"
+            },
+            {
+              "id": "topic-06-sub-05-dir-02",
+              "name": "за год"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-07",
+      "name": "Покупки и услуги",
+      "subtopics": [
+        {
+          "id": "topic-07-sub-01",
+          "name": "Выбор товаров",
+          "directions": [
+            {
+              "id": "topic-07-sub-01-dir-01",
+              "name": "сравнение характеристик"
+            },
+            {
+              "id": "topic-07-sub-01-dir-02",
+              "name": "сравнение стоимости"
+            }
+          ]
+        },
+        {
+          "id": "topic-07-sub-02",
+          "name": "Заказы",
+          "directions": [
+            {
+              "id": "topic-07-sub-02-dir-01",
+              "name": "доставка"
+            },
+            {
+              "id": "topic-07-sub-02-dir-02",
+              "name": "самовывоз"
+            }
+          ]
+        },
+        {
+          "id": "topic-07-sub-03",
+          "name": "Крупные покупки",
+          "directions": [
+            {
+              "id": "topic-07-sub-03-dir-01",
+              "name": "подготовка"
+            },
+            {
+              "id": "topic-07-sub-03-dir-02",
+              "name": "оценка после покупки"
+            }
+          ]
+        },
+        {
+          "id": "topic-07-sub-04",
+          "name": "Возвраты",
+          "directions": [
+            {
+              "id": "topic-07-sub-04-dir-01",
+              "name": "возврат товара"
+            },
+            {
+              "id": "topic-07-sub-04-dir-02",
+              "name": "гарантийное обращение"
+            }
+          ]
+        },
+        {
+          "id": "topic-07-sub-05",
+          "name": "Услуги",
+          "directions": [
+            {
+              "id": "topic-07-sub-05-dir-01",
+              "name": "выбор исполнителя"
+            },
+            {
+              "id": "topic-07-sub-05-dir-02",
+              "name": "оценка результата"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-08",
+      "name": "Самоорганизация",
+      "subtopics": [
+        {
+          "id": "topic-08-sub-01",
+          "name": "Планирование",
+          "directions": [
+            {
+              "id": "topic-08-sub-01-dir-01",
+              "name": "день"
+            },
+            {
+              "id": "topic-08-sub-01-dir-02",
+              "name": "неделя"
+            }
+          ]
+        },
+        {
+          "id": "topic-08-sub-02",
+          "name": "Приоритеты",
+          "directions": [
+            {
+              "id": "topic-08-sub-02-dir-01",
+              "name": "срочные дела"
+            },
+            {
+              "id": "topic-08-sub-02-dir-02",
+              "name": "важные дела"
+            }
+          ]
+        },
+        {
+          "id": "topic-08-sub-03",
+          "name": "Привычки",
+          "directions": [
+            {
+              "id": "topic-08-sub-03-dir-01",
+              "name": "формирование"
+            },
+            {
+              "id": "topic-08-sub-03-dir-02",
+              "name": "поддержание"
+            }
+          ]
+        },
+        {
+          "id": "topic-08-sub-04",
+          "name": "Время",
+          "directions": [
+            {
+              "id": "topic-08-sub-04-dir-01",
+              "name": "оценка затрат"
+            },
+            {
+              "id": "topic-08-sub-04-dir-02",
+              "name": "поиск свободных промежутков"
+            }
+          ]
+        },
+        {
+          "id": "topic-08-sub-05",
+          "name": "Итоги",
+          "directions": [
+            {
+              "id": "topic-08-sub-05-dir-01",
+              "name": "выполненное"
+            },
+            {
+              "id": "topic-08-sub-05-dir-02",
+              "name": "перенесённое"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-09",
+      "name": "Самочувствие и отдых",
+      "subtopics": [
+        {
+          "id": "topic-09-sub-01",
+          "name": "Сон",
+          "directions": [
+            {
+              "id": "topic-09-sub-01-dir-01",
+              "name": "вечерний режим"
+            },
+            {
+              "id": "topic-09-sub-01-dir-02",
+              "name": "утреннее состояние"
+            }
+          ]
+        },
+        {
+          "id": "topic-09-sub-02",
+          "name": "Отдых",
+          "directions": [
+            {
+              "id": "topic-09-sub-02-dir-01",
+              "name": "короткие перерывы"
+            },
+            {
+              "id": "topic-09-sub-02-dir-02",
+              "name": "полноценный выходной"
+            }
+          ]
+        },
+        {
+          "id": "topic-09-sub-03",
+          "name": "Нагрузка",
+          "directions": [
+            {
+              "id": "topic-09-sub-03-dir-01",
+              "name": "физическая усталость"
+            },
+            {
+              "id": "topic-09-sub-03-dir-02",
+              "name": "умственная усталость"
+            }
+          ]
+        },
+        {
+          "id": "topic-09-sub-04",
+          "name": "Личные наблюдения",
+          "directions": [
+            {
+              "id": "topic-09-sub-04-dir-01",
+              "name": "бодрость"
+            },
+            {
+              "id": "topic-09-sub-04-dir-02",
+              "name": "настроение"
+            }
+          ]
+        },
+        {
+          "id": "topic-09-sub-05",
+          "name": "Комфорт",
+          "directions": [
+            {
+              "id": "topic-09-sub-05-dir-01",
+              "name": "рабочее место"
+            },
+            {
+              "id": "topic-09-sub-05-dir-02",
+              "name": "условия отдыха"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-10",
+      "name": "Физическая активность",
+      "subtopics": [
+        {
+          "id": "topic-10-sub-01",
+          "name": "Ходьба",
+          "directions": [
+            {
+              "id": "topic-10-sub-01-dir-01",
+              "name": "короткие прогулки"
+            },
+            {
+              "id": "topic-10-sub-01-dir-02",
+              "name": "длинные прогулки"
+            }
+          ]
+        },
+        {
+          "id": "topic-10-sub-02",
+          "name": "Домашние занятия",
+          "directions": [
+            {
+              "id": "topic-10-sub-02-dir-01",
+              "name": "разминка"
+            },
+            {
+              "id": "topic-10-sub-02-dir-02",
+              "name": "упражнения"
+            }
+          ]
+        },
+        {
+          "id": "topic-10-sub-03",
+          "name": "Тренировки",
+          "directions": [
+            {
+              "id": "topic-10-sub-03-dir-01",
+              "name": "самостоятельные"
+            },
+            {
+              "id": "topic-10-sub-03-dir-02",
+              "name": "групповые"
+            }
+          ]
+        },
+        {
+          "id": "topic-10-sub-04",
+          "name": "Подвижность",
+          "directions": [
+            {
+              "id": "topic-10-sub-04-dir-01",
+              "name": "растяжка"
+            },
+            {
+              "id": "topic-10-sub-04-dir-02",
+              "name": "координация"
+            }
+          ]
+        },
+        {
+          "id": "topic-10-sub-05",
+          "name": "Прогресс",
+          "directions": [
+            {
+              "id": "topic-10-sub-05-dir-01",
+              "name": "регулярность"
+            },
+            {
+              "id": "topic-10-sub-05-dir-02",
+              "name": "личные результаты"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-11",
+      "name": "Путешествия",
+      "subtopics": [
+        {
+          "id": "topic-11-sub-01",
+          "name": "Направления",
+          "directions": [
+            {
+              "id": "topic-11-sub-01-dir-01",
+              "name": "короткая поездка"
+            },
+            {
+              "id": "topic-11-sub-01-dir-02",
+              "name": "большой отпуск"
+            }
+          ]
+        },
+        {
+          "id": "topic-11-sub-02",
+          "name": "Подготовка",
+          "directions": [
+            {
+              "id": "topic-11-sub-02-dir-01",
+              "name": "документы"
+            },
+            {
+              "id": "topic-11-sub-02-dir-02",
+              "name": "багаж"
+            }
+          ]
+        },
+        {
+          "id": "topic-11-sub-03",
+          "name": "Проживание",
+          "directions": [
+            {
+              "id": "topic-11-sub-03-dir-01",
+              "name": "выбор места"
+            },
+            {
+              "id": "topic-11-sub-03-dir-02",
+              "name": "впечатления после проживания"
+            }
+          ]
+        },
+        {
+          "id": "topic-11-sub-04",
+          "name": "Программа",
+          "directions": [
+            {
+              "id": "topic-11-sub-04-dir-01",
+              "name": "обязательные места"
+            },
+            {
+              "id": "topic-11-sub-04-dir-02",
+              "name": "свободные дни"
+            }
+          ]
+        },
+        {
+          "id": "topic-11-sub-05",
+          "name": "Впечатления",
+          "directions": [
+            {
+              "id": "topic-11-sub-05-dir-01",
+              "name": "удачные решения"
+            },
+            {
+              "id": "topic-11-sub-05-dir-02",
+              "name": "пожелания к следующей поездке"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-12",
+      "name": "Город и повседневная среда",
+      "subtopics": [
+        {
+          "id": "topic-12-sub-01",
+          "name": "Районы",
+          "directions": [
+            {
+              "id": "topic-12-sub-01-dir-01",
+              "name": "знакомые"
+            },
+            {
+              "id": "topic-12-sub-01-dir-02",
+              "name": "новые"
+            }
+          ]
+        },
+        {
+          "id": "topic-12-sub-02",
+          "name": "Общественные места",
+          "directions": [
+            {
+              "id": "topic-12-sub-02-dir-01",
+              "name": "библиотеки"
+            },
+            {
+              "id": "topic-12-sub-02-dir-02",
+              "name": "культурные площадки"
+            }
+          ]
+        },
+        {
+          "id": "topic-12-sub-03",
+          "name": "Заведения",
+          "directions": [
+            {
+              "id": "topic-12-sub-03-dir-01",
+              "name": "кафе"
+            },
+            {
+              "id": "topic-12-sub-03-dir-02",
+              "name": "небольшие магазины"
+            }
+          ]
+        },
+        {
+          "id": "topic-12-sub-04",
+          "name": "Городские пространства",
+          "directions": [
+            {
+              "id": "topic-12-sub-04-dir-01",
+              "name": "парки"
+            },
+            {
+              "id": "topic-12-sub-04-dir-02",
+              "name": "площади и набережные"
+            }
+          ]
+        },
+        {
+          "id": "topic-12-sub-05",
+          "name": "Удобство района",
+          "directions": [
+            {
+              "id": "topic-12-sub-05-dir-01",
+              "name": "доступность услуг"
+            },
+            {
+              "id": "topic-12-sub-05-dir-02",
+              "name": "состояние инфраструктуры"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-13",
+      "name": "Автомобиль",
+      "subtopics": [
+        {
+          "id": "topic-13-sub-01",
+          "name": "Обслуживание",
+          "directions": [
+            {
+              "id": "topic-13-sub-01-dir-01",
+              "name": "регулярное"
+            },
+            {
+              "id": "topic-13-sub-01-dir-02",
+              "name": "сезонное"
+            }
+          ]
+        },
+        {
+          "id": "topic-13-sub-02",
+          "name": "Оснащение",
+          "directions": [
+            {
+              "id": "topic-13-sub-02-dir-01",
+              "name": "необходимые принадлежности"
+            },
+            {
+              "id": "topic-13-sub-02-dir-02",
+              "name": "дополнительные удобства"
+            }
+          ]
+        },
+        {
+          "id": "topic-13-sub-03",
+          "name": "Поездки",
+          "directions": [
+            {
+              "id": "topic-13-sub-03-dir-01",
+              "name": "городские"
+            },
+            {
+              "id": "topic-13-sub-03-dir-02",
+              "name": "междугородние"
+            }
+          ]
+        },
+        {
+          "id": "topic-13-sub-04",
+          "name": "Состояние",
+          "directions": [
+            {
+              "id": "topic-13-sub-04-dir-01",
+              "name": "наблюдения за работой"
+            },
+            {
+              "id": "topic-13-sub-04-dir-02",
+              "name": "внешний вид"
+            }
+          ]
+        },
+        {
+          "id": "topic-13-sub-05",
+          "name": "Расходы",
+          "directions": [
+            {
+              "id": "topic-13-sub-05-dir-01",
+              "name": "эксплуатация"
+            },
+            {
+              "id": "topic-13-sub-05-dir-02",
+              "name": "ремонт"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-14",
+      "name": "Походы и отдых на природе",
+      "subtopics": [
+        {
+          "id": "topic-14-sub-01",
+          "name": "Маршруты",
+          "directions": [
+            {
+              "id": "topic-14-sub-01-dir-01",
+              "name": "однодневные"
+            },
+            {
+              "id": "topic-14-sub-01-dir-02",
+              "name": "с ночёвкой"
+            }
+          ]
+        },
+        {
+          "id": "topic-14-sub-02",
+          "name": "Снаряжение",
+          "directions": [
+            {
+              "id": "topic-14-sub-02-dir-01",
+              "name": "личное"
+            },
+            {
+              "id": "topic-14-sub-02-dir-02",
+              "name": "общее"
+            }
+          ]
+        },
+        {
+          "id": "topic-14-sub-03",
+          "name": "Стоянки",
+          "directions": [
+            {
+              "id": "topic-14-sub-03-dir-01",
+              "name": "выбор места"
+            },
+            {
+              "id": "topic-14-sub-03-dir-02",
+              "name": "организация быта"
+            }
+          ]
+        },
+        {
+          "id": "topic-14-sub-04",
+          "name": "Природные условия",
+          "directions": [
+            {
+              "id": "topic-14-sub-04-dir-01",
+              "name": "погода"
+            },
+            {
+              "id": "topic-14-sub-04-dir-02",
+              "name": "особенности местности"
+            }
+          ]
+        },
+        {
+          "id": "topic-14-sub-05",
+          "name": "Итоги похода",
+          "directions": [
+            {
+              "id": "topic-14-sub-05-dir-01",
+              "name": "полезные находки"
+            },
+            {
+              "id": "topic-14-sub-05-dir-02",
+              "name": "изменения в подготовке"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-15",
+      "name": "Семья и домашние традиции",
+      "subtopics": [
+        {
+          "id": "topic-15-sub-01",
+          "name": "Совместное время",
+          "directions": [
+            {
+              "id": "topic-15-sub-01-dir-01",
+              "name": "будни"
+            },
+            {
+              "id": "topic-15-sub-01-dir-02",
+              "name": "выходные"
+            }
+          ]
+        },
+        {
+          "id": "topic-15-sub-02",
+          "name": "Семейные традиции",
+          "directions": [
+            {
+              "id": "topic-15-sub-02-dir-01",
+              "name": "регулярные"
+            },
+            {
+              "id": "topic-15-sub-02-dir-02",
+              "name": "праздничные"
+            }
+          ]
+        },
+        {
+          "id": "topic-15-sub-03",
+          "name": "Общие решения",
+          "directions": [
+            {
+              "id": "topic-15-sub-03-dir-01",
+              "name": "бытовые"
+            },
+            {
+              "id": "topic-15-sub-03-dir-02",
+              "name": "долгосрочные"
+            }
+          ]
+        },
+        {
+          "id": "topic-15-sub-04",
+          "name": "Семейная история",
+          "directions": [
+            {
+              "id": "topic-15-sub-04-dir-01",
+              "name": "воспоминания"
+            },
+            {
+              "id": "topic-15-sub-04-dir-02",
+              "name": "рассказы родственников"
+            }
+          ]
+        },
+        {
+          "id": "topic-15-sub-05",
+          "name": "Помощь близким",
+          "directions": [
+            {
+              "id": "topic-15-sub-05-dir-01",
+              "name": "повседневная"
+            },
+            {
+              "id": "topic-15-sub-05-dir-02",
+              "name": "по отдельному случаю"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-16",
+      "name": "Друзья и общение",
+      "subtopics": [
+        {
+          "id": "topic-16-sub-01",
+          "name": "Встречи",
+          "directions": [
+            {
+              "id": "topic-16-sub-01-dir-01",
+              "name": "вдвоём"
+            },
+            {
+              "id": "topic-16-sub-01-dir-02",
+              "name": "компанией"
+            }
+          ]
+        },
+        {
+          "id": "topic-16-sub-02",
+          "name": "Поддержание связи",
+          "directions": [
+            {
+              "id": "topic-16-sub-02-dir-01",
+              "name": "регулярное общение"
+            },
+            {
+              "id": "topic-16-sub-02-dir-02",
+              "name": "восстановление контакта"
+            }
+          ]
+        },
+        {
+          "id": "topic-16-sub-03",
+          "name": "Совместные занятия",
+          "directions": [
+            {
+              "id": "topic-16-sub-03-dir-01",
+              "name": "привычные"
+            },
+            {
+              "id": "topic-16-sub-03-dir-02",
+              "name": "новые"
+            }
+          ]
+        },
+        {
+          "id": "topic-16-sub-04",
+          "name": "Разговоры",
+          "directions": [
+            {
+              "id": "topic-16-sub-04-dir-01",
+              "name": "темы для обсуждения"
+            },
+            {
+              "id": "topic-16-sub-04-dir-02",
+              "name": "мысли после встречи"
+            }
+          ]
+        },
+        {
+          "id": "topic-16-sub-05",
+          "name": "Внимание к друзьям",
+          "directions": [
+            {
+              "id": "topic-16-sub-05-dir-01",
+              "name": "небольшие жесты"
+            },
+            {
+              "id": "topic-16-sub-05-dir-02",
+              "name": "поддержка в трудный период"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-17",
+      "name": "Праздники и события",
+      "subtopics": [
+        {
+          "id": "topic-17-sub-01",
+          "name": "Подготовка",
+          "directions": [
+            {
+              "id": "topic-17-sub-01-dir-01",
+              "name": "домашнее событие"
+            },
+            {
+              "id": "topic-17-sub-01-dir-02",
+              "name": "мероприятие вне дома"
+            }
+          ]
+        },
+        {
+          "id": "topic-17-sub-02",
+          "name": "Гости",
+          "directions": [
+            {
+              "id": "topic-17-sub-02-dir-01",
+              "name": "приглашения"
+            },
+            {
+              "id": "topic-17-sub-02-dir-02",
+              "name": "размещение"
+            }
+          ]
+        },
+        {
+          "id": "topic-17-sub-03",
+          "name": "Программа",
+          "directions": [
+            {
+              "id": "topic-17-sub-03-dir-01",
+              "name": "спокойная"
+            },
+            {
+              "id": "topic-17-sub-03-dir-02",
+              "name": "активная"
+            }
+          ]
+        },
+        {
+          "id": "topic-17-sub-04",
+          "name": "Подарки",
+          "directions": [
+            {
+              "id": "topic-17-sub-04-dir-01",
+              "name": "готовые"
+            },
+            {
+              "id": "topic-17-sub-04-dir-02",
+              "name": "сделанные самостоятельно"
+            }
+          ]
+        },
+        {
+          "id": "topic-17-sub-05",
+          "name": "Итоги события",
+          "directions": [
+            {
+              "id": "topic-17-sub-05-dir-01",
+              "name": "удачные моменты"
+            },
+            {
+              "id": "topic-17-sub-05-dir-02",
+              "name": "организационные улучшения"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-18",
+      "name": "Домашние животные",
+      "subtopics": [
+        {
+          "id": "topic-18-sub-01",
+          "name": "Повседневный уход",
+          "directions": [
+            {
+              "id": "topic-18-sub-01-dir-01",
+              "name": "кормление"
+            },
+            {
+              "id": "topic-18-sub-01-dir-02",
+              "name": "гигиена"
+            }
+          ]
+        },
+        {
+          "id": "topic-18-sub-02",
+          "name": "Активность",
+          "directions": [
+            {
+              "id": "topic-18-sub-02-dir-01",
+              "name": "прогулки"
+            },
+            {
+              "id": "topic-18-sub-02-dir-02",
+              "name": "домашние игры"
+            }
+          ]
+        },
+        {
+          "id": "topic-18-sub-03",
+          "name": "Принадлежности",
+          "directions": [
+            {
+              "id": "topic-18-sub-03-dir-01",
+              "name": "расходные материалы"
+            },
+            {
+              "id": "topic-18-sub-03-dir-02",
+              "name": "долговечные вещи"
+            }
+          ]
+        },
+        {
+          "id": "topic-18-sub-04",
+          "name": "Поведение",
+          "directions": [
+            {
+              "id": "topic-18-sub-04-dir-01",
+              "name": "привычки"
+            },
+            {
+              "id": "topic-18-sub-04-dir-02",
+              "name": "новые наблюдения"
+            }
+          ]
+        },
+        {
+          "id": "topic-18-sub-05",
+          "name": "Организация ухода",
+          "directions": [
+            {
+              "id": "topic-18-sub-05-dir-01",
+              "name": "во время поездки"
+            },
+            {
+              "id": "topic-18-sub-05-dir-02",
+              "name": "при изменении распорядка"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-19",
+      "name": "Растения и сад",
+      "subtopics": [
+        {
+          "id": "topic-19-sub-01",
+          "name": "Комнатные растения",
+          "directions": [
+            {
+              "id": "topic-19-sub-01-dir-01",
+              "name": "уход"
+            },
+            {
+              "id": "topic-19-sub-01-dir-02",
+              "name": "размещение"
+            }
+          ]
+        },
+        {
+          "id": "topic-19-sub-02",
+          "name": "Посадка",
+          "directions": [
+            {
+              "id": "topic-19-sub-02-dir-01",
+              "name": "семена"
+            },
+            {
+              "id": "topic-19-sub-02-dir-02",
+              "name": "готовые саженцы"
+            }
+          ]
+        },
+        {
+          "id": "topic-19-sub-03",
+          "name": "Сезонные работы",
+          "directions": [
+            {
+              "id": "topic-19-sub-03-dir-01",
+              "name": "весенние"
+            },
+            {
+              "id": "topic-19-sub-03-dir-02",
+              "name": "осенние"
+            }
+          ]
+        },
+        {
+          "id": "topic-19-sub-04",
+          "name": "Состояние растений",
+          "directions": [
+            {
+              "id": "topic-19-sub-04-dir-01",
+              "name": "рост"
+            },
+            {
+              "id": "topic-19-sub-04-dir-02",
+              "name": "цветение"
+            }
+          ]
+        },
+        {
+          "id": "topic-19-sub-05",
+          "name": "Участок",
+          "directions": [
+            {
+              "id": "topic-19-sub-05-dir-01",
+              "name": "декоративные зоны"
+            },
+            {
+              "id": "topic-19-sub-05-dir-02",
+              "name": "полезные посадки"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-20",
+      "name": "Учёба и освоение навыков",
+      "subtopics": [
+        {
+          "id": "topic-20-sub-01",
+          "name": "Учебный план",
+          "directions": [
+            {
+              "id": "topic-20-sub-01-dir-01",
+              "name": "короткий курс"
+            },
+            {
+              "id": "topic-20-sub-01-dir-02",
+              "name": "длительная программа"
+            }
+          ]
+        },
+        {
+          "id": "topic-20-sub-02",
+          "name": "Материалы",
+          "directions": [
+            {
+              "id": "topic-20-sub-02-dir-01",
+              "name": "выбор источников"
+            },
+            {
+              "id": "topic-20-sub-02-dir-02",
+              "name": "организация записей"
+            }
+          ]
+        },
+        {
+          "id": "topic-20-sub-03",
+          "name": "Повторение",
+          "directions": [
+            {
+              "id": "topic-20-sub-03-dir-01",
+              "name": "недавно изученное"
+            },
+            {
+              "id": "topic-20-sub-03-dir-02",
+              "name": "старые темы"
+            }
+          ]
+        },
+        {
+          "id": "topic-20-sub-04",
+          "name": "Практика",
+          "directions": [
+            {
+              "id": "topic-20-sub-04-dir-01",
+              "name": "самостоятельные упражнения"
+            },
+            {
+              "id": "topic-20-sub-04-dir-02",
+              "name": "применение в жизни"
+            }
+          ]
+        },
+        {
+          "id": "topic-20-sub-05",
+          "name": "Результаты",
+          "directions": [
+            {
+              "id": "topic-20-sub-05-dir-01",
+              "name": "освоенное"
+            },
+            {
+              "id": "topic-20-sub-05-dir-02",
+              "name": "оставшиеся затруднения"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-21",
+      "name": "Преподавание",
+      "subtopics": [
+        {
+          "id": "topic-21-sub-01",
+          "name": "Подготовка занятия",
+          "directions": [
+            {
+              "id": "topic-21-sub-01-dir-01",
+              "name": "содержание"
+            },
+            {
+              "id": "topic-21-sub-01-dir-02",
+              "name": "последовательность этапов"
+            }
+          ]
+        },
+        {
+          "id": "topic-21-sub-02",
+          "name": "Объяснение",
+          "directions": [
+            {
+              "id": "topic-21-sub-02-dir-01",
+              "name": "примеры"
+            },
+            {
+              "id": "topic-21-sub-02-dir-02",
+              "name": "наглядные материалы"
+            }
+          ]
+        },
+        {
+          "id": "topic-21-sub-03",
+          "name": "Работа учащихся",
+          "directions": [
+            {
+              "id": "topic-21-sub-03-dir-01",
+              "name": "индивидуальная"
+            },
+            {
+              "id": "topic-21-sub-03-dir-02",
+              "name": "групповая"
+            }
+          ]
+        },
+        {
+          "id": "topic-21-sub-04",
+          "name": "Проверка",
+          "directions": [
+            {
+              "id": "topic-21-sub-04-dir-01",
+              "name": "текущая"
+            },
+            {
+              "id": "topic-21-sub-04-dir-02",
+              "name": "итоговая"
+            }
+          ]
+        },
+        {
+          "id": "topic-21-sub-05",
+          "name": "Анализ занятия",
+          "directions": [
+            {
+              "id": "topic-21-sub-05-dir-01",
+              "name": "удачные приёмы"
+            },
+            {
+              "id": "topic-21-sub-05-dir-02",
+              "name": "необходимые изменения"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-22",
+      "name": "Математика",
+      "subtopics": [
+        {
+          "id": "topic-22-sub-01",
+          "name": "Вычисления",
+          "directions": [
+            {
+              "id": "topic-22-sub-01-dir-01",
+              "name": "устные способы"
+            },
+            {
+              "id": "topic-22-sub-01-dir-02",
+              "name": "письменные способы"
+            }
+          ]
+        },
+        {
+          "id": "topic-22-sub-02",
+          "name": "Алгебра",
+          "directions": [
+            {
+              "id": "topic-22-sub-02-dir-01",
+              "name": "выражения и уравнения"
+            },
+            {
+              "id": "topic-22-sub-02-dir-02",
+              "name": "функции и графики"
+            }
+          ]
+        },
+        {
+          "id": "topic-22-sub-03",
+          "name": "Геометрия",
+          "directions": [
+            {
+              "id": "topic-22-sub-03-dir-01",
+              "name": "плоские фигуры"
+            },
+            {
+              "id": "topic-22-sub-03-dir-02",
+              "name": "пространственные фигуры"
+            }
+          ]
+        },
+        {
+          "id": "topic-22-sub-04",
+          "name": "Данные",
+          "directions": [
+            {
+              "id": "topic-22-sub-04-dir-01",
+              "name": "статистика"
+            },
+            {
+              "id": "topic-22-sub-04-dir-02",
+              "name": "вероятность"
+            }
+          ]
+        },
+        {
+          "id": "topic-22-sub-05",
+          "name": "Решение задач",
+          "directions": [
+            {
+              "id": "topic-22-sub-05-dir-01",
+              "name": "поиск подхода"
+            },
+            {
+              "id": "topic-22-sub-05-dir-02",
+              "name": "проверка решения"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-23",
+      "name": "Иностранные языки",
+      "subtopics": [
+        {
+          "id": "topic-23-sub-01",
+          "name": "Словарный запас",
+          "directions": [
+            {
+              "id": "topic-23-sub-01-dir-01",
+              "name": "повседневные слова"
+            },
+            {
+              "id": "topic-23-sub-01-dir-02",
+              "name": "тематическая лексика"
+            }
+          ]
+        },
+        {
+          "id": "topic-23-sub-02",
+          "name": "Грамматика",
+          "directions": [
+            {
+              "id": "topic-23-sub-02-dir-01",
+              "name": "отдельные правила"
+            },
+            {
+              "id": "topic-23-sub-02-dir-02",
+              "name": "применение в речи"
+            }
+          ]
+        },
+        {
+          "id": "topic-23-sub-03",
+          "name": "Восприятие",
+          "directions": [
+            {
+              "id": "topic-23-sub-03-dir-01",
+              "name": "чтение"
+            },
+            {
+              "id": "topic-23-sub-03-dir-02",
+              "name": "аудирование"
+            }
+          ]
+        },
+        {
+          "id": "topic-23-sub-04",
+          "name": "Выражение мыслей",
+          "directions": [
+            {
+              "id": "topic-23-sub-04-dir-01",
+              "name": "устная речь"
+            },
+            {
+              "id": "topic-23-sub-04-dir-02",
+              "name": "письменная речь"
+            }
+          ]
+        },
+        {
+          "id": "topic-23-sub-05",
+          "name": "Практика",
+          "directions": [
+            {
+              "id": "topic-23-sub-05-dir-01",
+              "name": "самостоятельная"
+            },
+            {
+              "id": "topic-23-sub-05-dir-02",
+              "name": "с собеседником"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-24",
+      "name": "Книги и чтение",
+      "subtopics": [
+        {
+          "id": "topic-24-sub-01",
+          "name": "Выбор книг",
+          "directions": [
+            {
+              "id": "topic-24-sub-01-dir-01",
+              "name": "художественные"
+            },
+            {
+              "id": "topic-24-sub-01-dir-02",
+              "name": "познавательные"
+            }
+          ]
+        },
+        {
+          "id": "topic-24-sub-02",
+          "name": "Читательские планы",
+          "directions": [
+            {
+              "id": "topic-24-sub-02-dir-01",
+              "name": "ближайшие книги"
+            },
+            {
+              "id": "topic-24-sub-02-dir-02",
+              "name": "отложенные книги"
+            }
+          ]
+        },
+        {
+          "id": "topic-24-sub-03",
+          "name": "Впечатления",
+          "directions": [
+            {
+              "id": "topic-24-sub-03-dir-01",
+              "name": "сюжет и идеи"
+            },
+            {
+              "id": "topic-24-sub-03-dir-02",
+              "name": "язык и стиль"
+            }
+          ]
+        },
+        {
+          "id": "topic-24-sub-04",
+          "name": "Разбор",
+          "directions": [
+            {
+              "id": "topic-24-sub-04-dir-01",
+              "name": "персонажи"
+            },
+            {
+              "id": "topic-24-sub-04-dir-02",
+              "name": "устройство произведения"
+            }
+          ]
+        },
+        {
+          "id": "topic-24-sub-05",
+          "name": "Читательские находки",
+          "directions": [
+            {
+              "id": "topic-24-sub-05-dir-01",
+              "name": "авторы"
+            },
+            {
+              "id": "topic-24-sub-05-dir-02",
+              "name": "литературные направления"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-25",
+      "name": "Кино и сериалы",
+      "subtopics": [
+        {
+          "id": "topic-25-sub-01",
+          "name": "Выбор просмотра",
+          "directions": [
+            {
+              "id": "topic-25-sub-01-dir-01",
+              "name": "фильм"
+            },
+            {
+              "id": "topic-25-sub-01-dir-02",
+              "name": "сериал"
+            }
+          ]
+        },
+        {
+          "id": "topic-25-sub-02",
+          "name": "Впечатления",
+          "directions": [
+            {
+              "id": "topic-25-sub-02-dir-01",
+              "name": "история"
+            },
+            {
+              "id": "topic-25-sub-02-dir-02",
+              "name": "визуальная сторона"
+            }
+          ]
+        },
+        {
+          "id": "topic-25-sub-03",
+          "name": "Персонажи",
+          "directions": [
+            {
+              "id": "topic-25-sub-03-dir-01",
+              "name": "главные"
+            },
+            {
+              "id": "topic-25-sub-03-dir-02",
+              "name": "второстепенные"
+            }
+          ]
+        },
+        {
+          "id": "topic-25-sub-04",
+          "name": "Создатели",
+          "directions": [
+            {
+              "id": "topic-25-sub-04-dir-01",
+              "name": "режиссёры"
+            },
+            {
+              "id": "topic-25-sub-04-dir-02",
+              "name": "актёры"
+            }
+          ]
+        },
+        {
+          "id": "topic-25-sub-05",
+          "name": "Подборки",
+          "directions": [
+            {
+              "id": "topic-25-sub-05-dir-01",
+              "name": "по настроению"
+            },
+            {
+              "id": "topic-25-sub-05-dir-02",
+              "name": "по жанру"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-26",
+      "name": "Музыка",
+      "subtopics": [
+        {
+          "id": "topic-26-sub-01",
+          "name": "Прослушивание",
+          "directions": [
+            {
+              "id": "topic-26-sub-01-dir-01",
+              "name": "знакомые исполнители"
+            },
+            {
+              "id": "topic-26-sub-01-dir-02",
+              "name": "новые открытия"
+            }
+          ]
+        },
+        {
+          "id": "topic-26-sub-02",
+          "name": "Подборки",
+          "directions": [
+            {
+              "id": "topic-26-sub-02-dir-01",
+              "name": "по настроению"
+            },
+            {
+              "id": "topic-26-sub-02-dir-02",
+              "name": "по занятию"
+            }
+          ]
+        },
+        {
+          "id": "topic-26-sub-03",
+          "name": "Альбомы",
+          "directions": [
+            {
+              "id": "topic-26-sub-03-dir-01",
+              "name": "первое впечатление"
+            },
+            {
+              "id": "topic-26-sub-03-dir-02",
+              "name": "повторное прослушивание"
+            }
+          ]
+        },
+        {
+          "id": "topic-26-sub-04",
+          "name": "Живые выступления",
+          "directions": [
+            {
+              "id": "topic-26-sub-04-dir-01",
+              "name": "подготовка к посещению"
+            },
+            {
+              "id": "topic-26-sub-04-dir-02",
+              "name": "впечатления"
+            }
+          ]
+        },
+        {
+          "id": "topic-26-sub-05",
+          "name": "Музыкальная практика",
+          "directions": [
+            {
+              "id": "topic-26-sub-05-dir-01",
+              "name": "инструмент"
+            },
+            {
+              "id": "topic-26-sub-05-dir-02",
+              "name": "голос"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-27",
+      "name": "Фотография",
+      "subtopics": [
+        {
+          "id": "topic-27-sub-01",
+          "name": "Сюжеты",
+          "directions": [
+            {
+              "id": "topic-27-sub-01-dir-01",
+              "name": "люди"
+            },
+            {
+              "id": "topic-27-sub-01-dir-02",
+              "name": "окружающая среда"
+            }
+          ]
+        },
+        {
+          "id": "topic-27-sub-02",
+          "name": "Съёмка",
+          "directions": [
+            {
+              "id": "topic-27-sub-02-dir-01",
+              "name": "естественный свет"
+            },
+            {
+              "id": "topic-27-sub-02-dir-02",
+              "name": "искусственный свет"
+            }
+          ]
+        },
+        {
+          "id": "topic-27-sub-03",
+          "name": "Композиция",
+          "directions": [
+            {
+              "id": "topic-27-sub-03-dir-01",
+              "name": "расположение объектов"
+            },
+            {
+              "id": "topic-27-sub-03-dir-02",
+              "name": "выбор ракурса"
+            }
+          ]
+        },
+        {
+          "id": "topic-27-sub-04",
+          "name": "Обработка",
+          "directions": [
+            {
+              "id": "topic-27-sub-04-dir-01",
+              "name": "базовые исправления"
+            },
+            {
+              "id": "topic-27-sub-04-dir-02",
+              "name": "художественные варианты"
+            }
+          ]
+        },
+        {
+          "id": "topic-27-sub-05",
+          "name": "Серии",
+          "directions": [
+            {
+              "id": "topic-27-sub-05-dir-01",
+              "name": "замысел"
+            },
+            {
+              "id": "topic-27-sub-05-dir-02",
+              "name": "отбор кадров"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-28",
+      "name": "Рисование и визуальные идеи",
+      "subtopics": [
+        {
+          "id": "topic-28-sub-01",
+          "name": "Наброски",
+          "directions": [
+            {
+              "id": "topic-28-sub-01-dir-01",
+              "name": "предметы"
+            },
+            {
+              "id": "topic-28-sub-01-dir-02",
+              "name": "живые формы"
+            }
+          ]
+        },
+        {
+          "id": "topic-28-sub-02",
+          "name": "Материалы",
+          "directions": [
+            {
+              "id": "topic-28-sub-02-dir-01",
+              "name": "традиционные"
+            },
+            {
+              "id": "topic-28-sub-02-dir-02",
+              "name": "цифровые"
+            }
+          ]
+        },
+        {
+          "id": "topic-28-sub-03",
+          "name": "Цвет",
+          "directions": [
+            {
+              "id": "topic-28-sub-03-dir-01",
+              "name": "сочетания"
+            },
+            {
+              "id": "topic-28-sub-03-dir-02",
+              "name": "палитры"
+            }
+          ]
+        },
+        {
+          "id": "topic-28-sub-04",
+          "name": "Композиция",
+          "directions": [
+            {
+              "id": "topic-28-sub-04-dir-01",
+              "name": "отдельное изображение"
+            },
+            {
+              "id": "topic-28-sub-04-dir-02",
+              "name": "серия изображений"
+            }
+          ]
+        },
+        {
+          "id": "topic-28-sub-05",
+          "name": "Практика",
+          "directions": [
+            {
+              "id": "topic-28-sub-05-dir-01",
+              "name": "технические упражнения"
+            },
+            {
+              "id": "topic-28-sub-05-dir-02",
+              "name": "свободные работы"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-29",
+      "name": "Рукоделие и ручная работа",
+      "subtopics": [
+        {
+          "id": "topic-29-sub-01",
+          "name": "Текстиль",
+          "directions": [
+            {
+              "id": "topic-29-sub-01-dir-01",
+              "name": "шитьё"
+            },
+            {
+              "id": "topic-29-sub-01-dir-02",
+              "name": "вязание"
+            }
+          ]
+        },
+        {
+          "id": "topic-29-sub-02",
+          "name": "Бумага",
+          "directions": [
+            {
+              "id": "topic-29-sub-02-dir-01",
+              "name": "складывание"
+            },
+            {
+              "id": "topic-29-sub-02-dir-02",
+              "name": "декоративные изделия"
+            }
+          ]
+        },
+        {
+          "id": "topic-29-sub-03",
+          "name": "Дерево",
+          "directions": [
+            {
+              "id": "topic-29-sub-03-dir-01",
+              "name": "простые конструкции"
+            },
+            {
+              "id": "topic-29-sub-03-dir-02",
+              "name": "отделка"
+            }
+          ]
+        },
+        {
+          "id": "topic-29-sub-04",
+          "name": "Повторное использование",
+          "directions": [
+            {
+              "id": "topic-29-sub-04-dir-01",
+              "name": "переделка вещей"
+            },
+            {
+              "id": "topic-29-sub-04-dir-02",
+              "name": "изготовление из остатков"
+            }
+          ]
+        },
+        {
+          "id": "topic-29-sub-05",
+          "name": "Рабочее место",
+          "directions": [
+            {
+              "id": "topic-29-sub-05-dir-01",
+              "name": "инструменты"
+            },
+            {
+              "id": "topic-29-sub-05-dir-02",
+              "name": "хранение материалов"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-30",
+      "name": "Письмо и собственные тексты",
+      "subtopics": [
+        {
+          "id": "topic-30-sub-01",
+          "name": "Идеи",
+          "directions": [
+            {
+              "id": "topic-30-sub-01-dir-01",
+              "name": "наблюдения"
+            },
+            {
+              "id": "topic-30-sub-01-dir-02",
+              "name": "вымышленные ситуации"
+            }
+          ]
+        },
+        {
+          "id": "topic-30-sub-02",
+          "name": "Персонажи",
+          "directions": [
+            {
+              "id": "topic-30-sub-02-dir-01",
+              "name": "характер"
+            },
+            {
+              "id": "topic-30-sub-02-dir-02",
+              "name": "взаимоотношения"
+            }
+          ]
+        },
+        {
+          "id": "topic-30-sub-03",
+          "name": "Сюжет",
+          "directions": [
+            {
+              "id": "topic-30-sub-03-dir-01",
+              "name": "начало и развитие"
+            },
+            {
+              "id": "topic-30-sub-03-dir-02",
+              "name": "завершение"
+            }
+          ]
+        },
+        {
+          "id": "topic-30-sub-04",
+          "name": "Небольшие тексты",
+          "directions": [
+            {
+              "id": "topic-30-sub-04-dir-01",
+              "name": "рассказ"
+            },
+            {
+              "id": "topic-30-sub-04-dir-02",
+              "name": "личное эссе"
+            }
+          ]
+        },
+        {
+          "id": "topic-30-sub-05",
+          "name": "Редактирование",
+          "directions": [
+            {
+              "id": "topic-30-sub-05-dir-01",
+              "name": "содержание"
+            },
+            {
+              "id": "topic-30-sub-05-dir-02",
+              "name": "формулировки"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-31",
+      "name": "Игры",
+      "subtopics": [
+        {
+          "id": "topic-31-sub-01",
+          "name": "Настольные игры",
+          "directions": [
+            {
+              "id": "topic-31-sub-01-dir-01",
+              "name": "знакомые"
+            },
+            {
+              "id": "topic-31-sub-01-dir-02",
+              "name": "новые"
+            }
+          ]
+        },
+        {
+          "id": "topic-31-sub-02",
+          "name": "Видеоигры",
+          "directions": [
+            {
+              "id": "topic-31-sub-02-dir-01",
+              "name": "одиночные"
+            },
+            {
+              "id": "topic-31-sub-02-dir-02",
+              "name": "совместные"
+            }
+          ]
+        },
+        {
+          "id": "topic-31-sub-03",
+          "name": "Правила",
+          "directions": [
+            {
+              "id": "topic-31-sub-03-dir-01",
+              "name": "изучение"
+            },
+            {
+              "id": "topic-31-sub-03-dir-02",
+              "name": "собственные варианты"
+            }
+          ]
+        },
+        {
+          "id": "topic-31-sub-04",
+          "name": "Игровые впечатления",
+          "directions": [
+            {
+              "id": "topic-31-sub-04-dir-01",
+              "name": "механики"
+            },
+            {
+              "id": "topic-31-sub-04-dir-02",
+              "name": "атмосфера"
+            }
+          ]
+        },
+        {
+          "id": "topic-31-sub-05",
+          "name": "Организация игры",
+          "directions": [
+            {
+              "id": "topic-31-sub-05-dir-01",
+              "name": "короткая встреча"
+            },
+            {
+              "id": "topic-31-sub-05-dir-02",
+              "name": "большой игровой вечер"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-32",
+      "name": "Спортивные события",
+      "subtopics": [
+        {
+          "id": "topic-32-sub-01",
+          "name": "Соревнования",
+          "directions": [
+            {
+              "id": "topic-32-sub-01-dir-01",
+              "name": "отдельный матч"
+            },
+            {
+              "id": "topic-32-sub-01-dir-02",
+              "name": "турнир"
+            }
+          ]
+        },
+        {
+          "id": "topic-32-sub-02",
+          "name": "Участники",
+          "directions": [
+            {
+              "id": "topic-32-sub-02-dir-01",
+              "name": "команды"
+            },
+            {
+              "id": "topic-32-sub-02-dir-02",
+              "name": "отдельные спортсмены"
+            }
+          ]
+        },
+        {
+          "id": "topic-32-sub-03",
+          "name": "Наблюдения",
+          "directions": [
+            {
+              "id": "topic-32-sub-03-dir-01",
+              "name": "тактика"
+            },
+            {
+              "id": "topic-32-sub-03-dir-02",
+              "name": "ключевые моменты"
+            }
+          ]
+        },
+        {
+          "id": "topic-32-sub-04",
+          "name": "Просмотр",
+          "directions": [
+            {
+              "id": "topic-32-sub-04-dir-01",
+              "name": "дома"
+            },
+            {
+              "id": "topic-32-sub-04-dir-02",
+              "name": "на площадке"
+            }
+          ]
+        },
+        {
+          "id": "topic-32-sub-05",
+          "name": "Сезон",
+          "directions": [
+            {
+              "id": "topic-32-sub-05-dir-01",
+              "name": "ожидания"
+            },
+            {
+              "id": "topic-32-sub-05-dir-02",
+              "name": "итоговые впечатления"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-33",
+      "name": "Рабочие дела",
+      "subtopics": [
+        {
+          "id": "topic-33-sub-01",
+          "name": "Текущие обязанности",
+          "directions": [
+            {
+              "id": "topic-33-sub-01-dir-01",
+              "name": "регулярные"
+            },
+            {
+              "id": "topic-33-sub-01-dir-02",
+              "name": "разовые"
+            }
+          ]
+        },
+        {
+          "id": "topic-33-sub-02",
+          "name": "Встречи",
+          "directions": [
+            {
+              "id": "topic-33-sub-02-dir-01",
+              "name": "подготовка"
+            },
+            {
+              "id": "topic-33-sub-02-dir-02",
+              "name": "принятые решения"
+            }
+          ]
+        },
+        {
+          "id": "topic-33-sub-03",
+          "name": "Рабочее взаимодействие",
+          "directions": [
+            {
+              "id": "topic-33-sub-03-dir-01",
+              "name": "вопросы коллегам"
+            },
+            {
+              "id": "topic-33-sub-03-dir-02",
+              "name": "договорённости"
+            }
+          ]
+        },
+        {
+          "id": "topic-33-sub-04",
+          "name": "Процессы",
+          "directions": [
+            {
+              "id": "topic-33-sub-04-dir-01",
+              "name": "существующий порядок"
+            },
+            {
+              "id": "topic-33-sub-04-dir-02",
+              "name": "предложения по улучшению"
+            }
+          ]
+        },
+        {
+          "id": "topic-33-sub-05",
+          "name": "Завершение работы",
+          "directions": [
+            {
+              "id": "topic-33-sub-05-dir-01",
+              "name": "передача результата"
+            },
+            {
+              "id": "topic-33-sub-05-dir-02",
+              "name": "подведение итогов"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-34",
+      "name": "Проекты",
+      "subtopics": [
+        {
+          "id": "topic-34-sub-01",
+          "name": "Замысел",
+          "directions": [
+            {
+              "id": "topic-34-sub-01-dir-01",
+              "name": "проблема"
+            },
+            {
+              "id": "topic-34-sub-01-dir-02",
+              "name": "предполагаемый результат"
+            }
+          ]
+        },
+        {
+          "id": "topic-34-sub-02",
+          "name": "Требования",
+          "directions": [
+            {
+              "id": "topic-34-sub-02-dir-01",
+              "name": "обязательные"
+            },
+            {
+              "id": "topic-34-sub-02-dir-02",
+              "name": "дополнительные"
+            }
+          ]
+        },
+        {
+          "id": "topic-34-sub-03",
+          "name": "План",
+          "directions": [
+            {
+              "id": "topic-34-sub-03-dir-01",
+              "name": "этапы"
+            },
+            {
+              "id": "topic-34-sub-03-dir-02",
+              "name": "зависимости между этапами"
+            }
+          ]
+        },
+        {
+          "id": "topic-34-sub-04",
+          "name": "Проверка результата",
+          "directions": [
+            {
+              "id": "topic-34-sub-04-dir-01",
+              "name": "промежуточная"
+            },
+            {
+              "id": "topic-34-sub-04-dir-02",
+              "name": "итоговая"
+            }
+          ]
+        },
+        {
+          "id": "topic-34-sub-05",
+          "name": "Развитие",
+          "directions": [
+            {
+              "id": "topic-34-sub-05-dir-01",
+              "name": "следующие возможности"
+            },
+            {
+              "id": "topic-34-sub-05-dir-02",
+              "name": "пересмотр первоначальных решений"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-35",
+      "name": "Программирование",
+      "subtopics": [
+        {
+          "id": "topic-35-sub-01",
+          "name": "Архитектура",
+          "directions": [
+            {
+              "id": "topic-35-sub-01-dir-01",
+              "name": "разделение компонентов"
+            },
+            {
+              "id": "topic-35-sub-01-dir-02",
+              "name": "взаимодействие компонентов"
+            }
+          ]
+        },
+        {
+          "id": "topic-35-sub-02",
+          "name": "Интерфейс",
+          "directions": [
+            {
+              "id": "topic-35-sub-02-dir-01",
+              "name": "расположение элементов"
+            },
+            {
+              "id": "topic-35-sub-02-dir-02",
+              "name": "поведение элементов"
+            }
+          ]
+        },
+        {
+          "id": "topic-35-sub-03",
+          "name": "Данные",
+          "directions": [
+            {
+              "id": "topic-35-sub-03-dir-01",
+              "name": "формат хранения"
+            },
+            {
+              "id": "topic-35-sub-03-dir-02",
+              "name": "преобразование"
+            }
+          ]
+        },
+        {
+          "id": "topic-35-sub-04",
+          "name": "Ошибки",
+          "directions": [
+            {
+              "id": "topic-35-sub-04-dir-01",
+              "name": "воспроизведение"
+            },
+            {
+              "id": "topic-35-sub-04-dir-02",
+              "name": "поиск причины"
+            }
+          ]
+        },
+        {
+          "id": "topic-35-sub-05",
+          "name": "Качество",
+          "directions": [
+            {
+              "id": "topic-35-sub-05-dir-01",
+              "name": "тестирование"
+            },
+            {
+              "id": "topic-35-sub-05-dir-02",
+              "name": "упрощение кода"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-36",
+      "name": "Устройства и техника",
+      "subtopics": [
+        {
+          "id": "topic-36-sub-01",
+          "name": "Телефон",
+          "directions": [
+            {
+              "id": "topic-36-sub-01-dir-01",
+              "name": "настройка"
+            },
+            {
+              "id": "topic-36-sub-01-dir-02",
+              "name": "удобство использования"
+            }
+          ]
+        },
+        {
+          "id": "topic-36-sub-02",
+          "name": "Компьютер",
+          "directions": [
+            {
+              "id": "topic-36-sub-02-dir-01",
+              "name": "оборудование"
+            },
+            {
+              "id": "topic-36-sub-02-dir-02",
+              "name": "рабочая конфигурация"
+            }
+          ]
+        },
+        {
+          "id": "topic-36-sub-03",
+          "name": "Периферия",
+          "directions": [
+            {
+              "id": "topic-36-sub-03-dir-01",
+              "name": "подключение"
+            },
+            {
+              "id": "topic-36-sub-03-dir-02",
+              "name": "обслуживание"
+            }
+          ]
+        },
+        {
+          "id": "topic-36-sub-04",
+          "name": "Домашняя техника",
+          "directions": [
+            {
+              "id": "topic-36-sub-04-dir-01",
+              "name": "эксплуатация"
+            },
+            {
+              "id": "topic-36-sub-04-dir-02",
+              "name": "уход"
+            }
+          ]
+        },
+        {
+          "id": "topic-36-sub-05",
+          "name": "Сравнение устройств",
+          "directions": [
+            {
+              "id": "topic-36-sub-05-dir-01",
+              "name": "возможности"
+            },
+            {
+              "id": "topic-36-sub-05-dir-02",
+              "name": "личный опыт"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-37",
+      "name": "Цифровой порядок",
+      "subtopics": [
+        {
+          "id": "topic-37-sub-01",
+          "name": "Файлы",
+          "directions": [
+            {
+              "id": "topic-37-sub-01-dir-01",
+              "name": "структура папок"
+            },
+            {
+              "id": "topic-37-sub-01-dir-02",
+              "name": "названия"
+            }
+          ]
+        },
+        {
+          "id": "topic-37-sub-02",
+          "name": "Резервные копии",
+          "directions": [
+            {
+              "id": "topic-37-sub-02-dir-01",
+              "name": "создание"
+            },
+            {
+              "id": "topic-37-sub-02-dir-02",
+              "name": "проверка восстановления"
+            }
+          ]
+        },
+        {
+          "id": "topic-37-sub-03",
+          "name": "Приложения",
+          "directions": [
+            {
+              "id": "topic-37-sub-03-dir-01",
+              "name": "нужные"
+            },
+            {
+              "id": "topic-37-sub-03-dir-02",
+              "name": "редко используемые"
+            }
+          ]
+        },
+        {
+          "id": "topic-37-sub-04",
+          "name": "Уведомления",
+          "directions": [
+            {
+              "id": "topic-37-sub-04-dir-01",
+              "name": "полезные"
+            },
+            {
+              "id": "topic-37-sub-04-dir-02",
+              "name": "отвлекающие"
+            }
+          ]
+        },
+        {
+          "id": "topic-37-sub-05",
+          "name": "Цифровые материалы",
+          "directions": [
+            {
+              "id": "topic-37-sub-05-dir-01",
+              "name": "сортировка"
+            },
+            {
+              "id": "topic-37-sub-05-dir-02",
+              "name": "удаление устаревшего"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-38",
+      "name": "Наука и наблюдения",
+      "subtopics": [
+        {
+          "id": "topic-38-sub-01",
+          "name": "Физические явления",
+          "directions": [
+            {
+              "id": "topic-38-sub-01-dir-01",
+              "name": "движение"
+            },
+            {
+              "id": "topic-38-sub-01-dir-02",
+              "name": "свет и звук"
+            }
+          ]
+        },
+        {
+          "id": "topic-38-sub-02",
+          "name": "Химические явления",
+          "directions": [
+            {
+              "id": "topic-38-sub-02-dir-01",
+              "name": "свойства веществ"
+            },
+            {
+              "id": "topic-38-sub-02-dir-02",
+              "name": "бытовые превращения"
+            }
+          ]
+        },
+        {
+          "id": "topic-38-sub-03",
+          "name": "Живая природа",
+          "directions": [
+            {
+              "id": "topic-38-sub-03-dir-01",
+              "name": "растения"
+            },
+            {
+              "id": "topic-38-sub-03-dir-02",
+              "name": "животные"
+            }
+          ]
+        },
+        {
+          "id": "topic-38-sub-04",
+          "name": "Земля",
+          "directions": [
+            {
+              "id": "topic-38-sub-04-dir-01",
+              "name": "погода"
+            },
+            {
+              "id": "topic-38-sub-04-dir-02",
+              "name": "рельеф и породы"
+            }
+          ]
+        },
+        {
+          "id": "topic-38-sub-05",
+          "name": "Исследовательские вопросы",
+          "directions": [
+            {
+              "id": "topic-38-sub-05-dir-01",
+              "name": "предположения"
+            },
+            {
+              "id": "topic-38-sub-05-dir-02",
+              "name": "наблюдаемые результаты"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-39",
+      "name": "История и культура",
+      "subtopics": [
+        {
+          "id": "topic-39-sub-01",
+          "name": "Исторические периоды",
+          "directions": [
+            {
+              "id": "topic-39-sub-01-dir-01",
+              "name": "повседневная жизнь"
+            },
+            {
+              "id": "topic-39-sub-01-dir-02",
+              "name": "крупные изменения"
+            }
+          ]
+        },
+        {
+          "id": "topic-39-sub-02",
+          "name": "Места",
+          "directions": [
+            {
+              "id": "topic-39-sub-02-dir-01",
+              "name": "местная история"
+            },
+            {
+              "id": "topic-39-sub-02-dir-02",
+              "name": "история других регионов"
+            }
+          ]
+        },
+        {
+          "id": "topic-39-sub-03",
+          "name": "Культурные традиции",
+          "directions": [
+            {
+              "id": "topic-39-sub-03-dir-01",
+              "name": "праздники"
+            },
+            {
+              "id": "topic-39-sub-03-dir-02",
+              "name": "обычаи"
+            }
+          ]
+        },
+        {
+          "id": "topic-39-sub-04",
+          "name": "Источники",
+          "directions": [
+            {
+              "id": "topic-39-sub-04-dir-01",
+              "name": "письменные свидетельства"
+            },
+            {
+              "id": "topic-39-sub-04-dir-02",
+              "name": "предметы и изображения"
+            }
+          ]
+        },
+        {
+          "id": "topic-39-sub-05",
+          "name": "Посещение",
+          "directions": [
+            {
+              "id": "topic-39-sub-05-dir-01",
+              "name": "музеи"
+            },
+            {
+              "id": "topic-39-sub-05-dir-02",
+              "name": "исторические памятники"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topic-40",
+      "name": "Коллекции",
+      "subtopics": [
+        {
+          "id": "topic-40-sub-01",
+          "name": "Направление коллекции",
+          "directions": [
+            {
+              "id": "topic-40-sub-01-dir-01",
+              "name": "выбор предметов"
+            },
+            {
+              "id": "topic-40-sub-01-dir-02",
+              "name": "границы тематики"
+            }
+          ]
+        },
+        {
+          "id": "topic-40-sub-02",
+          "name": "Учёт",
+          "directions": [
+            {
+              "id": "topic-40-sub-02-dir-01",
+              "name": "описание экземпляров"
+            },
+            {
+              "id": "topic-40-sub-02-dir-02",
+              "name": "происхождение экземпляров"
+            }
+          ]
+        },
+        {
+          "id": "topic-40-sub-03",
+          "name": "Пополнение",
+          "directions": [
+            {
+              "id": "topic-40-sub-03-dir-01",
+              "name": "поиск"
+            },
+            {
+              "id": "topic-40-sub-03-dir-02",
+              "name": "обмен"
+            }
+          ]
+        },
+        {
+          "id": "topic-40-sub-04",
+          "name": "Сохранность",
+          "directions": [
+            {
+              "id": "topic-40-sub-04-dir-01",
+              "name": "хранение"
+            },
+            {
+              "id": "topic-40-sub-04-dir-02",
+              "name": "уход"
+            }
+          ]
+        },
+        {
+          "id": "topic-40-sub-05",
+          "name": "Представление",
+          "directions": [
+            {
+              "id": "topic-40-sub-05-dir-01",
+              "name": "домашняя экспозиция"
+            },
+            {
+              "id": "topic-40-sub-05-dir-02",
+              "name": "тематическая подборка"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
