@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pulse.bluetoothdisable.MainActivity
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.localization.LanguageManager
+import com.pulse.bluetoothdisable.testing.awaitMainScreen
 import com.pulse.bluetoothdisable.ui.tour.MainTourKind
 import com.pulse.bluetoothdisable.ui.tour.MainTourStore
 import org.junit.After
@@ -37,28 +38,42 @@ class MainTourLifecycleInstrumentedTest {
 
     @Test fun backDismissesTheTipWithoutRepeatingItOnTheNextLaunch() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithTag("main_tour_target_THEME").assertIsDisplayed()
+            compose.awaitMainScreen()
+            awaitThemeTip()
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.onNodeWithTag("main_tour").assertDoesNotExist()
         }
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.awaitMainScreen()
             compose.onNodeWithTag("main_tour").assertDoesNotExist()
         }
     }
 
     @Test fun freshInstallTipSurvivesRotationButSkippingNeverRepeatsIt() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithTag("main_tour_target_THEME").assertIsDisplayed()
+            compose.awaitMainScreen()
+            awaitThemeTip()
             compose.onNodeWithTag("main_tour_target_PROTECTION").assertDoesNotExist()
             scenario.recreate()
-            compose.onNodeWithTag("main_tour_target_THEME").assertIsDisplayed()
+            compose.awaitMainScreen()
+            awaitThemeTip()
             compose.onNodeWithTag("main_tour_skip").performClick()
             compose.onNodeWithTag("main_tour").assertDoesNotExist()
             scenario.recreate()
+            compose.awaitMainScreen()
             compose.onNodeWithTag("main_tour").assertDoesNotExist()
         }
         ActivityScenario.launch(MainActivity::class.java).use {
+            compose.awaitMainScreen()
             compose.onNodeWithTag("main_tour").assertDoesNotExist()
         }
+    }
+
+    // The tour spotlight is composed only after its layout anchor is measured.
+    private fun awaitThemeTip() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("main_tour_target_THEME").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("main_tour_target_THEME").assertIsDisplayed()
     }
 }

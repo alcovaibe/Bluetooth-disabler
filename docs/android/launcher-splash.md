@@ -43,8 +43,17 @@ buttons or unrelated app branding are presented through the splash.
 
 ## Verification
 
-Run the debug unit and instrumentation suites. Verify cold starts of
-all five aliases in both light and dark themes on Android 8–11 and Android
+Run the debug unit and instrumentation suites. ActivityScenario reaching
+RESUMED or a ready ViewModel does not mean the splash has finished. Main
+activity UI tests with a launcher entry must use the instrumentation
+`awaitMainScreen()` helper (wait for the real `main_screen` semantics node,
+then assert the splash is absent) before interacting with the destination or
+asserting that controls or onboarding are absent. For expected tutorial
+spotlights, wait for the measured target as well. This keeps the production
+animation enabled and all existing assertions intact, including on relaunch.
+
+Verify cold starts of all five aliases in both light and dark themes on
+Android 8–11 and Android
 12+, especially Samsung One UI; check the logo shows its whole non-round
 shape, no white wrapper, no masked system image, and transitions to the
 correct activity. Also check warm resume, configuration recreation,
