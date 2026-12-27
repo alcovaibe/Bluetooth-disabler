@@ -90,12 +90,17 @@ The checked-in initial state is deliberately `release: null`, not a fictitious r
 ```
 
 A populated `release` has exactly `versionCode` (1..2100000000), `versionName`
-(2..4 numeric components), `minSdk` (1..10000), `releaseUrl` and `notes` (`ru`, `en`,
+(2..6 ASCII-numeric components, each 1..6 digits; maximum 41 characters), `minSdk` (1..10000), `releaseUrl` and `notes` (`ru`, `en`,
 nonblank, at most 1500 UTF-16 code units each). `releaseUrl` must identify exactly
 `https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v<versionName>`.
 The Android parser also accepts explicit HTTPS port 443. URLs cannot contain queries,
 fragments, userinfo, percent encoding, backslashes, control/space or non-ASCII characters.
 `versionCode` is compared numerically, never versionName lexicographically.
+Clients shipped before the six-component format expansion accept at most four numeric components.
+Keep the transition release within four components so those clients can update to a compatible parser;
+users who skip that transition may need to update manually before receiving five- or six-component versions.
+Before publishing any five- or six-component version, synchronize the separate website repository's
+`android_updates.py` validator and tests to the same format as the public repository.
 
 ## Publication
 

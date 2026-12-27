@@ -22,7 +22,7 @@ jobs:
         run: |
           VERSION_NAME=$(grep -R "versionName" -n app/build.gradle* | head -1 | sed -E 's/.*versionName[[:space:]]+[=][[:space:]]*[\"\x27]([^\"\x27]+)[\"\x27].*/\1/')
           echo "Version name: $VERSION_NAME"
-          test -n "$VERSION_NAME"
+          [[ "$VERSION_NAME" =~ ^[0-9]{1,6}(\.[0-9]{1,6}){1,5}$ ]]
 
       - name: Verify tag matches version
         if: startsWith(github.ref, 'refs/tags/v')

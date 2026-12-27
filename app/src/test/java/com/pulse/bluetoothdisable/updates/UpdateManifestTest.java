@@ -21,6 +21,23 @@ public class UpdateManifestTest {
         assertFalse(release.isUpdateFor(99, 25));
         assertEquals("Исправления\nПодробнее", release.ru);
     }
+    @Test public void acceptsTwoThroughSixNumericVersionComponents() {
+        for (String name : new String[]{"1.6", "1.6.4", "1.6.4.2", "1.6.4.2.1",
+                "1.6.4.2.1.3", "999999.999999.999999.999999.999999.999999"}) {
+            UpdateManifest.Release release = parse(JSON.replace("1.2.0", name)).release;
+            assertEquals(name, release.versionName);
+            assertEquals(100, release.versionCode);
+            assertNotNull(UpdateUrls.release(release.releaseUrl));
+        }
+    }
+    @Test public void rejectsInvalidNumericVersionsInManifestAndUrl() {
+        for (String name : new String[]{"1", "1.2.3.4.5.6.7", "1000000.2", "1.2-beta",
+                "1..2", "1.2.", "1.2 ", "١.٢", ""}) {
+            rejects(JSON.replace("1.2.0", name));
+            assertThrows(IllegalArgumentException.class, () -> UpdateUrls.release(
+                    "https://github.com/alcovaibe/Bluetooth-disabler/releases/tag/v" + name));
+        }
+    }
     @Test public void emptyReleaseIsExplicit() {
         assertNull(parse(JSON.replace(RELEASE, "null")).release);
     }

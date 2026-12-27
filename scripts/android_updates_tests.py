@@ -38,6 +38,30 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(value["release"]["notes"]["en"], "Fixed photo rendering.")
         self.assertEqual(updates.strict_json(updates.encode(value)), value)
 
+    def test_public_versions_accept_two_to_six_numeric_components(self):
+        for name in ("1.6", "1.6.4", "1.6.4.2", "1.6.4.2.1", "1.6.4.2.1.3",
+                     "999999.999999.999999.999999.999999.999999"):
+            with self.subTest(name=name):
+                args = list(self.evidence())
+                args[0] = json.loads(json.dumps(args[0]).replace("1.2.0", name))
+                args[1] = args[1].replace("versionName='1.2.0'", f"versionName='{name}'")
+                manifest = updates.release_from_evidence(*args)
+                self.assertEqual(manifest["release"]["versionName"], name)
+                self.assertEqual(updates.validate_manifest(manifest), manifest)
+
+    def test_invalid_public_version_names_and_release_tags_are_rejected(self):
+        for name in ("1", "1.2.3.4.5.6.7", "1000000.2", "1.2-beta", "1..2",
+                     "1.2.", "1.2 ", "١.٢", ""):
+            with self.subTest(name=name):
+                release = json.loads(json.dumps(self.release()).replace("1.2.0", name))
+                with self.assertRaises(ValueError):
+                    updates.release_asset(release)
+                manifest = self.manifest()
+                manifest["release"]["versionName"] = name
+                manifest["release"]["releaseUrl"] = f"https://github.com/{updates.REPOSITORY}/releases/tag/v{name}"
+                with self.assertRaises(ValueError):
+                    updates.validate_manifest(manifest)
+
     def test_modern_aapt_fields_can_be_reordered_and_major_code_must_be_zero(self):
         args = list(self.evidence())
         args[1] = "package: name='com.pulse.bluetoothdisable' versionCode='50' versionCodeMajor='0' versionName='1.2.0' compileSdkVersion='37'\nsdkVersion:'26.0'\n"

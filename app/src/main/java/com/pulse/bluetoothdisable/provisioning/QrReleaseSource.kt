@@ -3,6 +3,7 @@ package com.pulse.bluetoothdisable.provisioning
 import android.content.Context
 import android.graphics.BitmapFactory
 import com.pulse.bluetoothdisable.R
+import com.pulse.bluetoothdisable.updates.UpdateUrls
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.security.MessageDigest
@@ -26,7 +27,7 @@ internal object QrReleaseSource {
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
     private const val MAX_PNG = 256 * 1024
     private const val MAX_JSON = 256 * 1024
-    private val tagPattern = Regex("v[0-9]{1,6}(\\.[0-9]{1,6}){1,3}")
+    private val tagPattern = Regex("v" + UpdateUrls.VERSION_NAME_PATTERN)
     private val hexPattern = Regex("[a-f0-9]{64}")
 
     internal data class Asset(val tag: String, val url: HttpUrl, val digest: String, val size: Int)
