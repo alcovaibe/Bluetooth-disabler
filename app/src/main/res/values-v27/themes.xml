@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8.1+: the light navigation bar theme attribute is available. -->
+    <style name="Theme.BluetoothDisable.LaunchWindow" parent="Theme.BluetoothDisable.LaunchWindow.Base">
+        <item name="android:navigationBarColor">@color/launch_splash_background</item>
+        <item name="android:windowLightNavigationBar">@bool/launch_splash_light_bars</item>
+    </style>
+</resources>

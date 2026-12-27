@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 
-internal enum class UpdateStatus { IDLE, CHECKING, AVAILABLE, CURRENT, NETWORK_ERROR, INVALID_RESPONSE, INTERNAL_DISABLED, DOWNLOADING, READY, DOWNLOAD_ERROR, INVALID_APK, INSTALL_ERROR }
+internal enum class UpdateStatus { IDLE, CHECKING, AVAILABLE, CURRENT, NETWORK_ERROR, INVALID_RESPONSE, UNSUPPORTED_PACKAGE, DOWNLOADING, READY, DOWNLOAD_ERROR, INVALID_APK, INSTALL_ERROR }
 internal data class UpdateUiState(val status: UpdateStatus = UpdateStatus.IDLE, val release: UpdateManifest.Release? = null, val received: Long = 0, val total: Long? = null, val apk: File? = null)
 
 internal interface UpdatePreferences {
@@ -72,7 +72,7 @@ internal class UpdateController(
     fun check(manual: Boolean = true) {
         if (!active || job?.isActive == true || mutableState.value.status in transferStatuses) return
         if (!enabled) {
-            if (manual) mutableState.value = UpdateUiState(UpdateStatus.INTERNAL_DISABLED)
+            if (manual) mutableState.value = UpdateUiState(UpdateStatus.UNSUPPORTED_PACKAGE)
             return
         }
         val elapsed = monotonicClock()
@@ -194,7 +194,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
                 get() = preferences.getInt("deferred_code", 0)
                 set(value) { preferences.edit { putInt("deferred_code", value) } }
         },
-        enabled = BuildConfig.PUBLIC_UPDATE_CHECKS && BuildConfig.APPLICATION_ID == UpdateUrls.APPLICATION_ID,
+        enabled = BuildConfig.APPLICATION_ID == UpdateUrls.APPLICATION_ID,
         installedCode = BuildConfig.VERSION_CODE.toLong(), sdk = Build.VERSION.SDK_INT,
         downloader = downloader,
     )

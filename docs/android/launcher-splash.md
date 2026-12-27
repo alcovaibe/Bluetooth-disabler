@@ -26,7 +26,9 @@ by this feature.
 On Android 12+ the platform starting window is mandatory. The shared starting
 theme supplies a transparent drawable instead of an adaptive launcher icon;
 the real logo is displayed only as Compose content. Android 8–11 use the
-same plain starting-window background. Before the activity starts, the
+same plain starting-window background. Android 8.0 (API 26) uses a dark
+starting-window navigation bar for readable system buttons; Android 8.1+
+uses the light/dark navigation bar qualifier. Before the activity starts, the
 system window can only follow the system light/dark configuration; the
 custom screen uses the application's theme. OEM launch animations or task
 snapshots may be controlled by the launcher or OS, not the app.

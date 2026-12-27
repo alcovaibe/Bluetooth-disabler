@@ -40,7 +40,7 @@ internal object PolicyManager {
         prefs(context).edit().putBoolean(PERMISSION_REQUESTED, true).apply()
     }
     fun cancelNotification(context: Context) { NotificationManagerCompat.from(context).cancel(NOTIFICATION) }
-    fun publicBuild() = BuildConfig.PUBLIC_UPDATE_CHECKS && BuildConfig.APPLICATION_ID == "com.pulse.bluetoothdisable"
+    fun publicBuild() = BuildConfig.APPLICATION_ID == "com.pulse.bluetoothdisable"
     fun normalLauncher(context: Context) = CoverModeManager(context).activeMode() == CoverMode.DEFAULT &&
         !LauncherIconController(context).isHidden()
     @Synchronized

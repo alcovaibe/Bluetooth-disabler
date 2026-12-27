@@ -81,9 +81,7 @@ The standard `debug` and `release` builds:
 - does not connect to remote Bluetooth devices;
 - does not send notes, photos, or other user data to a server.
 
-The separate `internal` build is for personal Cover Mode testing without Device
-Owner. Only this variant reads a protected test config using
-a manually entered token. [Cloudflare and test access setup (Russian)](docs/internal-test-config.md).
+The supported build types are `debug` and `release`. Configuring Cover Mode requires Device Owner access.
 
 On Android 12+, the `BLUETOOTH_CONNECT` permission is used only for a best-effort attempt to immediately turn off the local Bluetooth adapter. Device Owner can grant this permission to the application through Device Policy.
 

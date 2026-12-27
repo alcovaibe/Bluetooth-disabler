@@ -16,8 +16,7 @@ clears their transient UI; generation checks prevent late metadata results.
 User-started downloads and ready APK state survive pause for the permission and
 installer round trips, and are shown only in the main interface.
 No workers, services, alarms or notification permissions are introduced.
-The public client can download and hand a verified APK to the system installer. Internal sets `PUBLIC_UPDATE_CHECKS=false` and makes no public update
-request. Its independent version sequence is never compared with stable.
+The public client can download and hand a verified APK to the system installer. Public update checks require the official application ID.
 
 The ordinary client checks once per 24 hours when the main interface resumes. The
 timestamp is recorded at the start, including failed/cancelled automatic attempts.
@@ -54,7 +53,7 @@ installer performs final cryptographic verification and installation confirmatio
 Signing-key rotation is intentionally rejected pending an explicit migration.
 A non-exported FileProvider grants temporary read access only to the update cache.
 No shared-storage permission is used. The public builds declare
-REQUEST_INSTALL_PACKAGES; internal removes it and never enters this download flow.
+REQUEST_INSTALL_PACKAGES.
 If installation from this source is disabled, Install opens Android settings; after
 granting permission, return and tap Install again. A denied permission or cancelled
 installer keeps the APK available for another attempt. No silent installation is requested.
@@ -143,7 +142,7 @@ and maintenance=false. Without that secret, the workflow reports a warning and t
 private scheduled deployment remains the fallback. No token is embedded in the APK.
 A dispatch failure is reported without rolling back the verified mirror. The website independently
 verifies the latest signed APK; the dispatch does not pass release metadata or arbitrary code.
-A tag, main push or internal build alone cannot announce a release.
+A tag or main push alone cannot announce a release.
 
 To start a new release without a pre-existing tag, manually run **Build and Release**
 on `main` with the desired `tag` and `create_tag=true`. It builds the exact dispatch
@@ -170,7 +169,7 @@ present but malformed summary still blocks publication. The generator does not r
 
 Run publisher tests with `python3 -m unittest discover -s scripts -p android_updates_tests.py`.
 The separate Update manifest checks workflow runs them on PR/main. Existing Platform CI
-also exercises Android unit tests, RU/EN light/dark Compose tests, debug/internal/release
+also exercises Android unit tests, RU/EN light/dark Compose tests, debug/release
 builds and lint. PR CI also runs `scripts/verify_update_release_apk.py` against the actual
 release APK signed with its ephemeral CI key, without contacting/publishing any release.
 `python3 scripts/verify_site_routes.py` checks the actual local Cloudflare

@@ -18,6 +18,13 @@ function Alpha-At($Bitmap,[int]$X,[int]$Y) {
 [xml]$manifest=Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'app\src\main\AndroidManifest.xml')
 [xml]$themes=Get-Content -Raw -LiteralPath (Join-Path $res 'values\themes.xml')
 [xml]$themes31=Get-Content -Raw -LiteralPath (Join-Path $res 'values-v31\themes.xml')
+[xml]$themes27=Get-Content -Raw -LiteralPath (Join-Path $res 'values-v27\themes.xml')
+$lightNavBase=@($themes.resources.style.item|Where-Object {$_.name -eq "android:windowLightNavigationBar"})
+Assert ($lightNavBase.Count -eq 0) "API 26 must not reference windowLightNavigationBar"
+$launch27=@($themes27.resources.style|Where-Object {$_.name -eq "Theme.BluetoothDisable.LaunchWindow"})
+Assert ($launch27.Count -eq 1) "Missing Android 8.1+ starting-window theme"
+$lightNav27=@($launch27[0].item|Where-Object {$_.name -eq "android:windowLightNavigationBar"})
+Assert ($lightNav27.Count -eq 1 -and $lightNav27[0].'#text' -eq "@bool/launch_splash_light_bars") "Light navigation bars must be API 27+"
 $startup=@($themes31.resources.style|Where-Object {$_.name -eq "Theme.BluetoothDisable.Startup"})
 Assert ($startup.Count -eq 1) "Missing Android 12+ startup theme"
 $placeholder=@($startup[0].item | Where-Object {$_.name -eq 'android:windowSplashScreenAnimatedIcon'})

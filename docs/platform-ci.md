@@ -53,6 +53,18 @@ fails CI; custom/file licenses and legacy URLs are release-review items, not an
 automatic declaration of license compatibility. Artifacts are kept for 7 days.
 Dependabot monitors /windows NuGet packages monthly.
 
+## Android build and signing boundary
+
+Android supports the public `debug` and signed `release` variants. PR CI compiles
+and tests debug, builds a release using an ephemeral CI key, verifies both APKs'
+application ID, launcher aliases, permissions and absence of retired access code,
+and validates the release APK with the public-update publisher. The main
+compatibility workflow runs the debug instrumentation matrix without production
+signing secrets. Production releases still use the configured release signing
+key and the shared SDK-backed verifier in `scripts/apk_certificates.py`.
+The public application ID, release name/code, and Device Owner requirement for
+Cover Mode are unchanged.
+
 ## Acceptance checks
 
 Run `python3 -m unittest discover -s scripts -p 'ci_tests.py'` and actionlint.

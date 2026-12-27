@@ -17,7 +17,7 @@ For each cover style (calculator, notes, calendar, gallery):
 - A separate non-round `drawable-nodpi/launch_logo_STYLE.png` is an exact copy of the cleaned xxxhdpi legacy icon. It is rendered in full by Compose without an adaptive mask. The default logo is copied unchanged from `app/src/main/ic_launcher-playstore.png`.
 - The picker displays the same adaptive mipmap via ImageView, allowing the system drawable to apply its mask.
 
-The script only regenerates raster PNGs and synchronizes the startup bitmap copies. The adaptive XML, monochrome vector XML and references are maintained as source. See [launcher splash design](../../android/launcher-splash.md) for startup behavior. The default Bluetooth Disable icon, cover access mechanisms, launcher alias state transitions and independently versioned internal build are unchanged.
+The script only regenerates raster PNGs and synchronizes the startup bitmap copies. The adaptive XML, monochrome vector XML and references are maintained as source. See [launcher splash design](../../android/launcher-splash.md) for startup behavior. The default Bluetooth Disable icon, cover access mechanisms and launcher alias state transitions are unchanged.
 
 ## Validation
 
