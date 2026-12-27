@@ -8,6 +8,9 @@ public final class UpdateUrls {
     public static final String MANIFEST = "https://bluetoothdisable.app/updates/android.json";
     static final String MIRROR = "https://raw.githubusercontent.com/alcovaibe/Bluetooth-disabler/android-update-feed/android.json";
     public static final String APPLICATION_ID = "com.pulse.bluetoothdisable";
+    // Public releases: two to six ASCII-numeric components, up to six digits each.
+    public static final String VERSION_NAME_PATTERN = "[0-9]{1,6}(\\.[0-9]{1,6}){1,5}";
+    public static final int MAX_VERSION_NAME_LENGTH = 6 * 6 + 5;
     private UpdateUrls() {}
 
     private static URI parse(String value, String host) {
@@ -38,7 +41,7 @@ public final class UpdateUrls {
 
     public static URI release(String value) {
         URI uri = parse(value, "github.com");
-        if (!uri.getRawPath().matches("/alcovaibe/Bluetooth-disabler/releases/tag/v[0-9]{1,6}(\\.[0-9]{1,6}){1,3}"))
+        if (!uri.getRawPath().matches("/alcovaibe/Bluetooth-disabler/releases/tag/v" + VERSION_NAME_PATTERN))
             throw new IllegalArgumentException("Release path");
         return uri;
     }

@@ -125,6 +125,26 @@ class QrGuideInstrumentedTest {
         } finally { file.delete() }
     }
 
+    @Test fun acceptsNumericReleaseTagsThroughSixComponents() {
+        for (tag in listOf("v1.6", "v1.6.4", "v1.6.4.2", "v1.6.4.2.1", "v1.6.4.2.1.3",
+            "v999999.999999.999999.999999.999999.999999",
+            "v1", "v1.2.3.4.5.6.7", "v1000000.2", "v1.2-beta", "v1..2", "1.2")) {
+            val json = JSONObject().put("tag_name", tag).put("draft", false).put("prerelease", false)
+                .put("assets", org.json.JSONArray().put(JSONObject()
+                    .put("name", "bluetooth-disable-device-owner-qr.png")
+                    .put("state", "uploaded").put("size", 1333)
+                    .put("digest", "sha256:" + "a".repeat(64))
+                    .put("browser_download_url", "https://github.com/alcovaibe/Bluetooth-disabler/releases/download/$tag/bluetooth-disable-device-owner-qr.png")))
+            val actual = runCatching { QrReleaseSource.parseAsset(json) }
+            if (tag in listOf("v1.6", "v1.6.4", "v1.6.4.2", "v1.6.4.2.1", "v1.6.4.2.1.3",
+                    "v999999.999999.999999.999999.999999.999999")) {
+                assertEquals(tag, actual.getOrThrow().tag)
+            } else {
+                assertTrue(actual.isFailure)
+            }
+        }
+    }
+
     @Test fun rejectsUntrustedReleaseMetadataAndRedirects() {
         val json = JSONObject("""{"tag_name":"v1.6","draft":false,"prerelease":false,"assets":[{"name":"bluetooth-disable-device-owner-qr.png","state":"uploaded","size":1333,"digest":"sha256:${"a".repeat(64)}","browser_download_url":"https://github.com/alcovaibe/Bluetooth-disabler/releases/download/v1.6/bluetooth-disable-device-owner-qr.png"}]}""")
         assertEquals("v1.6", QrReleaseSource.parseAsset(json).tag)

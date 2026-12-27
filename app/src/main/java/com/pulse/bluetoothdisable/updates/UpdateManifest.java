@@ -42,8 +42,8 @@ public final class UpdateManifest {
         Map<String, Object> release = object(manifest.get("release"), "versionCode", "versionName", "minSdk", "releaseUrl", "notes");
         int code = integer(release.get("versionCode"), 1, 2100000000);
         int sdk = integer(release.get("minSdk"), 1, 10000);
-        String name = string(release.get("versionName"), 40);
-        if (!name.matches("[0-9]{1,6}(\\.[0-9]{1,6}){1,3}")) throw invalid();
+        String name = string(release.get("versionName"), UpdateUrls.MAX_VERSION_NAME_LENGTH);
+        if (!name.matches(UpdateUrls.VERSION_NAME_PATTERN)) throw invalid();
         String url = string(release.get("releaseUrl"), 300);
         if (!UpdateUrls.release(url).getRawPath().equals("/alcovaibe/Bluetooth-disabler/releases/tag/v" + name)) throw invalid();
         Map<String, Object> notes = object(release.get("notes"), "ru", "en");

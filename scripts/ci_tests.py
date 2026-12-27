@@ -92,6 +92,45 @@ class WorkflowConcurrencyTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
 
 
+class ReleaseTagTests(unittest.TestCase):
+    def test_release_workflows_accept_two_to_six_numeric_components(self):
+        root = Path(__file__).resolve().parents[1] / ".github/workflows"
+        for filename, variable, prefix in (
+            ("release.yml", "RELEASE_TAG", "v"),
+            ("internal-release.yml", "RELEASE_TAG", "v"),
+            ("version-check.yml", "VERSION_NAME", ""),
+        ):
+            workflow = (root / filename).read_text()
+            guards = [line.strip() for line in workflow.splitlines()
+                      if line.strip().startswith(f'[[ "${variable}" =~ ')]
+            self.assertEqual(len(guards), 2 if filename == "release.yml" else 1)
+            for name, accepted in (
+                ("1.6", True), ("1.6.4", True), ("1.6.4.2", True),
+                ("1.6.4.2.1", True), ("1.6.4.2.1.3", True),
+                ("999999.999999.999999.999999.999999.999999", True),
+                ("1", False), ("1.6.4.2.1.3.7", False),
+                ("1000000.1", False), ("1.6.4-beta", False),
+                ("1.6.4.2-rc", False), ("1.6.x.2", False),
+                ("1..4.2", False), ("1.6.4.", False),
+                ("1.6.4.2 ", False), ("١.٢", False), ("", False),
+            ):
+                for guard in guards:
+                    with self.subTest(workflow=filename, version=name, guard=guard):
+                        result = subprocess.run(
+                            ["bash", "-c", guard],
+                            env={**os.environ, variable: prefix + name},
+                            check=False,
+                        )
+                        self.assertEqual(result.returncode == 0, accepted)
+            invalid_prefix = "1.6.4.2" if prefix else "v1.6.4.2"
+            for guard in guards:
+                self.assertNotEqual(subprocess.run(
+                    ["bash", "-c", guard],
+                    env={**os.environ, variable: invalid_prefix},
+                    check=False,
+                ).returncode, 0)
+
+
 class InternalSigningTests(unittest.TestCase):
     def evidence(self):
         certificate = b"public certificate fixture"
