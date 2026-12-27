@@ -192,9 +192,9 @@
             android:name="${applicationId}.LauncherAliasCalculator"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/calculator_icon"
+            android:icon="@mipmap/ic_launcher_calculator"
             android:label="@string/launcher_name_calculator"
-            android:roundIcon="@drawable/calculator_icon"
+            android:roundIcon="@mipmap/ic_launcher_calculator_round"
             android:targetActivity=".cover.calculator.CalculatorCoverActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -206,9 +206,9 @@
             android:name="${applicationId}.LauncherAliasNotes"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/notes_icon"
+            android:icon="@mipmap/ic_launcher_notes"
             android:label="@string/launcher_name_notes"
-            android:roundIcon="@drawable/notes_icon"
+            android:roundIcon="@mipmap/ic_launcher_notes_round"
             android:targetActivity=".cover.notes.NotesCoverActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -220,9 +220,9 @@
             android:name="${applicationId}.LauncherAliasCalendar"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/calendar_icon"
+            android:icon="@mipmap/ic_launcher_calendar"
             android:label="@string/launcher_name_calendar"
-            android:roundIcon="@drawable/calendar_icon"
+            android:roundIcon="@mipmap/ic_launcher_calendar_round"
             android:targetActivity=".cover.calendar.CalendarCoverActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -234,9 +234,9 @@
             android:name="${applicationId}.LauncherAliasGallery"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/gallery_icon"
+            android:icon="@mipmap/ic_launcher_gallery"
             android:label="@string/launcher_name_gallery"
-            android:roundIcon="@drawable/gallery_icon"
+            android:roundIcon="@mipmap/ic_launcher_gallery_round"
             android:targetActivity=".cover.gallery.GalleryCoverActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
