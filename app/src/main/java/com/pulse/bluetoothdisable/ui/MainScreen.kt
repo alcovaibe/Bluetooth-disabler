@@ -123,6 +123,11 @@ fun MainScreen(
         if (!canChangeLauncher) showIconDialog = false
     }
     val context = LocalContext.current
+    var domainOpen by rememberSaveable { mutableStateOf(false) }
+    if (domainOpen) {
+        com.pulse.bluetoothdisable.domainblocker.DomainBlockerScreen(uiState.isDeviceOwner) { domainOpen = false }
+        return
+    }
 
     var tourStep by rememberSaveable(tourKind) { mutableIntStateOf(0) }
     // The new guided tour teaches the five navigation destinations, rather
@@ -439,6 +444,7 @@ fun MainScreen(
                         else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
                     }
                     BottomDestination.UPDATES -> onCheckUpdates()
+                    BottomDestination.DOMAIN_BLOCKING -> domainOpen = true
                 }
             },
         )
