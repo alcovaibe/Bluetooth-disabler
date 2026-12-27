@@ -2,7 +2,6 @@ package com.pulse.bluetoothdisable.ui
 
 import android.widget.ImageView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,8 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -186,31 +183,20 @@ private fun LauncherOptionCard(
 
 @Composable
 private fun LauncherOptionIcon(style: LauncherStyle) {
-    if (style == LauncherStyle.DEFAULT) {
-        AndroidView(
-            factory = { context ->
-                ImageView(context).apply {
-                    scaleType = ImageView.ScaleType.CENTER_INSIDE
-                    setImageResource(R.mipmap.ic_launcher)
-                }
-            },
-            modifier = Modifier.size(56.dp),
-        )
-        return
-    }
-
     val iconResource = when (style) {
-        LauncherStyle.CALCULATOR -> R.drawable.calculator_icon
-        LauncherStyle.NOTES -> R.drawable.notes_icon
-        LauncherStyle.CALENDAR -> R.drawable.calendar_icon
-        LauncherStyle.GALLERY -> R.drawable.gallery_icon
-        LauncherStyle.DEFAULT -> error("Default icon is rendered separately")
+        LauncherStyle.DEFAULT -> R.mipmap.ic_launcher
+        LauncherStyle.CALCULATOR -> R.mipmap.ic_launcher_calculator
+        LauncherStyle.NOTES -> R.mipmap.ic_launcher_notes
+        LauncherStyle.CALENDAR -> R.mipmap.ic_launcher_calendar
+        LauncherStyle.GALLERY -> R.mipmap.ic_launcher_gallery
     }
-
-    Image(
-        painter = painterResource(iconResource),
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
+    AndroidView(
+        factory = { context ->
+            ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+            }
+        },
+        update = { imageView -> imageView.setImageResource(iconResource) },
         modifier = Modifier.size(56.dp),
     )
 }
