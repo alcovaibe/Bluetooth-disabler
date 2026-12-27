@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
@@ -21,6 +22,8 @@ import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeRecoveryDialog
 import java.time.LocalDate
+import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
+import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
 class CalendarCoverActivity : FragmentActivity() {
     private lateinit var viewModel: CalendarViewModel
@@ -55,8 +58,14 @@ class CalendarCoverActivity : FragmentActivity() {
         viewModel = ViewModelProvider(this)[CalendarViewModel::class.java]
         reminderDate(intent)?.let(viewModel::select)
 
+        val animateLauncherEntry = shouldShowLaunchSplash(intent.action, intent.categories, savedInstanceState != null)
         setContent {
+            var showLaunchSplash by remember { mutableStateOf(animateLauncherEntry) }
             CalendarCoverTheme(this) {
+                if (showLaunchSplash) {
+                    LaunchSplash(CoverMode.CALENDAR) { showLaunchSplash = false }
+                    return@CalendarCoverTheme
+                }
                 CalendarScreen(
                     viewModel,
                     recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,

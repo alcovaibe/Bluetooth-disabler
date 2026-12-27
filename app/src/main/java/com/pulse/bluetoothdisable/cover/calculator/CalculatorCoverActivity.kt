@@ -9,6 +9,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.pulse.bluetoothdisable.MainActivity
 import com.pulse.bluetoothdisable.R
@@ -21,6 +22,8 @@ import com.pulse.bluetoothdisable.cover.CoverTheme
 import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeRecoveryDialog
+import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
+import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
 class CalculatorCoverActivity : FragmentActivity() {
     private lateinit var recovery: CoverRecoveryManager
@@ -55,8 +58,14 @@ class CalculatorCoverActivity : FragmentActivity() {
         authenticator = CoverDeviceAuthenticator(this)
         viewModel = ViewModelProvider(this)[CalculatorViewModel::class.java]
 
+        val animateLauncherEntry = shouldShowLaunchSplash(intent.action, intent.categories, savedInstanceState != null)
         setContent {
+            var showLaunchSplash by remember { mutableStateOf(animateLauncherEntry) }
             CoverTheme(this) {
+                if (showLaunchSplash) {
+                    LaunchSplash(CoverMode.CALCULATOR) { showLaunchSplash = false }
+                    return@CoverTheme
+                }
                 CalculatorScreen(
                     viewModel = viewModel,
                     recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,

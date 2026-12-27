@@ -65,7 +65,7 @@ public static class CoverIconRaster {
         return result;
     }
     // Legacy files are the only launcher resources with a baked shape.
-    // Splash uses a circle of 184dp on a 288dp transparent canvas.
+    // Splash artwork reuses the already normalized non-round icon.
     public static byte[] Masked(byte[] merged,int n,int mode,double occupancy) {
         var result=new byte[n*n*4];
         double diameter=n*occupancy;
@@ -116,14 +116,17 @@ foreach($style in $styles){
     $layers=[CoverIconRaster]::Adaptive($pixels,$style.X,$style.Y,$style.Scale,$style.Top,$style.Bottom)
     foreach($density in $densities){
         $d=$density.Name;$layerSize=[int](108*$density.Factor);$legacySize=[int](48*$density.Factor)
-        $splashSize=[int](288*$density.Factor)
         $mip=Join-Path $res "mipmap-$d"
         $prefix=Join-Path $mip "ic_launcher_$name"
         Save-Png "$($prefix)_background.png" ([CoverIconRaster]::Resize($layers[0],$layerSize)) $layerSize
         Save-Png "$($prefix)_foreground.png" ([CoverIconRaster]::Resize($layers[1],$layerSize)) $layerSize
         Save-Png "$prefix.png" ([CoverIconRaster]::Masked($layers[2],$legacySize,0,.92)) $legacySize
         Save-Png "$($prefix)_round.png" ([CoverIconRaster]::Masked($layers[2],$legacySize,1,.92)) $legacySize
-        Save-Png (Join-Path $res "drawable-$d\cover_${name}_splash.png") ([CoverIconRaster]::Masked($layers[2],$splashSize,1,184.0/288.0)) $splashSize
     }
+    $splashDir=Join-Path $res 'drawable-nodpi'
+    if(-not (Test-Path -LiteralPath $splashDir)){ New-Item -ItemType Directory -Path $splashDir -Force | Out-Null }
+    Copy-Item -LiteralPath (Join-Path $res "mipmap-xxxhdpi\ic_launcher_$name.png") -Destination (Join-Path $splashDir "launch_logo_$name.png") -Force
     Write-Output "Generated cover resources: $name"
 }
+# The default startup bitmap is the unchanged Play Store artwork, not an adaptive icon.
+Copy-Item -LiteralPath (Join-Path $ProjectRoot 'app\src\main\ic_launcher-playstore.png') -Destination (Join-Path $res 'drawable-nodpi\launch_logo_default.png') -Force

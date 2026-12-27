@@ -77,6 +77,8 @@ import com.pulse.bluetoothdisable.ui.tour.MainTourKind
 import com.pulse.bluetoothdisable.ui.tour.MainTourViewModel
 import com.pulse.bluetoothdisable.updates.UpdatePanel
 import com.pulse.bluetoothdisable.updates.UpdateViewModel
+import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
+import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
 class MainActivity : ComponentActivity() {
     private lateinit var mainTour: MainTourViewModel
@@ -125,7 +127,9 @@ class MainActivity : ComponentActivity() {
         selectedTheme = ThemeManager.getSelectedTheme(this)
         openedFromCoverMode = CoverModeNavigator.coverOrigin(this, intent)
 
+        val animateLauncherEntry = shouldShowLaunchSplash(intent.action, intent.categories, savedInstanceState != null)
         setContent {
+            var showLaunchSplash by remember { mutableStateOf(animateLauncherEntry) }
             LaunchedEffect(mainTour.kind) {
                 if (mainTour.kind == MainTourKind.NONE && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
                     updates.enterMain()
@@ -158,6 +162,10 @@ class MainActivity : ComponentActivity() {
             }
 
             BluetoothDisableTheme(darkTheme = darkTheme) {
+                if (showLaunchSplash) {
+                    LaunchSplash(CoverMode.DEFAULT) { showLaunchSplash = false }
+                    return@BluetoothDisableTheme
+                }
                 MainScreen(
                     uiState = uiState,
                     cardStates = viewModel.cards.collectAsState().value,

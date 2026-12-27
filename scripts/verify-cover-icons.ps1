@@ -16,7 +16,15 @@ function Alpha-At($Bitmap,[int]$X,[int]$Y) {
     return $data[3]
 }
 [xml]$manifest=Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'app\src\main\AndroidManifest.xml')
-[xml]$themes=Get-Content -Raw -LiteralPath (Join-Path $res 'values-v31\themes.xml')
+[xml]$themes=Get-Content -Raw -LiteralPath (Join-Path $res 'values\themes.xml')
+[xml]$themes31=Get-Content -Raw -LiteralPath (Join-Path $res 'values-v31\themes.xml')
+$startup=@($themes31.resources.style|Where-Object {$_.name -eq "Theme.BluetoothDisable.Startup"})
+Assert ($startup.Count -eq 1) "Missing Android 12+ startup theme"
+$placeholder=@($startup[0].item | Where-Object {$_.name -eq 'android:windowSplashScreenAnimatedIcon'})
+Assert ($placeholder.Count -eq 1 -and $placeholder[0].'#text' -eq "@drawable/launch_splash_placeholder") "System splash must not show a masked logo"
+$defaultLogo=Join-Path $res 'drawable-nodpi\launch_logo_default.png'
+$null=Read-Png $defaultLogo 512
+Assert ((Get-FileHash -LiteralPath $defaultLogo).Hash -eq (Get-FileHash -LiteralPath (Join-Path $ProjectRoot 'app\src\main\ic_launcher-playstore.png')).Hash) "Default splash differs from source artwork"
 $densities=@{mdpi=1.0;hdpi=1.5;xhdpi=2.0;xxhdpi=3.0;xxxhdpi=4.0}
 foreach($style in 'calculator','notes','calendar','gallery'){
     $title=$style.Substring(0,1).ToUpperInvariant()+$style.Substring(1)
@@ -27,8 +35,10 @@ foreach($style in 'calculator','notes','calendar','gallery'){
     Assert ($alias[0].GetAttribute('roundIcon',$android) -eq "@mipmap/${prefix}_round") "Wrong round alias icon: $style"
     $theme=@($themes.resources.style|Where-Object {$_.name -eq "Theme.BluetoothDisable.Cover.$title"})
     Assert ($theme.Count -eq 1) "Missing splash theme: $style"
-    $splash=@($theme[0].item | Where-Object {$_.name -eq 'android:windowSplashScreenAnimatedIcon'})
-    Assert ($splash.Count -eq 1 -and $splash[0].'#text' -eq "@drawable/cover_${style}_splash") "Wrong splash: $style"
+    Assert ($theme[0].parent -eq "Theme.BluetoothDisable.Startup") "Cover must inherit the unmasked startup theme: $style"
+    $splashPath=Join-Path $res "drawable-nodpi\launch_logo_$style.png"
+    $null=Read-Png $splashPath 192
+    Assert ((Get-FileHash -LiteralPath $splashPath).Hash -eq (Get-FileHash -LiteralPath (Join-Path $res "mipmap-xxxhdpi\$prefix.png")).Hash) "Wrong full splash logo: $style"
     foreach($suffix in '', '_round'){
         [xml]$adaptive=Get-Content -Raw -LiteralPath (Join-Path $res "mipmap-anydpi-v26\$prefix$suffix.xml")
         Assert ($adaptive.'adaptive-icon'.background.GetAttribute('drawable',$android) -eq "@mipmap/${prefix}_background") "Wrong background: $style"
@@ -38,7 +48,7 @@ foreach($style in 'calculator','notes','calendar','gallery'){
     [xml]$mono=Get-Content -Raw -LiteralPath (Join-Path $res "drawable\cover_${style}_monochrome.xml")
     Assert ($mono.vector.GetAttribute('viewportWidth',$android) -eq '108' -and $mono.vector.GetAttribute('viewportHeight',$android) -eq '108') "Invalid monochrome viewport: $style"
     foreach($d in $densities.Keys){
-        $n=[int](108*$densities[$d]);$legacy=[int](48*$densities[$d]);$sp=[int](288*$densities[$d])
+        $n=[int](108*$densities[$d]);$legacy=[int](48*$densities[$d])
         $folder=Join-Path $res "mipmap-$d"
         $bg=Read-Png (Join-Path $folder "${prefix}_background.png") $n
         $fg=Read-Png (Join-Path $folder "${prefix}_foreground.png") $n
@@ -47,9 +57,6 @@ foreach($style in 'calculator','notes','calendar','gallery'){
         Assert ((Alpha-At $fg 0 0) -eq 0) "Foreground corner not transparent: $style $d"
         Assert ((Alpha-At $fg ([int]($n/2)) ([int]($n/2))) -eq 255) "Foreground center not opaque: $style $d"
         foreach($suffix in '', '_round'){$bmp=Read-Png (Join-Path $folder "$prefix$suffix.png") $legacy;Assert ((Alpha-At $bmp 0 0) -eq 0) "Legacy corner not transparent: $style $d"}
-        $bmp=Read-Png (Join-Path $res "drawable-$d\cover_${style}_splash.png") $sp
-        Assert ((Alpha-At $bmp ([int]($sp/2)) 0) -eq 0) "Splash top not transparent: $style $d"
-        Assert ((Alpha-At $bmp ([int]($sp/2)) ([int]($sp/2))) -eq 255) "Splash center not opaque: $style $d"
     }
     Write-Output "PASS $style – adaptive references, alias, splash and all five densities"
 }

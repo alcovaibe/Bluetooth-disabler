@@ -116,7 +116,7 @@
             android:exported="false"
             android:label="@string/app_name"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.BluetoothDisable"
+            android:theme="@style/Theme.BluetoothDisable.Startup"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
