@@ -80,7 +80,7 @@ class AdbGuideInstrumentedTest {
     }
 
     @Test fun commandUsesInstalledApplicationIdAndFullyQualifiedReceiver() {
-        assertEquals("adb shell dpm set-device-owner com.pulse.bluetoothdisable.internal/com.pulse.bluetoothdisable.admin.AppDeviceAdminReceiver",
-            deviceOwnerAdbCommand("com.pulse.bluetoothdisable.internal"))
+        assertEquals("adb shell dpm set-device-owner com.example.testapp/com.pulse.bluetoothdisable.admin.AppDeviceAdminReceiver",
+            deviceOwnerAdbCommand("com.example.testapp"))
     }
 }

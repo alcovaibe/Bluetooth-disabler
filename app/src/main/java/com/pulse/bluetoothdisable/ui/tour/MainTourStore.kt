@@ -12,7 +12,7 @@ internal object MainTourPolicy {
     }
 }
 
-/** This one-time tour is independent of build numbers, including Internal builds. */
+/** This one-time tour is independent of build numbers. */
 internal class MainTourStore(private val context: Context) {
     private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 

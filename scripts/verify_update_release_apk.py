@@ -9,7 +9,7 @@ import re
 import subprocess
 
 import android_updates as updates
-from verify_internal_signing import apk_certificates
+from apk_certificates import apk_certificates
 
 
 def verify():

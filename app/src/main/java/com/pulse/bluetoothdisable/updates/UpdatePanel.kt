@@ -126,7 +126,7 @@ internal fun UpdatePanel(controller: UpdateController, language: String, showTri
         UpdateStatus.CURRENT -> R.string.updates_current
         UpdateStatus.NETWORK_ERROR -> R.string.updates_network_error
         UpdateStatus.INVALID_RESPONSE -> R.string.updates_invalid_response
-        UpdateStatus.INTERNAL_DISABLED -> R.string.updates_internal_disabled
+        UpdateStatus.UNSUPPORTED_PACKAGE -> R.string.updates_unsupported_package
         else -> null
     }
     if (message != null) {
