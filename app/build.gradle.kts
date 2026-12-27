@@ -157,7 +157,7 @@ androidComponents {
 dependencies {
     implementation(libs.okhttp)
     implementation(libs.androidx.work.runtime)
-    implementation("com.google.guava:guava:33.5.0-android")
+    implementation("com.google.guava:guava:33.8.0-android")
     implementation(libs.jsoup)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
