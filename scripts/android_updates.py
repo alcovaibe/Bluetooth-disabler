@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from verify_internal_signing import apk_certificates
+from apk_certificates import apk_certificates
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "alcovaibe/Bluetooth-disabler"

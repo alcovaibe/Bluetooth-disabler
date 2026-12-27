@@ -17,7 +17,7 @@ For each cover style (calculator, notes, calendar, gallery):
 - A dedicated 288dp splash bitmap places a 184dp circular icon in the center, inside the 192dp splash masking diameter.
 - The picker displays the same adaptive mipmap via ImageView, allowing the system drawable to apply its mask.
 
-The script only regenerates raster PNGs. The adaptive XML, monochrome vector XML and references are maintained as source. The default Bluetooth Disable icon, cover access mechanisms, launcher alias state transitions and independently versioned internal build are unchanged.
+The script only regenerates raster PNGs. The adaptive XML, monochrome vector XML and references are maintained as source. The default Bluetooth Disable icon, cover access mechanisms and launcher alias state transitions are unchanged.
 
 ## Validation
 

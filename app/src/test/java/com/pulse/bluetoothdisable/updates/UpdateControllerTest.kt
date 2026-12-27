@@ -62,12 +62,12 @@ class UpdateControllerTest {
         assertEquals(UpdateStatus.AVAILABLE, third.state.value.status)
         third.leaveMain()
     }
-    @Test fun internalAndInactiveScreensNeverCallSource() = runBlocking {
+    @Test fun unsupportedPackageAndInactiveScreensNeverCallSource() = runBlocking {
         var calls = 0
-        val controller = UpdateController(this, UpdateSource { calls++; snapshot() }, Preferences(), false, 1000000, 37, { 100000000L }, { 1000L })
+        val controller = UpdateController(this, UpdateSource { calls++; snapshot() }, Preferences(), false, 99, 37, { 100000000L }, { 1000L })
         controller.check(); controller.enterMain(); controller.check()
         assertEquals(0, calls)
-        assertEquals(UpdateStatus.INTERNAL_DISABLED, controller.state.value.status)
+        assertEquals(UpdateStatus.UNSUPPORTED_PACKAGE, controller.state.value.status)
         controller.leaveMain()
         assertEquals(UpdateStatus.IDLE, controller.state.value.status)
     }

@@ -102,8 +102,6 @@ fun MainScreen(
     onLauncherStyleSelected: (LauncherStyle) -> Unit,
     onRequestAddTile: () -> Unit,
     onCheckUpdates: () -> Unit = {},
-    allowLauncherWithoutDeviceOwner: Boolean = false,
-    testAccessControls: @Composable () -> Unit = {},
     updateControls: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
     tourKind: MainTourKind = MainTourKind.NONE,
@@ -118,7 +116,7 @@ fun MainScreen(
     var provisioningGuideOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    val canChangeLauncher = uiState.isDeviceOwner || allowLauncherWithoutDeviceOwner
+    val canChangeLauncher = uiState.isDeviceOwner
     LaunchedEffect(canChangeLauncher) {
         if (!canChangeLauncher) showIconDialog = false
     }
@@ -392,8 +390,6 @@ fun MainScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                     }
-
-                    testAccessControls()
                 }
             }
             IconButton(

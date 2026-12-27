@@ -29,7 +29,7 @@ def classify(paths):
             "keystore.properties.example", "scripts/run_android_tests.sh",
             "scripts/run_prebuilt_android_tests.sh", "scripts/parse_android_instrumentation.py",
             "scripts/gradle_ci_retry.py",
-            "scripts/android_updates.py", "scripts/android_updates_tests.py", "scripts/verify_update_release_apk.py", "config/android-updates.json",
+            "scripts/android_updates.py", "scripts/android_updates_tests.py", "scripts/verify_update_release_apk.py", "scripts/apk_certificates.py", "scripts/verify-public-apks.py", "config/android-updates.json",
             ".github/workflows/update-checks.yml",
             "scripts/verify_android_test_results.py", "scripts/audit_dependency_licenses.py",
             ".github/workflows/android-ci.yml", ".github/workflows/android-full-compat.yml",
