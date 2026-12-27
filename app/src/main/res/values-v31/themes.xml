@@ -1,19 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.BluetoothDisable.Cover.Calculator" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_calculator_splash</item>
-    </style>
-
-    <style name="Theme.BluetoothDisable.Cover.Calendar" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_calendar_splash</item>
-    </style>
-
-    <style name="Theme.BluetoothDisable.Cover.Notes" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_notes_splash</item>
-    </style>
-
-    <style name="Theme.BluetoothDisable.Cover.Gallery" parent="Theme.BluetoothDisable">
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cover_gallery_splash</item>
+    <style name="Theme.BluetoothDisable.Startup" parent="Theme.BluetoothDisable.LaunchWindow">
+        <item name="android:windowSplashScreenBackground">@color/launch_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_splash_placeholder</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
     </style>
 </resources>

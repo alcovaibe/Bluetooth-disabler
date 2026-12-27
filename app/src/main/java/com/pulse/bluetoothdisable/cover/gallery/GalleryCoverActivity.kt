@@ -10,6 +10,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
@@ -24,6 +25,8 @@ import com.pulse.bluetoothdisable.cover.CoverTheme
 import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeRecoveryDialog
+import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
+import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
 class GalleryCoverActivity : FragmentActivity() {
     private lateinit var viewModel: GalleryViewModel
@@ -61,8 +64,14 @@ class GalleryCoverActivity : FragmentActivity() {
         authenticator = CoverDeviceAuthenticator(this)
         viewModel = ViewModelProvider(this)[GalleryViewModel::class.java]
 
+        val animateLauncherEntry = shouldShowLaunchSplash(intent.action, intent.categories, savedInstanceState != null)
         setContent {
+            var showLaunchSplash by remember { mutableStateOf(animateLauncherEntry) }
             CoverTheme(this) {
+                if (showLaunchSplash) {
+                    LaunchSplash(CoverMode.GALLERY) { showLaunchSplash = false }
+                    return@CoverTheme
+                }
                 GalleryScreen(
                     viewModel = viewModel,
                     recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,

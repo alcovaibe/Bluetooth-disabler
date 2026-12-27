@@ -14,10 +14,10 @@ For each cover style (calculator, notes, calendar, gallery):
 - mipmap-anydpi-v26/ic_launcher_STYLE.xml and its round counterpart refer to the dedicated foreground, opaque background and monochrome vector.
 - 108dp adaptive layers and 48dp legacy/round PNGs are supplied in mdpi, hdpi, xhdpi, xxhdpi and xxxhdpi.
 - The monochrome vector is a separate, simplified silhouette in the 108dp canvas.
-- A dedicated 288dp splash bitmap places a 184dp circular icon in the center, inside the 192dp splash masking diameter.
+- A separate non-round `drawable-nodpi/launch_logo_STYLE.png` is an exact copy of the cleaned xxxhdpi legacy icon. It is rendered in full by Compose without an adaptive mask. The default logo is copied unchanged from `app/src/main/ic_launcher-playstore.png`.
 - The picker displays the same adaptive mipmap via ImageView, allowing the system drawable to apply its mask.
 
-The script only regenerates raster PNGs. The adaptive XML, monochrome vector XML and references are maintained as source. The default Bluetooth Disable icon, cover access mechanisms and launcher alias state transitions are unchanged.
+The script only regenerates raster PNGs and synchronizes the startup bitmap copies. The adaptive XML, monochrome vector XML and references are maintained as source. See [launcher splash design](../../android/launcher-splash.md) for startup behavior. The default Bluetooth Disable icon, cover access mechanisms and launcher alias state transitions are unchanged.
 
 ## Validation
 

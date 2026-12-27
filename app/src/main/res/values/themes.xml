@@ -3,12 +3,21 @@
 
     <style name="Theme.BluetoothDisable" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <!--
-        Fallback cover themes for Android 8-11. Android 12+ overrides these
-        in values-v31 to provide the matching system splash-screen icon.
-    -->
-    <style name="Theme.BluetoothDisable.Cover.Calculator" parent="Theme.BluetoothDisable" />
-    <style name="Theme.BluetoothDisable.Cover.Calendar" parent="Theme.BluetoothDisable" />
-    <style name="Theme.BluetoothDisable.Cover.Notes" parent="Theme.BluetoothDisable" />
-    <style name="Theme.BluetoothDisable.Cover.Gallery" parent="Theme.BluetoothDisable" />
+    <!-- Only the five launcher destinations use this starting-window theme. -->
+    <style name="Theme.BluetoothDisable.LaunchWindow.Base" parent="Theme.BluetoothDisable">
+        <item name="android:windowBackground">@color/launch_splash_background</item>
+        <item name="android:statusBarColor">@color/launch_splash_background</item>
+        <item name="android:windowLightStatusBar">@bool/launch_splash_light_bars</item>
+    </style>
+    <!-- API 26 does not support the windowLightNavigationBar theme attribute.
+         Keep the starting window navigation buttons readable until Compose
+         configures the real activity's system bars. -->
+    <style name="Theme.BluetoothDisable.LaunchWindow" parent="Theme.BluetoothDisable.LaunchWindow.Base">
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+    <style name="Theme.BluetoothDisable.Startup" parent="Theme.BluetoothDisable.LaunchWindow" />
+    <style name="Theme.BluetoothDisable.Cover.Calculator" parent="Theme.BluetoothDisable.Startup" />
+    <style name="Theme.BluetoothDisable.Cover.Calendar" parent="Theme.BluetoothDisable.Startup" />
+    <style name="Theme.BluetoothDisable.Cover.Notes" parent="Theme.BluetoothDisable.Startup" />
+    <style name="Theme.BluetoothDisable.Cover.Gallery" parent="Theme.BluetoothDisable.Startup" />
 </resources>

@@ -21,6 +21,7 @@ import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.testing.DeviceOwnerFixture
+import com.pulse.bluetoothdisable.testing.awaitMainScreen
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -45,6 +46,7 @@ class DeviceOwnerUiInstrumentedTest {
 
     @Test fun changeIconIsAbsentWithoutDeviceOwner() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.awaitMainScreen()
             scenario.onActivity {
                 val state = ViewModelProvider(it)[MainViewModel::class.java].uiState.value
                 assertEquals(false, state.isDeviceOwner)
@@ -74,6 +76,7 @@ class DeviceOwnerUiInstrumentedTest {
         val restrictions = manager.getUserRestrictions(admin)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.awaitMainScreen()
                 lateinit var model: MainViewModel
                 scenario.onActivity { model = ViewModelProvider(it)[MainViewModel::class.java] }
                 fun awaitState(blocked: Boolean) {
@@ -100,6 +103,7 @@ class DeviceOwnerUiInstrumentedTest {
     @Test fun changeIconFollowsDeviceOwnerProvisioningAndRemoval() {
         deviceOwner.provision()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.awaitMainScreen()
             lateinit var model: MainViewModel
             scenario.onActivity { model = ViewModelProvider(it)[MainViewModel::class.java] }
             compose.waitUntil(10_000) { model.uiState.value.isDeviceOwner }

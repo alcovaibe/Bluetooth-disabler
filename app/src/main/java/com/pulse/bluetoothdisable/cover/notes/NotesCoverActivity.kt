@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
@@ -22,6 +23,8 @@ import com.pulse.bluetoothdisable.cover.CoverTheme
 import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeRecoveryDialog
+import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
+import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
 class NotesCoverActivity : FragmentActivity() {
     private lateinit var viewModel: NotesViewModel
@@ -55,10 +58,16 @@ class NotesCoverActivity : FragmentActivity() {
         authenticator = CoverDeviceAuthenticator(this)
         viewModel = ViewModelProvider(this)[NotesViewModel::class.java]
 
+        val animateLauncherEntry = shouldShowLaunchSplash(intent.action, intent.categories, savedInstanceState != null)
         setContent {
+            var showLaunchSplash by remember { mutableStateOf(animateLauncherEntry) }
             // Keep the Notes disguise visually stable instead of inheriting wallpaper-dependent
             // Material You colours that make the cover look unrelated between devices.
             CoverTheme(this) {
+                if (showLaunchSplash) {
+                    LaunchSplash(CoverMode.NOTES) { showLaunchSplash = false }
+                    return@CoverTheme
+                }
                 NotesScreen(
                     viewModel = viewModel,
                     recoveryEnabled = resumed && recoveryState == CoverRecoveryManager.State.IDLE,
