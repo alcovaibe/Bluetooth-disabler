@@ -40,10 +40,10 @@
     <string name="qr_step_finish_detail">Следуйте указаниям Android до завершения первоначальной настройки. Откройте Bluetooth Disable и убедитесь, что доступны системные ограничения. Если назначение не удалось, не повторяйте сброс без проверки требований.</string>
     <string name="qr_warning">Этот способ предназначен для первоначальной настройки нового или сброшенного устройства. Сброс удаляет данные. Поддержка зависит от прошивки; для скачивания APK необходим интернет.</string>
     <string name="qr_version">Версия: %1$s</string>
-    <string name="qr_snapshot">Встроенный QR-код. Он может устареть; перед сбросом проверьте актуальность.</string>
+    <string name="qr_loading">Загрузка QR-кода последнего стабильного релиза GitHub…</string>
     <string name="qr_checked">Получен из последнего стабильного релиза GitHub.</string>
-    <string name="qr_refresh">Проверить актуальный QR</string>
-    <string name="qr_refresh_failed">Не удалось получить актуальный QR. Показан ранее доступный код; его актуальность не подтверждена.</string>
+    <string name="qr_refresh">Обновить QR-код</string>
+    <string name="qr_refresh_failed">Не удалось получить актуальный QR-код. Проверьте подключение к интернету и повторите попытку. QR-код недоступен.</string>
     <string name="qr_save">Сохранить</string>
     <string name="qr_copied">QR-код скопирован</string>
     <string name="qr_saved">QR-код сохранён</string>
