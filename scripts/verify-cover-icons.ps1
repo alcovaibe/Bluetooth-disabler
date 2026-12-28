@@ -31,7 +31,8 @@ $placeholder=@($startup[0].item | Where-Object {$_.name -eq 'android:windowSplas
 Assert ($placeholder.Count -eq 1 -and $placeholder[0].'#text' -eq "@drawable/launch_splash_placeholder") "System splash must not show a masked logo"
 $defaultLogo=Join-Path $res 'drawable-nodpi\launch_logo_default.png'
 $null=Read-Png $defaultLogo 512
-Assert ((Get-FileHash -LiteralPath $defaultLogo).Hash -eq (Get-FileHash -LiteralPath (Join-Path $ProjectRoot 'app\src\main\ic_launcher-playstore.png')).Hash) "Default splash differs from source artwork"
+& java (Join-Path $PSScriptRoot 'GenerateDefaultSplash.java') $ProjectRoot --verify
+if ($LASTEXITCODE -ne 0) { throw 'Default splash verification failed' }
 $densities=@{mdpi=1.0;hdpi=1.5;xhdpi=2.0;xxhdpi=3.0;xxxhdpi=4.0}
 foreach($style in 'calculator','notes','calendar','gallery'){
     $title=$style.Substring(0,1).ToUpperInvariant()+$style.Substring(1)

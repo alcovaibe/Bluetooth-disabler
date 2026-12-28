@@ -8,18 +8,28 @@ No new intermediate activity, change to launcher alias, or route is required.
 
 ## Artwork
 
-`res/drawable-nodpi/launch_logo_default.png` is the exact original
-512×512 Play Store image. The other four bitmaps are byte-identical copies
-of the cleaned 192×192 non-round xxxhdpi launcher images, not the off-center
-originals with exterior artefacts and not adaptive/round icon resources.
-The image uses `ContentScale.Fit` with no clipping or circular mask; nominal
-visible size is 160dp with a constraint for small windows. The Compose
-background and system bars follow the app's selected theme.
+`res/drawable-nodpi/launch_logo_default.png` is generated from the original
+512×512 Play Store image. The default splash now uses the same p=4
+superellipse (squircle) silhouette and 92% visible occupancy as the four
+Cover Mode bitmaps, while retaining the original 512×512 resolution for
+sharpness and preserving the source symbol and colors. Only the default
+splash bitmap is reshaped; the Store/launcher artwork stays unchanged.
+The other four bitmaps remain byte-identical copies of the cleaned
+192×192 non-round xxxhdpi launcher images.
+All five images use the same size calculation (`logoSize / 0.92f`) and
+`ContentScale.Fit`, giving a nominal 160dp visible logo with a constraint
+for small windows. No circular mask or external background is added.
+The Compose background and system bars follow the app's selected theme.
 
-Regenerate together with the existing launcher resource workflow
-(`scripts/generate-cover-icons.ps1`) and verify with
-`scripts/verify-cover-icons.ps1`. The launcher icons themselves are unchanged
-by this feature.
+Regenerate the default splash independently with JDK 17+:
+
+    java scripts/GenerateDefaultSplash.java .
+    java scripts/GenerateDefaultSplash.java . --verify
+
+The existing Windows launcher resource workflow
+(`scripts/generate-cover-icons.ps1` and `scripts/verify-cover-icons.ps1`)
+also invokes this generator and verifier. Neither the launcher icons nor
+the four Cover Mode splash files are changed by the default-only command.
 
 ## Lifecycle and isolation
 
