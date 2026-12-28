@@ -1,8 +1,6 @@
 package com.pulse.bluetoothdisable.provisioning
 
-import android.content.Context
 import android.graphics.BitmapFactory
-import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.updates.UpdateUrls
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -32,10 +30,7 @@ internal object QrReleaseSource {
 
     internal data class Asset(val tag: String, val url: HttpUrl, val digest: String, val size: Int)
 
-    fun bundled(context: Context): PublishedQr =
-        PublishedQr("v1.6", context.resources.openRawResource(R.raw.provisioning_qr_v1_6).use { it.readBytes() })
-
-    /** Explicit user request only: public metadata and the exact published PNG, no credentials. */
+    /** Only the QR guide requests this: public Latest metadata and the verified PNG, no credentials. */
     suspend fun latest(): PublishedQr = withContext(Dispatchers.IO) {
         val client = OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false)
@@ -47,6 +42,7 @@ internal object QrReleaseSource {
         try {
             val asset = client.newCall(Request.Builder().url(API)
                 .header("Accept", "application/vnd.github+json")
+                .header("Cache-Control", "no-cache")
                 .header("User-Agent", "Bluetooth-Disable-QR/1").build()).execute().use { response ->
                 if (response.code != 200) throw IOException("Release metadata unavailable")
                 val body = response.body ?: throw IOException("No release metadata")

@@ -1,5 +1,5 @@
-# Requires Windows PowerShell or pwsh on Windows with WPF available.
-# Rebuild only Cover Mode launcher and splash bitmap resources from original PNGs.
+# Requires Windows PowerShell or pwsh on Windows with WPF and JDK 17+ available.
+# Rebuild Cover Mode launcher and all splash bitmap resources from original PNGs.
 param([string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore
@@ -128,5 +128,6 @@ foreach($style in $styles){
     Copy-Item -LiteralPath (Join-Path $res "mipmap-xxxhdpi\ic_launcher_$name.png") -Destination (Join-Path $splashDir "launch_logo_$name.png") -Force
     Write-Output "Generated cover resources: $name"
 }
-# The default startup bitmap is the unchanged Play Store artwork, not an adaptive icon.
-Copy-Item -LiteralPath (Join-Path $ProjectRoot 'app\src\main\ic_launcher-playstore.png') -Destination (Join-Path $res 'drawable-nodpi\launch_logo_default.png') -Force
+# Keep the Play Store and launcher artwork unchanged; align only the default splash.
+& java (Join-Path $PSScriptRoot 'GenerateDefaultSplash.java') $ProjectRoot
+if ($LASTEXITCODE -ne 0) { throw 'Default splash generation failed' }

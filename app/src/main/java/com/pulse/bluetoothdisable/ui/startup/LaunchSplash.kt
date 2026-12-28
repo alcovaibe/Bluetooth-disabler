@@ -73,11 +73,10 @@ internal fun LaunchSplashLogo(mode: CoverMode, alpha: Float) {
             .testTag("launch_splash"),
         contentAlignment = Alignment.Center,
     ) {
-        // The cover bitmaps have a 4% transparent margin on each side.
-        // Match their visible 160dp logo to the full-bleed default bitmap,
-        // with a smaller bound on unusually narrow or short windows.
+        // All five bitmaps have a 4% transparent margin on each side.
+        // Keep the existing cover modes' visible size and match the default to it.
         val logoSize = minOf(160.dp, maxWidth * 0.55f, maxHeight * 0.45f)
-        val imageSize = if (mode == CoverMode.DEFAULT) logoSize else logoSize / 0.92f
+        val imageSize = logoSize / 0.92f
         Image(
             painter = painterResource(launchLogo(mode)),
             contentDescription = null,

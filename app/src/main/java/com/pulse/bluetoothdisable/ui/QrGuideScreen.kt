@@ -84,7 +84,13 @@ internal fun writeProvisioningQr(context: Context, uri: Uri, qr: PublishedQr) {
     stream.use { it.write(qr.png) }
 }
 
-/** All instructions and a labeled snapshot are local. Network is used only on explicit refresh. */
+private sealed interface QrLoadState {
+    data object Loading : QrLoadState
+    data object Failed : QrLoadState
+    data class Ready(val qr: PublishedQr) : QrLoadState
+}
+
+/** The instructions are local; opening this guide or refreshing retrieves the current stable QR. */
 @Composable
 internal fun QrGuideScreen(
     onBack: () -> Unit,
@@ -97,10 +103,22 @@ internal fun QrGuideScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var qr by remember { mutableStateOf(QrReleaseSource.bundled(context)) }
-    var checked by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var state by remember { mutableStateOf<QrLoadState>(QrLoadState.Loading) }
+    var refreshRequest by remember { mutableIntStateOf(0) }
+    val qr = (state as? QrLoadState.Ready)?.qr
+    val loading = state == QrLoadState.Loading
+    // A new guide instance always starts from Latest; never fall back to a
+    // bundled or previously retrieved release on an error.
+    LaunchedEffect(refreshRequest) {
+        state = QrLoadState.Loading
+        state = try {
+            QrLoadState.Ready(loadLatest())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            QrLoadState.Failed
+        }
+    }
     var pendingSave by remember { mutableStateOf<PublishedQr?>(null) }
     val copied = stringResource(R.string.qr_copied)
     val saved = stringResource(R.string.qr_saved)
@@ -164,37 +182,35 @@ internal fun QrGuideScreen(
                         QrStep(index + 1, title, detail, index == qrSteps.lastIndex, accent, brand) {
                             if (index == 0) {
                                 Spacer(Modifier.height(12.dp))
-                                val bitmap = remember(qr) {
-                                    BitmapFactory.decodeByteArray(qr.png, 0, qr.png.size)?.asImageBitmap()
+                                if (qr != null) {
+                                    val bitmap = remember(qr) {
+                                        BitmapFactory.decodeByteArray(qr.png, 0, qr.png.size)?.asImageBitmap()
+                                    }
+                                    bitmap?.let {
+                                        Image(bitmap = it, contentDescription = stringResource(R.string.qr_image_description),
+                                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                                                .widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1f).testTag("qr_image"),
+                                            filterQuality = FilterQuality.None)
+                                    }
+                                    Text(stringResource(R.string.qr_version, qr.tag), Modifier.testTag("qr_version"),
+                                        style = MaterialTheme.typography.labelLarge)
+                                    Text(stringResource(R.string.qr_checked),
+                                        style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                                 }
-                                bitmap?.let {
-                                    Image(bitmap = it, contentDescription = stringResource(R.string.qr_image_description),
-                                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                                            .widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1f).testTag("qr_image"),
-                                        filterQuality = FilterQuality.None)
+                                if (loading) Text(stringResource(R.string.qr_loading),
+                                    Modifier.testTag("qr_loading"), style = MaterialTheme.typography.bodySmall,
+                                    color = scheme.onSurfaceVariant)
+                                if (state == QrLoadState.Failed) {
+                                    Text(stringResource(R.string.qr_refresh_failed),
+                                        Modifier.testTag("qr_refresh_error"), color = scheme.error,
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
-                                Text(stringResource(R.string.qr_version, qr.tag), Modifier.testTag("qr_version"),
-                                    style = MaterialTheme.typography.labelLarge)
-                                Text(stringResource(if (checked) R.string.qr_checked else R.string.qr_snapshot),
-                                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                                if (failed) Text(stringResource(R.string.qr_refresh_failed),
-                                    Modifier.testTag("qr_refresh_error"), color = scheme.error,
-                                    style = MaterialTheme.typography.bodySmall)
                                 TextButton(
                                     enabled = !loading,
                                     onClick = {
-                                        loading = true
-                                        failed = false
-                                        scope.launch {
-                                            try {
-                                                qr = loadLatest()
-                                                checked = true
-                                            } catch (e: CancellationException) {
-                                                throw e
-                                            } catch (_: Exception) {
-                                                failed = true
-                                                checked = false
-                                            } finally { loading = false }
+                                        if (state != QrLoadState.Loading) {
+                                            state = QrLoadState.Loading
+                                            refreshRequest++
                                         }
                                     },
                                     modifier = Modifier.testTag("qr_refresh"),
@@ -206,21 +222,23 @@ internal fun QrGuideScreen(
                                     }
                                     Text(stringResource(R.string.qr_refresh))
                                 }
-                                val saveAction: () -> Unit = {
+                                val saveAction: () -> Unit = save@{
+                                    val snapshot = (state as? QrLoadState.Ready)?.qr ?: return@save
                                     try {
-                                        if (saveRequest != null) saveRequest(qr)
+                                        if (saveRequest != null) saveRequest(snapshot)
                                         else {
-                                            pendingSave = qr
-                                            saver.launch("bluetooth-disable-device-owner-${qr.tag}.png")
+                                            pendingSave = snapshot
+                                            saver.launch("bluetooth-disable-device-owner-${snapshot.tag}.png")
                                         }
                                     } catch (_: Exception) {
                                         pendingSave = null
                                         showToast(context, exportFailed)
                                     }
                                 }
-                                val copyAction: () -> Unit = {
+                                val copyAction: () -> Unit = copy@{
+                                    val snapshot = (state as? QrLoadState.Ready)?.qr ?: return@copy
                                     try {
-                                        copyQr(context, qr)
+                                        copyQr(context, snapshot)
                                         showToast(context, copied)
                                     } catch (_: Exception) { showToast(context, exportFailed) }
                                 }
@@ -229,16 +247,16 @@ internal fun QrGuideScreen(
                                 if (wide) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         QrExportButton(Modifier.weight(1f), "qr_save", R.string.qr_save,
-                                            Icons.Default.Download, accent, saveAction)
+                                            Icons.Default.Download, accent, qr != null, saveAction)
                                         QrExportButton(Modifier.weight(1f), "qr_copy", R.string.adb_copy,
-                                            Icons.Default.ContentCopy, accent, copyAction)
+                                            Icons.Default.ContentCopy, accent, qr != null, copyAction)
                                     }
                                 } else {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         QrExportButton(Modifier.fillMaxWidth(), "qr_save", R.string.qr_save,
-                                            Icons.Default.Download, accent, saveAction)
+                                            Icons.Default.Download, accent, qr != null, saveAction)
                                         QrExportButton(Modifier.fillMaxWidth(), "qr_copy", R.string.adb_copy,
-                                            Icons.Default.ContentCopy, accent, copyAction)
+                                            Icons.Default.ContentCopy, accent, qr != null, copyAction)
                                     }
                                 }
                             }
@@ -265,10 +283,11 @@ internal fun QrGuideScreen(
 @Composable
 private fun QrExportButton(
     modifier: Modifier, tag: String, title: Int, icon: ImageVector,
-    accent: Color, onClick: () -> Unit,
+    accent: Color, enabled: Boolean, onClick: () -> Unit,
 ) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.testTag(tag),
         border = BorderStroke(1.dp, accent),
         shape = RoundedCornerShape(12.dp),

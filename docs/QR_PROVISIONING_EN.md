@@ -70,6 +70,24 @@ branch for the same PNG. Before merging, check that the PR is for the current st
 
 The QR image is also attached to the GitHub Release. The project website loads the QR from the latest release; if the PNG is unavailable, the website can generate the same provisioning payload locally from the APK URL and the published SHA-256 digest.
 
+### QR in the Android app
+
+Opening the QR guide or pressing "Refresh QR code" requests the public
+GitHub API `/repos/alcovaibe/Bluetooth-disabler/releases/latest`.
+Only the latest stable published release is accepted; drafts and
+prereleases are rejected. The app downloads the published
+`bluetooth-disable-device-owner-qr.png` tied to the returned release tag.
+HTTPS URLs, size, PNG SHA-256 digest and image format are verified.
+Android Setup Wizard still verifies the APK's own SHA-256 during provisioning.
+
+While loading or after an error, there is no displayed QR and copying or
+saving is disabled; the user can retry. No QR is bundled in the APK,
+previously retrieved codes are not used as a fallback, and the QR guide does
+not poll releases in the background. The instructions remain available
+offline. GitHub may receive the IP address for the request. The README and
+web-help PNG is updated by the separate workflow described above and is not
+a fallback source for the native guide.
+
 A separate provisioning JSON file is not required because all data needed by Android Setup Wizard is already encoded inside the QR code.
 
 ## Compatibility
