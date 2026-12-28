@@ -1,6 +1,6 @@
 # Launcher startup screen
 
-Public build 1.6.4.3 (49) presents an in-app splash for a fresh launcher
+Build 1.6.4.4 (50) presents an in-app splash for a fresh launcher
 entry to Bluetooth Disable, Calculator, Calendar, Notes or Gallery.
 All five activities use the shared Compose `LaunchSplash` component with
 400 ms alpha animation and a 200 ms hold, matching the CRYONUM startup design.
