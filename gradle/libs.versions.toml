@@ -14,11 +14,13 @@ composeBom = "2026.12.00"
 okhttp = "5.5.1"
 work = "2.12.0"
 jsoup = "1.24.1"
+guava = "33.8.0-android"
 
 [libraries]
 androidx-work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "work" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
