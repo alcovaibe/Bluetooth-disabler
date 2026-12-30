@@ -1,0 +1,376 @@
+{
+  "topic_id": "topic-02",
+  "status": "planned_before_text",
+  "directions": [
+    {
+      "direction_id": "topic-02-sub-01-dir-01",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-01",
+          "intent": "Одна спальня без переделки остальной квартиры"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-02",
+          "intent": "Ремонт детской с временным рабочим местом"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-03",
+          "intent": "Выбрать главный недостаток тесной кухни"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-04",
+          "intent": "Снять размеры гостиной до обсуждения мебели"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-05",
+          "intent": "Завершение прихожей за ограниченное время"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-06",
+          "intent": "Осмотреть пустую комнату после снятия мебели"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-07",
+          "intent": "Отказ от одновременной смены пола и стены"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-01-note-08",
+          "intent": "Согласовать границы ремонта общего кабинета"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-01-dir-02",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-01",
+          "intent": "Поэтапное освобождение квартиры"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-02",
+          "intent": "Места для хранения на время всех работ"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-03",
+          "intent": "Жить дома во время большого ремонта"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-04",
+          "intent": "Очередность комнат с учётом проходов"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-05",
+          "intent": "Не начинать квартиру с декоративных покупок"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-06",
+          "intent": "План временного размещения вне дома"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-07",
+          "intent": "Общая карта нерешённых вопросов до старта"
+        },
+        {
+          "note_id": "topic-02-sub-01-dir-02-note-08",
+          "intent": "Паузы между этапами не означают провал"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-02-dir-01",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-01",
+          "intent": "Образцы краски в реальном освещении"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-02",
+          "intent": "Проверка покрытия на совместимость по инструкции"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-03",
+          "intent": "Тактильная фактура материала пола"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-04",
+          "intent": "Матовая поверхность вместо зеркальной"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-05",
+          "intent": "Сравнение плинтуса по виду стыка"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-06",
+          "intent": "Материал для прихожей с мокрой обувью"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-07",
+          "intent": "Сопоставить бумажные и реальные образцы"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-01-note-08",
+          "intent": "Выбор между легко заменяемым и постоянным"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-02-dir-02",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-01",
+          "intent": "Площадь стены за вычетом проёмов"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-02",
+          "intent": "Раскрой плитки на бумаге без универсального запаса"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-03",
+          "intent": "Обои с рисунком и расход по раппорту"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-04",
+          "intent": "Плинтус вокруг ниш и поворотов"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-05",
+          "intent": "Расход краски зависит от инструкции и слоёв"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-06",
+          "intent": "Крепёж к конкретному расположению без инженерных советов"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-07",
+          "intent": "Остатки прошлого ремонта до новой закупки"
+        },
+        {
+          "note_id": "topic-02-sub-02-dir-02-note-08",
+          "intent": "Ошибочный сантиметр меняет заказ"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-03-dir-01",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-01",
+          "intent": "Инструмент на одну работу: купить или одолжить"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-02",
+          "intent": "Отвёртка с неудобной ручкой в магазине"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-03",
+          "intent": "Набор слишком велик для домашних задач"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-04",
+          "intent": "Вторая рулетка для сравнения замеров"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-05",
+          "intent": "Отдельный малярный инструмент без общего комплекта"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-06",
+          "intent": "Ящик должен соответствовать имеющимся инструментам"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-07",
+          "intent": "Инструмент с доступными расходниками"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-01-note-08",
+          "intent": "Отложить покупку пока неизвестна работа"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-03-dir-02",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-01",
+          "intent": "Очистить малярный инструмент по инструкции"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-02",
+          "intent": "Осмотреть кабель без разборки устройства"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-03",
+          "intent": "Сухое хранение металлических деталей"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-04",
+          "intent": "Пометка неисправного инструмента"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-05",
+          "intent": "Сортировка насадок после работы"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-06",
+          "intent": "Проверка рулетки после падения"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-07",
+          "intent": "Сведения об обслуживании из инструкции"
+        },
+        {
+          "note_id": "topic-02-sub-03-dir-02-note-08",
+          "intent": "Потерянная мелочь делает инструмент бесполезным"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-04-dir-01",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-01",
+          "intent": "У ящика комода мешает содержимое"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-02",
+          "intent": "Стол качается из-за места установки"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-03",
+          "intent": "Ручка шкафа нуждается в подходящей детали"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-04",
+          "intent": "Обивка стула локально разошлась"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-05",
+          "intent": "Метка на дверце до любого изменения"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-06",
+          "intent": "Ограничить реставрацию тумбы сохранением функций"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-07",
+          "intent": "Разбор причины скрипа стула"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-01-note-08",
+          "intent": "Старинную вещь не чинить незнакомым способом"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-04-dir-02",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-01",
+          "intent": "Крючок в прихожей перегружен одеждой"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-02",
+          "intent": "Определить материал стены до установки полки"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-03",
+          "intent": "Снятая картина оставила отметину"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-04",
+          "intent": "Маленькая дверная стопорная принадлежность"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-05",
+          "intent": "Шатающийся держатель полотенца"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-06",
+          "intent": "Схема расположения креплений без сверления наугад"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-07",
+          "intent": "Проверить размер деталей в упаковке"
+        },
+        {
+          "note_id": "topic-02-sub-04-dir-02-note-08",
+          "intent": "Временный держатель перестал быть временным"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-05-dir-01",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-01",
+          "intent": "Пробная окраска небольшой поверхности"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-02",
+          "intent": "Ручная подготовка рабочего пространства"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-03",
+          "intent": "Собственные возможности по времени"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-04",
+          "intent": "Сначала учебный обрезок материала"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-05",
+          "intent": "Ошибка в обклейке кромки"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-06",
+          "intent": "Перерыв на высыхание входит в работу"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-07",
+          "intent": "Оценить результат без сравнения с рекламой"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-01-note-08",
+          "intent": "Записать остановку вместо доделки в спешке"
+        }
+      ]
+    },
+    {
+      "direction_id": "topic-02-sub-05-dir-02",
+      "concepts": [
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-01",
+          "intent": "Сформулировать задачу до вызова мастера"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-02",
+          "intent": "Передать размеры и изображения без лишних данных"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-03",
+          "intent": "Вопрос о том, что входит в объём"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-04",
+          "intent": "Согласовать доступ в квартиру к началу работ"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-05",
+          "intent": "Проверка скрытого промежуточного результата"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-06",
+          "intent": "Изменение объёма работ по общему решению"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-07",
+          "intent": "После визита остались вопросы по уходу"
+        },
+        {
+          "note_id": "topic-02-sub-05-dir-02-note-08",
+          "intent": "Приёмка по видимым договорённостям"
+        }
+      ]
+    }
+  ]
+}

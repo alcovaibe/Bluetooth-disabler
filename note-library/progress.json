@@ -1,0 +1,5249 @@
+{
+  "status": "incomplete",
+  "written": 320,
+  "remaining": 2880,
+  "completed_directions": 40,
+  "next_note_id": "topic-05-sub-01-dir-01-note-01",
+  "directions": [
+    {
+      "direction_id": "topic-01-sub-01-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-01-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-02-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-02-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-03-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-03-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-04-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-04-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-05-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-01-sub-05-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-01-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-01-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-02-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-02-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-03-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-03-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-04-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-04-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-05-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-02-sub-05-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-01-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-01-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-02-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-02-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-03-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-03-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-04-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-04-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-05-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-03-sub-05-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-01-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-01-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-02-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-02-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-03-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-03-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-04-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-04-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-05-dir-01",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-04-sub-05-dir-02",
+      "written": 8,
+      "missing_slots": []
+    },
+    {
+      "direction_id": "topic-05-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-05-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-06-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-07-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-08-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-09-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-10-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-11-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-12-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-13-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-14-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-15-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-16-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-17-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-18-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-19-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-20-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-21-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-22-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-23-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-24-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-25-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-26-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-27-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-28-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-29-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-30-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-31-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-32-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-33-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-34-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-35-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-36-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-37-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-38-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-39-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-01-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-01-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-02-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-02-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-03-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-03-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-04-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-04-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-05-dir-01",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "direction_id": "topic-40-sub-05-dir-02",
+      "written": 0,
+      "missing_slots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  ]
+}
