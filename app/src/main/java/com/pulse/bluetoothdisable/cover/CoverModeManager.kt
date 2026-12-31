@@ -146,13 +146,17 @@ class CoverModeManager(context: Context) {
         cleanup()
     }
 
+    /** Explicit full reset. Startup repair must never erase the calendar files or their key. */
     fun resetToDefault() {
+        resetConfiguration()
+        LocalCalendarNotesRepository(appContext).clear()
+    }
+
+    private fun resetConfiguration() {
         calculatorAccess.clearCode()
         calendarAccess.clear()
         notesAccess.clear()
         galleryAccess.clear()
-        LocalCalendarNotesRepository(appContext).clear()
-        // Local Notes and Gallery photos are intentionally retained. They are user data, not Cover configuration.
         try {
             store.setActiveMode(CoverMode.DEFAULT)
             store.clearPending()
@@ -164,13 +168,13 @@ class CoverModeManager(context: Context) {
     fun recoverInterruptedSetup() {
         if (store.pendingMode() != null) {
             val snapshot = store.rollbackSnapshot()
-            if (snapshot == null) resetToDefault() else restore(snapshot)
+            if (snapshot == null) resetConfiguration() else restore(snapshot)
         }
         when (activeMode()) {
-            CoverMode.CALCULATOR -> if (!isCalculatorReady()) resetToDefault()
-            CoverMode.CALENDAR -> if (!isCalendarReady()) resetToDefault()
-            CoverMode.NOTES -> if (!isNotesReady()) resetToDefault()
-            CoverMode.GALLERY -> if (!isGalleryReady()) resetToDefault()
+            CoverMode.CALCULATOR -> if (!isCalculatorReady()) resetConfiguration()
+            CoverMode.CALENDAR -> if (!isCalendarReady()) resetConfiguration()
+            CoverMode.NOTES -> if (!isNotesReady()) resetConfiguration()
+            CoverMode.GALLERY -> if (!isGalleryReady()) resetConfiguration()
             CoverMode.DEFAULT -> {
                 if (launcher.selectedStyle() in setOf(
                         LauncherStyle.CALCULATOR,
@@ -179,7 +183,7 @@ class CoverModeManager(context: Context) {
                         LauncherStyle.GALLERY,
                     )
                 ) {
-                    resetToDefault()
+                    resetConfiguration()
                 }
             }
         }

@@ -6,6 +6,8 @@ The editor passes one `CalendarNote` snapshot to `CalendarViewModel` per change.
 
 The encrypted note write is the commit point. Failure of draft cleanup or reminder scheduling afterwards is reported separately. Retrying either step must not create another note. Pending retries are held by the current view model, so test process death separately from rotation. Android may terminate a process before a pending write finishes.
 
+Startup repair of a missing transition snapshot or inconsistent launcher resets only the cover configuration. It preserves calendar notes, drafts and their data key. The explicit full `resetToDefault()` operation still clears calendar data. Device transfer handling remains independent.
+
 ## Android speech service
 
 `CalendarDictationButton` opens a session only on a user gesture in the body field. `CalendarSpeechSession` owns at most one Android recognizer and runs on the main thread. `calendarSpeechModel` selects an installed model first, then a pending one, then an available download in the requested language. It prefers exact language tags within a group. For example, an installed en-GB model can be used for English without requesting a second download.

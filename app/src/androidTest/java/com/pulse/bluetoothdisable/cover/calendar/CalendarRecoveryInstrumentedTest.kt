@@ -100,6 +100,32 @@ class CalendarRecoveryInstrumentedTest {
         assertNull(CoverModeStore(context).pendingMode())
     }
 
+    @Test fun startupRepairWithoutASnapshotRetainsNotesAndDrafts() {
+        val note = LocalCalendarNotesRepository(context).save(date, "Saved")
+        CalendarDraftStore(context).put(date, note.id, "In progress")
+        val store = CoverModeStore(context)
+        store.markPending(CoverMode.CALCULATOR)
+        assertNull(store.rollbackSnapshot())
+
+        CoverModeManager(context).recoverInterruptedSetup()
+
+        assertNull(store.pendingMode())
+        assertEquals(CoverMode.DEFAULT, modes.activeMode())
+        assertTrue(launcher.isExclusivelyEnabled(LauncherStyle.DEFAULT))
+        assertFalse(access.hasRule())
+        assertEquals(note, LocalCalendarNotesRepository(context).notes().single())
+        assertEquals("In progress", CalendarDraftStore(context).text(date, note.id))
+    }
+
+    @Test fun inconsistentLauncherRepairDoesNotEraseUnrelatedCalendarData() {
+        val note = LocalCalendarNotesRepository(context).save(date, "Retained on repair")
+        launcher.setStyle(LauncherStyle.DEFAULT)
+        CoverModeManager(context).recoverInterruptedSetup()
+        assertEquals(CoverMode.DEFAULT, modes.activeMode())
+        assertFalse(access.hasRule())
+        assertEquals(note, LocalCalendarNotesRepository(context).notes().single())
+    }
+
     @Test fun interruptedResetJournalRestoresPreviousCalendarConfiguration() {
         val snapshot = JSONObject().apply {
             put("mode", CoverMode.CALENDAR.name)
