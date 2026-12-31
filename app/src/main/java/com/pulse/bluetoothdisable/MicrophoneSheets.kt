@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileAction
 import com.pulse.bluetoothdisable.ui.CoverModeBottomSheet
 import com.pulse.bluetoothdisable.ui.CoverModeDialogActions
 
@@ -40,7 +41,7 @@ internal fun MicrophoneOptionsSheet(
     modeLabel: String,
     showCallAction: Boolean,
     showTimedAction: Boolean,
-    showAddTile: Boolean,
+    tileAction: MicrophoneTileAction,
     canRequestTile: Boolean,
     onDismiss: () -> Unit,
     onChooseMode: () -> Unit,
@@ -48,8 +49,8 @@ internal fun MicrophoneOptionsSheet(
     onTimed: () -> Unit,
     onAddTile: () -> Unit,
 ) {
-    var showTilePrompt by rememberSaveable(showAddTile) { mutableStateOf(false) }
-    if (showAddTile && showTilePrompt) {
+    var showTilePrompt by remember(tileAction) { mutableStateOf(false) }
+    if (tileAction == MicrophoneTileAction.ADD && showTilePrompt) {
         MicrophoneTilePrompt(
             canRequestTile = canRequestTile,
             onDismiss = { showTilePrompt = false },
@@ -71,8 +72,24 @@ internal fun MicrophoneOptionsSheet(
             MicrophoneActionRow(Icons.Default.Mic, stringResource(R.string.mic_choose_mode, modeLabel), onChooseMode)
             if (showCallAction) MicrophoneActionRow(Icons.Default.Call, stringResource(R.string.mic_call_action), onCall)
             if (showTimedAction) MicrophoneActionRow(Icons.Default.Timer, stringResource(R.string.mic_timed_action), onTimed)
-            if (showAddTile) {
-                MicrophoneActionRow(Icons.Default.AddBox, stringResource(R.string.mic_add_tile)) { showTilePrompt = true }
+            when (tileAction) {
+                MicrophoneTileAction.ADD -> MicrophoneActionRow(Icons.Default.AddBox, stringResource(R.string.mic_add_tile)) {
+                    showTilePrompt = true
+                }
+                MicrophoneTileAction.CHECK_AFTER_UPDATE -> {
+                    Text(stringResource(R.string.mic_tile_check_after_update), modifier = Modifier.padding(vertical = 12.dp),
+                        style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.mic_tile_explanation), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (canRequestTile) {
+                        TextButton(onClick = onAddTile, modifier = Modifier.align(Alignment.End)) {
+                            Text(stringResource(R.string.mic_tile_add_if_missing))
+                        }
+                    } else {
+                        Text(stringResource(R.string.mic_tile_manual_add), modifier = Modifier.padding(top = 12.dp))
+                    }
+                }
+                MicrophoneTileAction.HIDDEN -> Unit
             }
         }
     }

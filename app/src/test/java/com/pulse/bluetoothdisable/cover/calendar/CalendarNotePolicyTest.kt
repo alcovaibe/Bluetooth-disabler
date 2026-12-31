@@ -36,6 +36,14 @@ class CalendarNotePolicyTest {
         assertEquals(listOf("#Урок_1", "#exam"), CalendarNotePolicy.tags("Тема #Урок_1 #exam. #Урок_1"))
     }
 
+    @Test fun editingLegacyTextPreservesIndependentTagsAndReindexesOnlyInlineTags() {
+        val legacy = note("id", date, "Class #old", 1, 2).copy(tags = listOf("#old", "#archive"))
+        assertEquals(legacy.tags, CalendarNotePolicy.tagsAfterEdit(legacy, legacy.text))
+        assertEquals(listOf("#archive", "#new"), CalendarNotePolicy.tagsAfterEdit(legacy, "Class #new #new"))
+        assertEquals(listOf("#archive"), CalendarNotePolicy.tagsAfterEdit(legacy, "Class"))
+        assertEquals(listOf("#new"), CalendarNotePolicy.tagsAfterEdit(null, "Class #new"))
+    }
+
     @Test fun dictationReplacesOnlySelectedTextAndUsesUtf16Cursor() {
         assertEquals(CalendarBodyEdit("Привет, мир!", 11),
             insertCalendarDictation("Привет, всем!", 12, 8, " мир "))

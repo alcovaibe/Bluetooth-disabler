@@ -1,0 +1,12 @@
+<resources>
+    <string name="gallery_setup_step">Доступ через галерею</string>
+    <string name="gallery_setup_files">Фото и видео</string>
+    <string name="gallery_setup_import_hint">Галерею можно оставить пустой. Выбранные файлы сразу копируются в локальную галерею и остаются там даже при отмене настройки.</string>
+    <string name="gallery_setup_importing">Добавляем файлы в локальную галерею…</string>
+    <string name="gallery_setup_return_title">Как вернуться в Bluetooth Disable</string>
+    <string name="gallery_setup_return_steps">Удерживайте заголовок «Галерея» 3 секунды, подтвердите личность в Android и согласитесь на сброс режима. Фото, видео и альбомы останутся на устройстве.</string>
+    <string name="gallery_setup_photo">Фото %1$d</string>
+    <string name="gallery_setup_video">Видео %1$d</string>
+    <string name="gallery_setup_preview_error">Миниатюра недоступна</string>
+    <string name="gallery_setup_retry">Повторить</string>
+</resources>

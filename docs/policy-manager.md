@@ -8,7 +8,7 @@ WorkManager schedules unique weekly work, initially Sunday 09:00, with a six-hou
 
 The public manifest supports signed v1 (both flags default true) and v2 (monotonic revision, versionName, notificationEnabled, requiresReaccept). New PDF editions require explicit acknowledgement when requiresReaccept is true; optional editions remain reviewable. The first launch always requires explicit acknowledgement to dismiss the prompt permanently. A browser restriction is not authentication: an APK cannot keep a shared secret. Strict client-only access requires a separate authenticated enrollment/attestation architecture.
 
-Before publishing 1.6.4.5, review both signed policy translations for optional Calendar microphone access, on-device speech recognition and Android-managed model downloads. The bundled v4 PDFs predate this feature. The app change does not replace signed documents.
+Version 1.6.4.5 (51) adds no audio permission or active speech service. The calendar microphone button makes no network request. The [future model download and text insertion interfaces](android/calendar-dictation.md) have no production model or provider configured. Before enabling downloads or audio input, review both policy translations against the selected implementation, including download hosts, connection metadata, audio handling and local storage. The signed PDFs remain unchanged.
 
 Before merge: verify production manifest, run public unit and instrumentation tests, test migration from edition 4, offline, broken signature/PDF, rollback, notification denial, cover and Device Owner recovery. No production deployment is performed by this branch.
 

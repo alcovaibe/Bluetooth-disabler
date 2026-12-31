@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_calculator_intro">Приложение будет открываться как калькулятор. Для возврата на основной экран понадобится код.</string>
+    <string name="setup_calculator_code">1. Задайте пятизначный код и повторите его.</string>
+    <string name="setup_calculator_enter">2. Введите код в калькуляторе.</string>
+    <string name="setup_calculator_equals">3. Нажмите «=», чтобы открыть защиту устройства.</string>
+    <string name="setup_calculator_recovery">Забыли код? Откройте историю вычислений и удерживайте заголовок «История» 3 секунды.</string>
+    <string name="setup_notes_intro">Приложение будет открываться как «Заметки». Для входа выберите фрагмент текста в локальной заметке.</string>
+    <string name="setup_notes_choose">1. Создайте или выберите заметку с текстом.</string>
+    <string name="setup_notes_select">2. Выделите фрагмент и завершите настройку.</string>
+    <string name="setup_notes_tap">3. Откройте заметку и нажмите на этот фрагмент.</string>
+    <string name="setup_notes_recovery">Если удалили заметку, удерживайте «+» 3 секунды, чтобы восстановить доступ.</string>
+    <string name="setup_gallery_intro">Приложение будет открываться как локальная галерея. Фото и видео можно добавить позже. Чтобы вернуться к защите устройства, выполните три шага.</string>
+    <string name="setup_gallery_hold">1. Удерживайте заголовок «Галерея» 3 секунды.</string>
+    <string name="setup_gallery_authenticate">2. Подтвердите личность средствами Android.</string>
+    <string name="setup_gallery_reset">3. Подтвердите сброс режима «Галерея».</string>
+    <string name="setup_gallery_kept">После сброса фотографии, видео и альбомы сохранятся.</string>
+</resources>

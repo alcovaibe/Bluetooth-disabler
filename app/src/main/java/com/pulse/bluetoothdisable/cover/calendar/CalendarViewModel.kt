@@ -106,7 +106,8 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             val restored = stored?.editor?.let { editor ->
                 base.copy(text = stored.text, title = editor.title, isAllDay = editor.isAllDay,
                     startTime = editor.startTime, endTime = editor.endTime, repeatRule = editor.repeatRule,
-                    category = editor.category, reminder = editor.reminder, styles = editor.styles)
+                    category = editor.category, reminder = editor.reminder, styles = editor.styles,
+                    isPinned = note?.isPinned ?: editor.isPinned)
             } ?: stored?.let {
                 base.copy(text = it.text, styles = CalendarTextStyles.afterEdit(base.text, it.text, base.styles))
             } ?: base
@@ -193,7 +194,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             uiState = uiState.copy(noteError = violation)
             return
         }
-        commit(previous, editor.copy(tags = CalendarNotePolicy.tags(editor.text)), fromEditor = true)
+        commit(previous, editor.copy(tags = CalendarNotePolicy.tagsAfterEdit(previous, editor.text)), fromEditor = true)
     }
 
     fun updateNote(note: CalendarNote, create: Boolean = false) {

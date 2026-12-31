@@ -57,7 +57,8 @@ class CalendarDraftStore(context: Context) {
             for (index in 0 until array.length()) {
                 val item = array.getJSONObject(index)
                 val date = LocalDate.parse(item.getString("date"))
-                val noteId = item.optString("noteId").takeIf { it.isNotEmpty() }
+                // Android's JSONObject.optString returns the literal "null" for JSON null.
+                val noteId = if (item.isNull("noteId")) null else item.getString("noteId").ifEmpty { null }
                 val text = item.getString("text")
                 val editor = item.optJSONObject("editor")?.let { saved ->
                     CalendarNote(

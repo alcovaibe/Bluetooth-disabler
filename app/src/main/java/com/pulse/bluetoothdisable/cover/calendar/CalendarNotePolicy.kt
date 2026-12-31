@@ -26,6 +26,14 @@ object CalendarNotePolicy {
     private val hashtag = Regex("#[\\p{L}\\p{N}_]+")
     fun tags(text: String): List<String> = hashtag.findAll(text).map { it.value }.distinct().toList()
 
+    /** Older notes may store tags separately from their body. Only replace inline hashtags. */
+    fun tagsAfterEdit(previous: CalendarNote?, text: String): List<String> {
+        val current = tags(text)
+        if (previous == null || previous.tags.isEmpty()) return current
+        val removed = tags(previous.text).toSet() - current.toSet()
+        return (previous.tags.filterNot { it in removed } + current).distinct()
+    }
+
     fun validate(
         date: LocalDate,
         text: String,

@@ -1,0 +1,12 @@
+<resources>
+    <string name="gallery_setup_step">Gallery access</string>
+    <string name="gallery_setup_files">Photos and videos</string>
+    <string name="gallery_setup_import_hint">You can start with an empty gallery. Files you select are copied to the local gallery and stay there even if you cancel setup.</string>
+    <string name="gallery_setup_importing">Adding files to the local gallery…</string>
+    <string name="gallery_setup_return_title">How to return to Bluetooth Disable</string>
+    <string name="gallery_setup_return_steps">Hold the Gallery title for 3 seconds, verify your identity with Android and confirm the reset. Your photos, videos and albums will stay on this device.</string>
+    <string name="gallery_setup_photo">Photo %1$d</string>
+    <string name="gallery_setup_video">Video %1$d</string>
+    <string name="gallery_setup_preview_error">Preview unavailable</string>
+    <string name="gallery_setup_retry">Retry</string>
+</resources>

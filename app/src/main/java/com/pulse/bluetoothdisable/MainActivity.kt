@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
 import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileService
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileAction
 import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.ComponentName
 import android.content.Context
@@ -86,7 +87,12 @@ class MainActivity : ComponentActivity() {
     private var launcherIconHidden by mutableStateOf(false)
     private var selectedLauncherStyle by mutableStateOf(LauncherStyle.DEFAULT)
     private var quickSettingsTileAdded by mutableStateOf(false)
-    private var microphoneTileAdded by mutableStateOf(false)
+    private var microphoneTileAction by mutableStateOf(MicrophoneTileAction.HIDDEN)
+    private val updatedInstallation by lazy {
+        @Suppress("DEPRECATION")
+        val info = packageManager.getPackageInfo(packageName, 0)
+        info.lastUpdateTime > info.firstInstallTime
+    }
     private var selectedLanguage by mutableStateOf(LanguageManager.ENGLISH)
     private var selectedTheme by mutableStateOf<String?>(null)
     private var openedFromCoverMode by mutableStateOf<CoverMode?>(null)
@@ -104,7 +110,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshTileState() {
         quickSettingsTileAdded = TileStateStore.isAdded(this)
-        microphoneTileAdded = TileStateStore.isMicrophoneAdded(this)
+        microphoneTileAction = TileStateStore.microphoneAction(this, updatedInstallation)
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -198,8 +204,8 @@ class MainActivity : ComponentActivity() {
                         modeLabel = getString(microphoneModeLabel(CallMicrophonePolicy.mode(this@MainActivity))),
                         showCallAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.CALLS,
                         showTimedAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.TIMED,
-                        showAddTile = uiState.isDeviceOwner && !microphoneTileAdded &&
-                            !launcherIconHidden && selectedLauncherStyle == LauncherStyle.DEFAULT,
+                        tileAction = if (uiState.isDeviceOwner && !launcherIconHidden &&
+                            selectedLauncherStyle == LauncherStyle.DEFAULT) microphoneTileAction else MicrophoneTileAction.HIDDEN,
                         canRequestTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         onDismiss = { showMicrophoneOptions = false },
                         onChooseMode = { showMicrophoneOptions = false; showMicrophoneMode = true },

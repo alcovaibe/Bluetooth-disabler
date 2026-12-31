@@ -1,0 +1,4 @@
+<resources>
+    <string name="mic_tile_check_after_update">After updating, open Quick Settings to check whether the Mic protection tile is already there.</string>
+    <string name="mic_tile_add_if_missing">Add if missing</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="calculator_setup_step">Доступ через калькулятор</string>
+    <string name="calculator_setup_how">Как это работает</string>
+    <string name="calculator_setup_finish">ЗАВЕРШИТЬ НАСТРОЙКУ</string>
+    <string name="calculator_setup_hide">Скрыть цифры в поле «%1$s»</string>
+    <string name="calculator_setup_show">Показать цифры в поле «%1$s»</string>
+</resources>

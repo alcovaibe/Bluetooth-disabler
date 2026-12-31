@@ -1,0 +1,7 @@
+<resources>
+    <string name="calculator_setup_step">Calculator access</string>
+    <string name="calculator_setup_how">How it works</string>
+    <string name="calculator_setup_finish">FINISH SETUP</string>
+    <string name="calculator_setup_hide">Hide digits in “%1$s”</string>
+    <string name="calculator_setup_show">Show digits in “%1$s”</string>
+</resources>

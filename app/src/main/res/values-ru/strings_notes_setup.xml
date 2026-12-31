@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_setup_choose_step">Шаг 1 из 2 • Выбор заметки</string>
+    <string name="notes_setup_fragment_step">Шаг 2 из 2 • Выбор фрагмента</string>
+    <string name="notes_setup_needs_text">Добавьте текст в эту заметку или выберите другую, чтобы продолжить.</string>
+    <string name="notes_setup_entry_title">Как открыть приложение</string>
+    <string name="notes_setup_entry_description">Откройте эту заметку и нажмите на выбранный фрагмент текста. После настройки выделение исчезнет.</string>
+    <plurals name="notes_setup_generate_count">
+        <item quantity="one">Создать %1$d заметку</item>
+        <item quantity="few">Создать %1$d заметки</item>
+        <item quantity="many">Создать %1$d заметок</item>
+        <item quantity="other">Создать %1$d заметки</item>
+    </plurals>
+</resources>

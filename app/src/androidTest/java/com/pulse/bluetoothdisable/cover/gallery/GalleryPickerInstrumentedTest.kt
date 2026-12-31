@@ -133,12 +133,40 @@ class GalleryPickerInstrumentedTest {
                     compose.onAllNodes(hasText(app.getString(R.string.gallery_finish_setup)) and isEnabled())
                         .fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithText(app.getString(R.string.gallery_add_photos)).performClick()
+                compose.onNodeWithTag("gallery_setup_pick").performScrollTo().assertIsEnabled().performClick()
                 compose.waitUntil(10_000) { repository.images().size == 2 }
                 val added = repository.images().single { it.id != previousId }
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithTag("gallery_setup_image_${added.id}", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("gallery_setup_grid").performScrollTo().assertIsDisplayed()
                 assertPhoto("gallery_setup_image_${added.id}", Color.BLUE)
-                compose.onNodeWithText(app.getString(R.string.gallery_finish_setup)).assertIsEnabled()
+                compose.onNodeWithTag("gallery_setup_save").performScrollTo().assertIsDisplayed().assertIsEnabled()
                 assertEquals(2, repository.images().size)
+            }
+        } finally { instrumentation.removeMonitor(monitor) }
+    }
+
+    @Test fun failedSetupImportKeepsTheExistingPreviewAndRequiresAcknowledgement() {
+        val originalId = repository.images().single().id
+        val monitor = pickerResult(invalid)
+        try {
+            ActivityScenario.launch<GalleryCoverSetupActivity>(Intent(app, GalleryCoverSetupActivity::class.java)).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasTestTag("gallery_setup_pick") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("gallery_setup_pick").performScrollTo().performClick()
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("gallery_setup_dismiss_error").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(app.getString(R.string.gallery_import_error)).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithTag("gallery_setup_save").assertIsNotEnabled()
+                compose.onNodeWithTag("gallery_setup_grid").performScrollTo()
+                assertPhoto("gallery_setup_image_$originalId", Color.RED)
+                compose.onNodeWithTag("gallery_setup_dismiss_error").performScrollTo().performClick()
+                compose.onNodeWithTag("gallery_setup_save").performScrollTo().assertIsEnabled()
+                assertEquals(originalId, repository.images().single().id)
             }
         } finally { instrumentation.removeMonitor(monitor) }
     }

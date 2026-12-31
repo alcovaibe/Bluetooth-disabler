@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.FormatItalic
 import androidx.compose.material.icons.rounded.FormatStrikethrough
 import androidx.compose.material.icons.rounded.FormatUnderlined
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -1041,72 +1040,4 @@ private fun Modifier.notesRecoveryHold(
             }
         }
     }
-}
-
-/** Compatibility editor retained for Notes setup before the cover is activated. */
-@Composable
-internal fun NoteEditorDialog(
-    note: LocalNote?,
-    busy: Boolean,
-    onSave: (String, String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var title by remember(note?.id) { mutableStateOf(note?.title.orEmpty()) }
-    var body by remember(note?.id) { mutableStateOf(note?.body.orEmpty()) }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(stringResource(if (note == null) R.string.notes_add else R.string.notes_edit_note)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { if (it.length <= NotesPolicy.MAX_TITLE_LENGTH) title = it },
-                    enabled = !busy,
-                    label = { Text(stringResource(R.string.notes_title_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { if (it.length <= NotesPolicy.MAX_BODY_LENGTH) body = it },
-                    enabled = !busy,
-                    label = { Text(stringResource(R.string.notes_body_label)) },
-                    minLines = 5,
-                    maxLines = 12,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = NotesPolicy.isValid(title, body) && !busy,
-                onClick = { onSave(title, body) },
-            ) { Text(stringResource(R.string.notes_save)) }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-internal fun GenerateNotesDialog(onGenerate: (Int) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.notes_generate_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.notes_generate_description))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(2, 5, 7, 10).forEach { count ->
-                        TextButton(onClick = { onGenerate(count) }) { Text(count.toString()) }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }

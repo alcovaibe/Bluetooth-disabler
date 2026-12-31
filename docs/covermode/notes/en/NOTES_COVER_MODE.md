@@ -23,7 +23,7 @@ The current implementation supports:
 1. Select Notes Cover Mode and confirm the transition.
 2. In the setup screen, create a note, edit an existing note, or generate local notes.
 3. Select one note to act as the access note.
-4. Select a secret text range of up to 80 characters inside that note.
+4. On the second step, select a nonblank passage of 1–80 UTF-16 units. The counter shows the selection length. Back returns to the note list.
 5. Confirm the setup and activate Notes Cover Mode.
 
 The access rule stores the note identifier and the selected character range. The secret fragment is not stored as a separate plaintext value. Verification uses HMAC-SHA256 with a non-exportable key held in Android Keystore.

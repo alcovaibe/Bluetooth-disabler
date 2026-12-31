@@ -1,6 +1,6 @@
 # Microphone controls
  
-Device Owner only. The existing switch remains an explicit permanent block/unblock control. These controls require no audio capture permission. Only [optional calendar dictation](covermode/calendar/en/CALENDAR_COVER_MODE.md) can ask for `RECORD_AUDIO`. The restriction is global, not an app-specific audio grant.
+Device Owner controls apply the microphone restriction across the device. The switch explicitly blocks or allows microphone use. The app does not request `RECORD_AUDIO`. The [calendar editor](covermode/calendar/en/CALENDAR_COVER_MODE.md) only displays an explanation when its microphone button is tapped. This action never changes the restriction or starts a temporary exception.
  
 - Strict: no call or timed exceptions. Only the app switch may deliberately relax protection; the tile can reblock or open the app.
 - Calls (default, preserving existing behavior): confirmed active Telecom call exception; optional existing phone-state prompts. Check every approximately 15 minutes, restore at call end or after approximately two hours even if still active. VoIP and emergency-call behavior is not guaranteed.
@@ -13,9 +13,15 @@ Mode changes restore an outstanding exception before persisting the new mode. Re
 
 The mode sheet enables confirmation only after a change. Reapplying the same mode would end an active timed or call exception. When one is active, the sheet warns before applying another mode.
 
-With Device Owner active and the standard launcher visible, open the microphone options and select the tile action. The app uses the shared bottom sheet. API 26–32 shows manual instructions. API 33+ keeps the Android confirmation after Continue. Declining leaves the option available.
+With Device Owner active and the standard launcher visible, open the microphone options. The next step depends on the last state confirmed by Android.
 
-`TileStateStore` tracks the microphone tile separately from the main tile. The service records addition, removal and the first listening event after an upgrade. The system results `TILE_ADDED` and `TILE_ALREADY_ADDED` also confirm presence. A preference listener refreshes open options and the activity rereads state on resume. On an upgrade from a version without this flag, Android may need to start listening or report the existing tile once.
+| Tile state | Android 8–12L (API 26–32) | Android 13 and later (API 33+) |
+| --- | --- | --- |
+| New install or confirmed removal | The shared sheet explains how to add the tile manually. | The shared sheet opens first. Continue requests Android confirmation. |
+| Upgrade from a version that did not track this tile | An inline hint tells the user to check Quick Settings and explains manual addition. | An inline hint offers **Add if missing**. Only tapping it requests Android confirmation. The app skips its own modal prompt. |
+| Confirmed present | The add action and hint disappear. | The add action and hint disappear. |
+
+`TileStateStore` tracks the microphone tile separately from the main tile. The service records addition, removal and the first listening event after an upgrade. The system results `TILE_ADDED` and `TILE_ALREADY_ADDED` also confirm presence. A preference listener refreshes open options and the activity rereads state on resume. Declining a request leaves a way to try again.
 
 ## Verification
  

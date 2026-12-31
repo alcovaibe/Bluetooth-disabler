@@ -4,26 +4,33 @@ import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -38,8 +45,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.coerceIn
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,9 +59,15 @@ import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.cover.CoverMode
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.cover.CoverModeNavigator
+import com.pulse.bluetoothdisable.cover.CoverTheme
+import com.pulse.bluetoothdisable.cover.enableCoverEdgeToEdge
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.ui.CoverModeConfirmationDialog
-import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
+import com.pulse.bluetoothdisable.ui.CoverSetupActions
+import com.pulse.bluetoothdisable.ui.CoverSetupInstructions
+import com.pulse.bluetoothdisable.ui.CoverSetupScaffold
+import com.pulse.bluetoothdisable.ui.CoverSetupStep
+import com.pulse.bluetoothdisable.ui.coverSetupFieldShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,10 +79,10 @@ class NotesCoverSetupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableCoverEdgeToEdge()
         val repository = LocalNotesRepository(this)
         setContent {
-            BluetoothDisableTheme(darkTheme = isSystemInDarkTheme()) {
+            CoverTheme(this) {
                 NotesSetupScreen(
                     repository = repository,
                     onCancel = ::finish,
@@ -114,7 +131,7 @@ private fun NotesSetupScreen(
     onComplete: (LocalNote, Int, Int, (Boolean) -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val language = LocalConfiguration.current.locales[0].language
     var notes by remember { mutableStateOf<List<LocalNote>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var storageError by remember { mutableStateOf(false) }
@@ -125,115 +142,132 @@ private fun NotesSetupScreen(
     var showGenerate by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var setupFailed by remember { mutableStateOf(false) }
+    var editorError by remember { mutableStateOf(false) }
+    val pageScroll = rememberScrollState()
+    val noteList = rememberLazyListState()
 
     suspend fun reload() {
-        val result = withContext(Dispatchers.IO) { runCatching { repository.notes() } }
+        loading = true
+        // The note viewer only handles access taps on text. Checklist rows have no such target.
+        val result = withContext(Dispatchers.IO) {
+            runCatching { repository.notes().filter { it.type == NoteType.TEXT } }
+        }
         notes = result.getOrDefault(emptyList())
         storageError = result.isFailure
         loading = false
         if (selectedId != null && notes.none { it.id == selectedId }) selectedId = null
     }
 
-    LaunchedEffect(Unit) { reload() }
-    BackHandler(enabled = step == NotesSetupStep.SECRET || saving) {
-        if (!saving) step = NotesSetupStep.NOTES
+    fun goBack() {
+        if (saving) return
+        if (step == NotesSetupStep.SECRET) {
+            setupFailed = false
+            step = NotesSetupStep.NOTES
+        } else onCancel()
     }
 
+    LaunchedEffect(Unit) { reload() }
     val selected = selectedId?.let { id -> notes.firstOrNull { it.id == id } }
-
-    Surface(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().imePadding().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(stringResource(R.string.notes_setup_title), style = MaterialTheme.typography.headlineSmall)
-            Text(
-                stringResource(
-                    if (step == NotesSetupStep.NOTES) R.string.notes_setup_description
-                    else R.string.notes_secret_instruction,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.notes_setup_delete_warning),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-
-            if (storageError) {
-                Text(stringResource(R.string.notes_storage_error), color = MaterialTheme.colorScheme.error)
-            }
-            if (setupFailed) {
-                Text(stringResource(R.string.notes_setup_failed), color = MaterialTheme.colorScheme.error)
-            }
-
-            if (step == NotesSetupStep.NOTES) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { creating = true; editing = null }, enabled = !saving) {
-                        Text(stringResource(R.string.notes_add))
-                    }
-                    TextButton(onClick = { showGenerate = true }, enabled = !saving) {
-                        Text(stringResource(R.string.notes_generate))
+    CoverSetupScaffold(
+        title = stringResource(R.string.notes_setup_title),
+        busy = saving,
+        onBack = ::goBack,
+    ) { content ->
+        if (step == NotesSetupStep.NOTES) {
+            Column(
+                content.verticalScroll(pageScroll).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                CoverSetupStep(stringResource(R.string.notes_setup_choose_step))
+                CoverSetupInstructions(
+                    title = stringResource(R.string.notes_select_access_note),
+                    text = stringResource(R.string.notes_setup_description),
+                )
+                OutlinedButton(
+                    onClick = { creating = true; editing = null; editorError = false },
+                    enabled = !saving && !loading,
+                    shape = coverSetupFieldShape(),
+                    modifier = Modifier.fillMaxWidth().testTag("notes_setup_add"),
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.notes_add))
+                }
+                OutlinedButton(
+                    onClick = { showGenerate = true },
+                    enabled = !saving && !loading,
+                    shape = coverSetupFieldShape(),
+                    modifier = Modifier.fillMaxWidth().testTag("notes_setup_generate"),
+                ) {
+                    Icon(Icons.Rounded.LibraryAdd, contentDescription = null)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.notes_generate))
+                }
+                if (storageError) {
+                    Text(stringResource(R.string.notes_storage_error), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { scope.launch { reload() } }, enabled = !loading && !saving) {
+                        Text(stringResource(R.string.notes_retry))
                     }
                 }
-                Text(stringResource(R.string.notes_select_access_note), style = MaterialTheme.typography.titleMedium)
                 if (loading) {
                     CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
                 } else if (notes.isEmpty()) {
-                    Text(stringResource(R.string.notes_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!storageError) Text(stringResource(R.string.notes_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
+                    // Constrain the inner list so a large library cannot push the controls off screen.
                     LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        state = noteList,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                            .selectableGroup().testTag("notes_setup_list"),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(notes, key = { it.id }) { note ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().clickable { selectedId = note.id },
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    RadioButton(selected = selectedId == note.id, onClick = { selectedId = note.id })
-                                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                                        Text(
-                                            note.title.ifBlank { note.body.lineSequence().firstOrNull().orEmpty() },
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(note.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    TextButton(onClick = { editing = note; creating = false }) {
-                                        Text(stringResource(R.string.notes_edit))
-                                    }
-                                }
-                            }
+                            SetupNoteRow(
+                                note = note,
+                                selected = selectedId == note.id,
+                                enabled = !saving,
+                                onSelect = { selectedId = note.id },
+                                onEdit = { editing = note; creating = false; editorError = false },
+                            )
                         }
                     }
                 }
-                Button(
-                    enabled = selected != null && !saving,
-                    onClick = { step = NotesSetupStep.SECRET; setupFailed = false },
-                ) {
-                    Text(stringResource(R.string.continue_action))
+                if (selected != null && selected.body.isBlank()) {
+                    Text(stringResource(R.string.notes_setup_needs_text), color = MaterialTheme.colorScheme.error)
                 }
-                TextButton(enabled = !saving, onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-            } else if (selected != null) {
-                SecretSelectionStep(
-                    note = selected,
-                    saving = saving,
-                    onBack = { step = NotesSetupStep.NOTES },
-                    onFinish = { start, end ->
+                NotesRecoveryWarning()
+                CoverSetupActions(
+                    primary = stringResource(R.string.continue_action),
+                    enabled = !loading && selected?.body?.isNotBlank() == true,
+                    busy = saving,
+                    onConfirm = {
+                        if (!saving && selected?.body?.isNotBlank() == true) {
+                            step = NotesSetupStep.SECRET
+                            setupFailed = false
+                        }
+                    },
+                    onCancel = ::goBack,
+                    confirmTag = "notes_setup_continue",
+                )
+            }
+        } else if (selected != null) {
+            SecretSelectionStep(
+                modifier = content,
+                note = selected,
+                saving = saving,
+                failed = setupFailed,
+                onBack = ::goBack,
+                onFinish = { start, end ->
+                    if (!saving && NotesPolicy.isValidSecretRange(selected.body, start, end)) {
                         saving = true
                         setupFailed = false
                         onComplete(selected, start, end) { success ->
                             saving = false
                             setupFailed = !success
                         }
-                    },
-                )
-            }
+                    }
+                },
+            )
         }
     }
 
@@ -241,20 +275,25 @@ private fun NotesSetupScreen(
         NoteEditorDialog(
             note = editing,
             busy = saving,
+            failed = editorError,
             onSave = { title, body ->
-                saving = true
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching { repository.save(title, body, editing?.id, editing?.pinned) }
-                    }
-                    saving = false
-                    if (result.isSuccess) {
-                        creating = false
-                        editing = null
-                        selectedId = result.getOrThrow().id
-                        reload()
-                    } else {
-                        storageError = true
+                if (!saving) {
+                    val current = editing
+                    saving = true
+                    editorError = false
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { repository.save(title, body, current?.id, current?.pinned) }
+                        }
+                        if (result.isSuccess) {
+                            selectedId = result.getOrThrow().id
+                            reload()
+                            creating = false
+                            editing = null
+                        } else {
+                            editorError = true
+                        }
+                        saving = false
                     }
                 }
             },
@@ -265,19 +304,21 @@ private fun NotesSetupScreen(
     if (showGenerate) {
         GenerateNotesDialog(
             onGenerate = { count ->
-                showGenerate = false
-                saving = true
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching {
-                            NotesGenerator.generate(count, language).forEach { generated ->
-                                repository.save(generated.title, generated.body)
+                if (!saving) {
+                    showGenerate = false
+                    saving = true
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                NotesGenerator.generate(count, language).forEach { generated ->
+                                    repository.save(generated.title, generated.body)
+                                }
                             }
                         }
+                        reload()
+                        storageError = result.isFailure || storageError
+                        saving = false
                     }
-                    saving = false
-                    storageError = result.isFailure
-                    reload()
                 }
             },
             onDismiss = { showGenerate = false },
@@ -286,42 +327,109 @@ private fun NotesSetupScreen(
 }
 
 @Composable
-private fun ColumnScope.SecretSelectionStep(
+private fun SetupNoteRow(
+    note: LocalNote,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = coverSetupFieldShape(),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+                .testTag("notes_setup_note_${note.id}").padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected, enabled = enabled, onClick = null)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(
+                    note.title.ifBlank { stringResource(R.string.notes_note) },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (note.body.isNotBlank()) {
+                    Text(note.body, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            IconButton(onClick = onEdit, enabled = enabled, modifier = Modifier.testTag("notes_setup_edit_${note.id}")) {
+                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.notes_edit))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotesRecoveryWarning() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Rounded.WarningAmber, contentDescription = null)
+            Text(stringResource(R.string.notes_setup_delete_warning), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun SecretSelectionStep(
+    modifier: Modifier,
     note: LocalNote,
     saving: Boolean,
+    failed: Boolean,
     onBack: () -> Unit,
     onFinish: (Int, Int) -> Unit,
 ) {
-    var field by remember(note.id, note.body) { mutableStateOf(TextFieldValue(note.body)) }
-    val start = minOf(field.selection.start, field.selection.end)
-    val end = maxOf(field.selection.start, field.selection.end)
+    // Keep only the selection in memory. Do not copy the fragment to a separate label or saved state.
+    var selection by remember(note.id, note.body) { mutableStateOf(TextRange.Zero) }
+    val start = selection.min
+    val end = selection.max
     val valid = NotesPolicy.isValidSecretRange(note.body, start, end)
-
-    Text(note.title.ifBlank { stringResource(R.string.notes_note) }, style = MaterialTheme.typography.titleLarge)
-    OutlinedTextField(
-        value = field,
-        onValueChange = { changed ->
-            field = TextFieldValue(
-                text = note.body,
-                selection = TextRange(
-                    changed.selection.start.coerceIn(0, note.body.length),
-                    changed.selection.end.coerceIn(0, note.body.length),
-                ),
-            )
-        },
-        readOnly = true,
-        label = { Text(stringResource(R.string.notes_body_label)) },
-        supportingText = { Text(stringResource(R.string.notes_secret_hint)) },
-        modifier = Modifier.fillMaxWidth().weight(1f),
-    )
-    if (valid) {
-        Text(
-            stringResource(R.string.notes_selected_fragment, note.body.substring(start, end)),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        CoverSetupStep(stringResource(R.string.notes_setup_fragment_step))
+        Text(note.title.ifBlank { stringResource(R.string.notes_note) }, style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.notes_secret_instruction), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = TextFieldValue(text = note.body, selection = selection),
+            onValueChange = { changed -> selection = changed.selection.coerceIn(0, note.body.length) },
+            readOnly = true,
+            enabled = !saving,
+            label = { Text(stringResource(R.string.notes_body_label)) },
+            supportingText = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.notes_secret_hint), modifier = Modifier.weight(1f))
+                    Text("${end - start} / ${NotesPolicy.MAX_SECRET_LENGTH}", Modifier.testTag("notes_setup_count"))
+                }
+            },
+            minLines = 4,
+            maxLines = 9,
+            isError = !selection.collapsed && !valid,
+            shape = coverSetupFieldShape(),
+            modifier = Modifier.fillMaxWidth().testTag("notes_setup_fragment"),
+        )
+        CoverSetupInstructions(
+            title = stringResource(R.string.notes_setup_entry_title),
+            text = stringResource(R.string.notes_setup_entry_description),
+        )
+        NotesRecoveryWarning()
+        if (failed) Text(stringResource(R.string.notes_setup_failed), color = MaterialTheme.colorScheme.error)
+        CoverSetupActions(
+            primary = stringResource(R.string.notes_finish_setup),
+            enabled = valid,
+            busy = saving,
+            onConfirm = { if (valid && !saving) onFinish(start, end) },
+            onCancel = onBack,
+            confirmTag = "notes_setup_save",
+            cancel = stringResource(R.string.notes_back),
         )
     }
-    Button(enabled = valid && !saving, onClick = { onFinish(start, end) }) {
-        Text(stringResource(R.string.notes_finish_setup))
-    }
-    TextButton(enabled = !saving, onClick = onBack) { Text(stringResource(R.string.notes_back)) }
 }

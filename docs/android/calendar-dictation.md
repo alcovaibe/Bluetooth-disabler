@@ -1,29 +1,53 @@
-# Calendar notes and on-device dictation · Android 1.6.4.5 (51)
+# Calendar notes and preparation for local voice input · Android 1.6.4.5 (51)
 
 ## Data flow
 
-The editor passes one `CalendarNote` snapshot to `CalendarViewModel` per change. Body edits and style offsets change together. Draft writes are debounced for 250 ms, flushed on close and requested on pause. Reads, writes, final saves, discard and removal run on `Dispatchers.IO` behind a mutex. The existing encrypted files and keys are reused. New notes have date-based drafts. Existing notes keep their edit draft across moves by ID.
+The editor passes one `CalendarNote` snapshot to `CalendarViewModel` per change. Body edits and style offsets change together. Draft writes are debounced for 250 ms, flushed on close and requested on pause. Reads, writes, final saves, discard and removal run on `Dispatchers.IO` behind a mutex. New notes have date-based drafts. Existing notes keep their edit draft across moves by ID.
+
+An in-place update retains the v1 encrypted envelope and the existing Android Keystore key for notes and drafts. The body limit is now 4096 UTF-16 units. Editors from earlier versions enforced a 120-unit limit, so a downgrade may lose longer text when reopening or saving. Verify upgrades with a real legacy note and draft.
 
 The encrypted note write is the commit point. Failure of draft cleanup or reminder scheduling afterwards is reported separately. Retrying either step must not create another note. Pending retries are held by the current view model, so test process death separately from rotation. Android may terminate a process before a pending write finishes.
 
 Startup repair of a missing transition snapshot or inconsistent launcher resets only the cover configuration. It preserves calendar notes, drafts and their data key. The explicit full `resetToDefault()` operation still clears calendar data. Device transfer handling remains independent.
 
-## Android speech service
+## Current behavior on Android 8.0 and later
 
-`CalendarDictationButton` opens a session only on a user gesture in the body field. `CalendarSpeechSession` owns at most one Android recognizer and runs on the main thread. `calendarSpeechModel` selects an installed model first, then a pending one, then an available download in the requested language. It prefers exact language tags within a group. For example, an installed en-GB model can be used for English without requesting a second download.
+In 1.6.4.5 (51), `CalendarScreen` uses `CalendarDictationButton` with its default `session = null`. The microphone button in the note body displays an explanation. Closing it returns to the editor. It makes no network request and never starts a download or a recording. The APK requests no `RECORD_AUDIO` permission. There is no Android speech service integration, recognition library, selected model, download host or active provider.
 
-| API | Service contract |
+The minimum Android version for the app and these interfaces is 8.0 (API 26). Compatibility of a future recognition engine still needs separate measurement.
+
+## Model download and storage
+
+The download code is available for future integration. The shipped editor has no model to install. A future integration should display the expected download size. Only an explicit user action may start a transfer. Opening the calendar, typing and restoring a draft must remain independent of model availability.
+
+1. A trusted adapter supplies `CalendarSpeechModel(url, bytes, sha256)`. The URL must use HTTPS and cannot include credentials or a fragment. The byte count must be positive. The SHA-256 digest must contain 64 lowercase hexadecimal characters and come from trusted metadata.
+2. `CalendarSpeechModelStore.cached()` checks the file size and recomputes the digest locally on `Dispatchers.IO`. Files live in `noBackupFilesDir/calendar-speech/` under their digest. A valid cached file avoids network access.
+3. `install()` serializes installations with a mutex and rechecks the cache. On a miss it clears stale staging files, checks free space and streams a request through OkHttp to a private `model-*.part` file. The default client disables redirects and automatic connection retries. Only HTTP 200 is accepted. The code checks a declared length when present and verifies the actual byte count and digest while streaming.
+4. The installer syncs the verified file and publishes it with an atomic move in the same directory. Transfer progress reports bytes received as a percentage. Even 100% does not mean success until installation returns. Cancellation cancels the HTTP call and the installer attempts to remove the temporary file. An incomplete download never replaces a verified model.
+
+## Recognition and editor integration
+
+`CalendarSpeechProvider` declares a model, a device capability check and a suspending `transcribe(verifiedModel: File)` function. A future adapter must reject unsupported devices before loading native code. The provider receives no title, access phrase, note body or calendar date.
+
+| `CalendarSpeechSession` operation | Behavior when an adapter is supplied |
 | --- | --- |
-| 26–30 | No session or microphone request. Typing stays available. |
-| 31–32 | Require `isOnDeviceRecognitionAvailable` and use `createOnDeviceSpeechRecognizer`. Android manages offline language packs outside the app. |
-| 33 | `checkRecognitionSupport` reads local inventories. `triggerModelDownload` needs a separate user action. The service has no download callback on this API, so recheck the inventory. |
-| 34+ | Use the download listener for progress, success, scheduling and errors. If the service cannot send events, request the download once through the API 33 overload. A queued request does not imply the model is installed. |
+| `check()` | Check compatibility, then inspect the local cache. Return `UNAVAILABLE`, `MISSING` or `READY`. |
+| `download(progress)` | Check compatibility and call the installer following explicit user action. |
+| `transcribe()` | Recheck compatibility and the cached file. Accept only a nonempty final result and check cancellation before returning it. No implicit download occurs. |
 
-A provider that cannot check its inventory may still support an explicit local dictation attempt. The app always creates the on-device recognizer and also sets `EXTRA_PREFER_OFFLINE`. This extra alone would not ensure local processing with a general recognizer. There is no third-party SDK, model server, scheduled download or additional Gradle dependency. Model availability, installation UI, size and network usage depend on the Android provider.
+`insertCalendarDictation` handles a caret or a selection in either direction. Offsets use UTF-16 units. It trims the incoming result, keeps the surrounding text and adjusts spaces around punctuation. An empty result or invalid range leaves the note unchanged. The result goes through `updateBody` for the length check, style adjustment, undo and encrypted draft behavior. Insertion never automatically saves the note or opens the main interface.
 
-Only **Dictate** may request `RECORD_AUDIO`. A permission result never starts capture by itself. Check system mute and the effective user restriction before listening and again before insertion. No exception is requested from the microphone policy. Android receives the language and recognition options, with no note, title, access phrase or date in the intent. The app keeps no recorded audio and ignores partial results. A single final transcript goes through the usual selection, length, undo, style and encrypted draft path. It is not automatically saved as a note.
+## Plan for comparing future local models
 
-Dismissal, changing language and disposal detach the recognizer before destruction. Pausing an active recording or awaiting its transcript cancels the session. A late callback from an old recognizer cannot insert text into another note. Timeouts bound support checks, listening and result processing. A silent download listener leads to a manual recheck.
+No candidate has been selected or benchmarked. Compare each candidate under the same conditions. Record the model revision, runtime version, device, processor architecture, Android version, available memory, locale and test conditions alongside each result.
+
+| Question | Procedure | Evidence to collect |
+| --- | --- | --- |
+| How easy is setup and everyday use? | Start without a model, interrupt a download, retry, then reopen offline. Insert speech at the cursor and over selected text. Try cancellation, corrections, undo and a long note. | Download size, installed footprint, setup time, steps to first useful text, recognition delay and correction effort. |
+| How accurate is the result? | Use the same consented or synthetic recordings and checked reference transcripts for each candidate. Include Russian and English, quiet and noisy settings, different speakers, dates, numbers, names and short calendar phrases. | Word and character error rates by language and condition. Report punctuation, number and date errors separately. Document text normalization before scoring. |
+| Which devices can run it? | Start on Android 8.0 and test newer releases, low-memory and current devices, supported CPU architectures, and devices without a hardware accelerator. Repeat cold and warm starts offline. Test interruption, rotation, low storage and microphone blocking. | Per-device installation and startup outcomes, peak memory, processing time relative to audio length, battery use, crashes and unsupported combinations. Record physical and emulator results separately. |
+
+Compare permission needs, redistribution terms and the ability to process speech without a network connection before recommending a candidate. Document trade-offs and missing tests. Review the [privacy policy implications](../policy-manager.md) before enabling any production model or microphone access.
 
 ## Verification
 
@@ -34,14 +58,9 @@ Use the repository Gradle wrapper, Android SDK 37.1 and the configured daemon JD
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-The JVM tests cover language matching, availability, insertion at a selection, validation and style offsets. Instrumentation covers the intent contract and cancelling before dictation, plus note creation, viewing, editing, movement with a draft, deletion and storage. The emulator suite does not prove that a given vendor provides working speech recognition.
+- Exercise the downloader with test bytes and a controlled transport. Check cache reuse without network access, invalid URLs, truncated or oversized responses, wrong digests, interrupted transfers and failed replacement. Only verified files may be returned.
+- Exercise insertion using synthetic text, forward and reverse selections, punctuation, empty input and a full note. Confirm overflow leaves the original body unchanged.
+- Verify that the merged APK manifest contains no audio recording permission. On Android 8.0 and a recent device, tap the microphone with a selection active, dismiss the explanation and continue typing. Confirm no permission prompt, network request, model file, audio capture or change to the microphone restriction.
+- Create, read, edit and move a calendar note. Reopen its draft, discard it, and verify that the saved note survives. Delete the note only after confirmation.
 
-For physical acceptance, use synthetic text and test both languages.
-
-1. With no available offline service, verify that closing the message preserves the body, selection and ability to type.
-2. On API 33 or later, choose a missing language. Cancel the prompt, then request the download. Check deferred, offline and completed states. Reopen the dialog and verify the installed language is reused.
-3. Deny microphone access. Then grant it, enable airplane mode and dictate into a selection. Check undo, redo, overflow, saved text and reopening after restart.
-4. Repeat with microphone mute and Device Owner blocking. Check that the restriction stays in place and no exception starts. Cancel while listening, rotate and switch apps while waiting for a result. Verify that late results make no edits.
-5. On API 31–32, verify both an installed language and a missing pack. On API 26–30 check that opening the dialog never requests audio access.
-
-Review the [policy update notes](../policy-manager.md) before publishing. Android API references include [SpeechRecognizer](https://developer.android.com/reference/android/speech/SpeechRecognizer), [RecognitionSupport](https://developer.android.com/reference/android/speech/RecognitionSupport) and [ModelDownloadListener](https://developer.android.com/reference/android/speech/ModelDownloadListener).
+These checks cover the editor and download infrastructure. Recognition quality and real-device runtime compatibility remain open until a model is available for evaluation.

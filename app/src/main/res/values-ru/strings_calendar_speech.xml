@@ -1,22 +1,12 @@
 <resources>
+    <string name="calendar_speech_unavailable">Голосовой ввод пока недоступен. Введите текст заметки вручную.</string>
     <string name="calendar_speech_start">Диктовать</string>
     <string name="calendar_speech_download">Загрузить</string>
-    <string name="calendar_speech_stop">Завершить</string>
     <string name="calendar_speech_check">Проверить снова</string>
-    <string name="calendar_speech_checking">Проверяем, установлена ли языковая модель…</string>
-    <string name="calendar_speech_ready">Android распознает речь на устройстве. Для диктовки нужен доступ к микрофону. Приложение не сохраняет аудио. Текст появится в заметке.</string>
-    <string name="calendar_speech_unverified">Служба Android не сообщила, установлена ли модель. Можно попробовать диктовку на устройстве. Потребуется доступ к микрофону.</string>
-    <string name="calendar_speech_missing">Для диктовки на устройстве нужна языковая модель. Android загрузит её через интернет. Может расходоваться мобильный трафик.</string>
-    <string name="calendar_speech_downloading">Ждём ответа службы загрузки Android…</string>
+    <string name="calendar_speech_checking">Проверяем файлы на устройстве…</string>
+    <string name="calendar_speech_ready">Файлы готовы. Результат появится в тексте заметки.</string>
+    <string name="calendar_speech_missing">Для голосового ввода нужно загрузить файлы на устройство. Может расходоваться мобильный трафик.</string>
     <string name="calendar_speech_progress">Загружено %1$d%%</string>
-    <string name="calendar_speech_pending">Запрос передан Android. Проверьте готовность модели позже. Это окно можно закрыть.</string>
-    <string name="calendar_speech_unavailable">На этом устройстве нет локального распознавания для выбранного языка. Можно ввести текст вручную.</string>
-    <string name="calendar_speech_blocked">Микрофон отключён или заблокирован. Диктовка не меняет настройки блокировки.</string>
-    <string name="calendar_speech_denied">Нет разрешения на использование микрофона. Его можно выдать в настройках приложения или продолжить ввод вручную.</string>
-    <string name="calendar_speech_starting">Подключаем микрофон…</string>
-    <string name="calendar_speech_listening">Говорите. После паузы распознанный текст появится в заметке.</string>
-    <string name="calendar_speech_processing">Распознаём речь на устройстве…</string>
-    <string name="calendar_speech_empty">Не удалось разобрать речь. Попробуйте ещё раз.</string>
-    <string name="calendar_speech_error">Служба распознавания не завершила операцию. Текст заметки не изменился.</string>
-    <string name="calendar_speech_manual">Установите нужный язык в настройках офлайн-распознавания речи Android и повторите проверку.</string>
+    <string name="calendar_speech_processing">Обработка на устройстве…</string>
+    <string name="calendar_speech_error">Не удалось завершить операцию. Текст заметки не изменился.</string>
 </resources>

@@ -57,6 +57,8 @@ Calendar notes are stored locally in encrypted form. Legacy records containing `
 
 Application data is excluded from Android backup and device-to-device transfer. `DeviceTransferGuard` adds a separate non-exportable Keystore identity and returns migrated app-private state to clean-install state when copied data is detected on another device.
 
+Updating the app retains the encrypted v1 format and the existing Android Keystore key for notes and drafts. Older editors enforced a 120 UTF-16 unit limit. After a downgrade, editing or saving a longer entry may lose part of its text.
+
 ## Main components
 
 - `CalendarCoverActivity` — cover container and recovery flow;
@@ -95,19 +97,12 @@ The `russianDarkCalendarActionsRemainAccessible` test opens the card menu by tou
 1. Select a day and tap **+**. The optional title holds up to 100 UTF-16 units and the required body up to 4096. Up to 25 notes may start on a date. Timed entries must end later on the same day.
 2. Closing an edited note keeps an encrypted draft. New drafts are keyed by date and edits by note ID. Reopening shows a restoration message. The editor trash button discards only the draft after confirmation.
 3. Tap a note to read it. Select text, open a link, edit or confirm deletion in the viewer. Edits and deletions affect the whole recurring series. Use the card menu to pin, move, duplicate, copy or share.
-4. Search matches titles, text, categories and tags. A result opens in the viewer. Only tapping a note in the day list checks the access rule. Setup, search, dictation and saving do not open the main interface.
+4. Search matches titles, text, categories and tags. Editing a legacy note preserves separately stored tags. Removing a hashtag from the body also removes it from the tag list. A result opens in the viewer. Only tapping a note in the day list checks the access rule. Setup, search and saving do not open the main interface.
 
-## Dictation
+## Voice input
 
-Tap the microphone in the body field and choose Russian or English. If a model is missing, tap **Download**. Android needs a connection for this step and mobile data charges may apply. Tap **Dictate** when ready. The first time, allow microphone access and tap **Dictate** again. Speak until a pause or tap **Finish**. The final text replaces your selection or is inserted at the cursor. Undo is available. If the result would exceed the limit, the existing text stays intact.
+Dictation is unavailable in 1.6.4.5 (51) on all supported versions from Android 8.0 onward. Tapping the microphone in the note body shows an explanation. Dismiss it to continue typing. The note text and selection stay intact.
 
-| Android version | Availability |
-| --- | --- |
-| 8–11 | Typing only. The app never launches a generic network recognizer. |
-| 12 and 12L | Requires a local recognition service and a preinstalled language. |
-| 13 | Check language availability, request a model download and recheck. |
-| 14 and later | Also shows download progress and results when reported by the service. |
+The button requests no permissions, captures no audio, makes no network request and leaves the device microphone restriction unchanged. No model or recognition provider has been selected.
 
-Supported languages depend on the device. Android manages model files. Checking or downloading never starts recording. The app never lifts microphone restrictions, saves audio or falls back to cloud recognition. Dismissing the dialog or pausing the activity cancels active dictation. Android may continue a queued model download.
-
-See [implementation, build and verification](../../../android/calendar-dictation.md).
+See the [download interface, verification steps and model comparison plan](../../../android/calendar-dictation.md).
