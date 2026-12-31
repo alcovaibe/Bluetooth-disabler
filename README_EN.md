@@ -18,7 +18,8 @@ For Device Owner installation, an automatically updated QR code is also availabl
 
 - system-level Bluetooth blocking through Device Owner;
 - persistence of the restriction after the application is closed or the device is rebooted;
-- Quick Settings tile for control and access to the application;
+- Quick Settings tiles for the app and microphone controls. Android confirmation hides the microphone tile prompt until removal.
+- Local calendar notes, reminders and optional on-device dictation.
 - four complete Cover Modes: Calculator, Notes, Calendar, and Gallery;
 - a separate hidden access method for each Cover Mode;
 - emergency recovery through Android system authentication;
@@ -80,6 +81,8 @@ The standard `debug` and `release` builds:
 - does not scan for or enumerate remote or paired Bluetooth devices;
 - does not connect to remote Bluetooth devices;
 - does not send notes, photos, or other user data to a server.
+
+[Calendar dictation](docs/covermode/calendar/en/CALENDAR_COVER_MODE.md) requests `RECORD_AUDIO` only when you tap **Dictate**. Microphone restrictions and call detection work without this permission. On supported Android 12+ devices, Android recognizes speech locally. On Android 13+ you can request a language model download over the internet. Dictation never relaxes microphone restrictions. The app does not save audio or send speech to a server.
 
 The supported build types are `debug` and `release`. Configuring Cover Mode requires Device Owner access.
 

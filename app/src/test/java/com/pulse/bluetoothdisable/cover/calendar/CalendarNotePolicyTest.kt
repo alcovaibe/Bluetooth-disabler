@@ -10,17 +10,50 @@ class CalendarNotePolicyTest {
 
     @Test fun trimsEdgesKeepsInternalLinesAndCountsUtf16Units() {
         assertEquals("one\ntwo", CalendarNotePolicy.normalize("  one\ntwo\n "))
-        assertNull(CalendarNotePolicy.validate(date, "a".repeat(120), emptyList()))
+        val limit = CalendarNotePolicy.MAX_TEXT_LENGTH
+        assertEquals(4096, limit)
+        assertNull(CalendarNotePolicy.validate(date, "a".repeat(limit), emptyList()))
         assertEquals(
             CalendarNotePolicy.Violation.TOO_LONG,
-            CalendarNotePolicy.validate(date, "a".repeat(121), emptyList()),
+            CalendarNotePolicy.validate(date, "a".repeat(limit + 1), emptyList()),
         )
         assertEquals(2, "😀".length)
-        assertNull(CalendarNotePolicy.validate(date, "😀".repeat(60), emptyList()))
+        assertNull(CalendarNotePolicy.validate(date, "😀".repeat(limit / 2), emptyList()))
         assertEquals(
             CalendarNotePolicy.Violation.TOO_LONG,
-            CalendarNotePolicy.validate(date, "😀".repeat(61), emptyList()),
+            CalendarNotePolicy.validate(date, "😀".repeat(limit / 2 + 1), emptyList()),
         )
+    }
+
+    @Test fun enforcesClockRangeOnlyForTimedNotesAndIndexesTagsInOrder() {
+        val note = note("t", date, "Body", 1, 1).copy(isAllDay = false)
+        assertEquals(true, CalendarNotePolicy.validTime(note.copy(startTime = "00:00", endTime = "23:59")))
+        assertEquals(false, CalendarNotePolicy.validTime(note.copy(endTime = note.startTime)))
+        assertEquals(false, CalendarNotePolicy.validTime(note.copy(startTime = "11:00")))
+        assertEquals(false, CalendarNotePolicy.validTime(note.copy(startTime = "09:60")))
+        assertEquals(false, CalendarNotePolicy.validTime(note.copy(endTime = "24:00")))
+        assertEquals(true, CalendarNotePolicy.validTime(note.copy(isAllDay = true, endTime = "00:00")))
+        assertEquals(listOf("#Урок_1", "#exam"), CalendarNotePolicy.tags("Тема #Урок_1 #exam. #Урок_1"))
+    }
+
+    @Test fun dictationReplacesOnlySelectedTextAndUsesUtf16Cursor() {
+        assertEquals(CalendarBodyEdit("Привет, мир!", 11),
+            insertCalendarDictation("Привет, всем!", 12, 8, " мир "))
+        assertEquals(CalendarBodyEdit("😀 hello", 8), insertCalendarDictation("😀", 2, 2, "hello"))
+        assertEquals(CalendarBodyEdit("one two three", 8), insertCalendarDictation("one three", 4, 4, "two"))
+        assertEquals(CalendarBodyEdit("#дела", 5), insertCalendarDictation("#", 1, 1, "дела"))
+        assertNull(insertCalendarDictation("keep me", 0, 7, "  "))
+        assertNull(insertCalendarDictation("keep me", 0, 8, "words"))
+    }
+
+    @Test fun longSpeechIsRejectedAsAWholeWithoutTruncatingTheOriginal() {
+        val full = "a".repeat(CalendarNotePolicy.MAX_TEXT_LENGTH)
+        val edit = requireNotNull(insertCalendarDictation(full, full.length, full.length, "extra"))
+        assertEquals(full + " extra", edit.text)
+        assertEquals(CalendarNotePolicy.Violation.TOO_LONG,
+            CalendarNotePolicy.validate(date, edit.text, emptyList()))
+        val replacement = requireNotNull(insertCalendarDictation(full, 0, full.length, "new"))
+        assertEquals(CalendarBodyEdit("new", 3), replacement)
     }
 
     @Test fun rejectsBlankAndTwentySixthNote() {

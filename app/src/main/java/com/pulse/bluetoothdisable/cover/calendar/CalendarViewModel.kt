@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class CalendarUiState(
@@ -21,21 +23,33 @@ data class CalendarUiState(
     val loading: Boolean = true,
     val storageError: Boolean = false,
     val reminderError: Boolean = false,
-    val editorOpen: Boolean = false,
+    val draftCleanupError: Boolean = false,
+    val restoredDraft: Boolean = false,
     val editingNote: CalendarNote? = null,
-    val editorDate: LocalDate? = null,
-    val editorText: String = "",
     val editorNote: CalendarNote? = null,
     val viewingNote: CalendarNote? = null,
+    val viewingDate: LocalDate? = null,
     val noteError: CalendarNotePolicy.Violation? = null,
     val busy: Boolean = false,
-)
+) {
+    val editorOpen: Boolean get() = editorNote != null
+    val hasChanges: Boolean get() = editorNote != null &&
+        editorNote != (editingNote ?: CalendarNote("", editorNote.date, "", 0, 0))
+
+    fun withoutEditor() = copy(
+        editingNote = null, editorNote = null, restoredDraft = false, noteError = null, busy = false,
+    )
+}
 
 class CalendarViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: CalendarNotesRepository = LocalCalendarNotesRepository(application)
     private val access = CalendarAccessManager(application)
     private val drafts = CalendarDraftStore(application)
     private var draftWriteJob: Job? = null
+    private var refreshJob: Job? = null
+    private val storageLock = Mutex()
+    private val pendingReminders = mutableSetOf<String>()
+    private val pendingCleanup = mutableSetOf<DraftKey>()
 
     var uiState by mutableStateOf(CalendarUiState())
         private set
@@ -44,12 +58,14 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         refresh()
     }
 
+    // Cancellation cannot interrupt AtomicFile writes already in progress. Hold the lock until the
+    // IO dispatcher returns so a queued read, save, discard or delete cannot be overtaken by a draft.
+    private suspend fun <T> storage(block: () -> T): Result<T> = storageLock.withLock {
+        withContext(Dispatchers.IO) { runCatching(block) }
+    }
+
     fun select(date: LocalDate) {
-        uiState = uiState.copy(
-            selectedDate = date,
-            month = YearMonth.from(date),
-            noteError = null,
-        )
+        uiState = uiState.copy(selectedDate = date, month = YearMonth.from(date), noteError = null)
     }
 
     fun moveMonth(amount: Long) {
@@ -60,90 +76,95 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
 
     fun today() = select(LocalDate.now())
 
-    fun add() {
-        if (uiState.busy) return
-        if (uiState.notes.count { it.date == uiState.selectedDate } >= CalendarNotePolicy.MAX_NOTES_PER_DATE) {
-            uiState = uiState.copy(noteError = CalendarNotePolicy.Violation.DATE_LIMIT)
-            return
-        }
-        openEditor(note = null, date = uiState.selectedDate)
-    }
+    fun add() = openEditor(note = null, date = uiState.selectedDate)
 
-    fun edit(note: CalendarNote) {
-        if (uiState.busy) return
-        openEditor(note = note, date = note.date)
-    }
+    fun edit(note: CalendarNote) = openEditor(note = note, date = note.date)
 
     private fun openEditor(note: CalendarNote?, date: LocalDate) {
-        uiState = uiState.copy(busy = true, noteError = null)
+        if (uiState.busy || uiState.editorOpen) return
+        uiState = uiState.copy(busy = true, noteError = null, viewingNote = null, viewingDate = null)
         viewModelScope.launch {
-            val draft = withContext(Dispatchers.IO) {
-                runCatching { drafts.draft(date, note?.id) }
+            if (uiState.loading) refreshJob?.join()
+            if (note == null && uiState.notes.count { it.date == date } >= CalendarNotePolicy.MAX_NOTES_PER_DATE) {
+                uiState = uiState.copy(busy = false, noteError = CalendarNotePolicy.Violation.DATE_LIMIT)
+                return@launch
             }
-            uiState = if (draft.isSuccess) {
-                val stored = draft.getOrNull()
-                val draftText = stored?.text ?: note?.text.orEmpty()
-                val base = note ?: CalendarNote("", date, "", 0, 0)
-                val restored = stored?.editor?.let { editor ->
-                    base.copy(title = editor.title, isAllDay = editor.isAllDay, startTime = editor.startTime,
-                        endTime = editor.endTime, repeatRule = editor.repeatRule, category = editor.category,
-                        reminder = editor.reminder, isPinned = editor.isPinned, styles = editor.styles)
-                } ?: base.copy(styles = CalendarTextStyles.afterEdit(base.text, draftText, base.styles))
-                uiState.copy(
-                    busy = false,
-                    editorOpen = true,
-                    editingNote = note,
-                    editorDate = date,
-                    editorText = draftText,
-                    editorNote = restored,
-                    noteError = null,
-                )
-            } else {
-                uiState.copy(busy = false, storageError = true)
+            val key = draftKey(date, note?.id)
+            val needsCleanup = key in pendingCleanup
+            val draft = storage {
+                if (needsCleanup) drafts.remove(date, note?.id)
+                drafts.draft(date, note?.id)
             }
+            if (draft.isFailure) {
+                uiState = uiState.copy(busy = false, storageError = true)
+                return@launch
+            }
+            pendingCleanup.remove(key)
+            val base = note ?: CalendarNote("", date, "", 0, 0)
+            val stored = draft.getOrNull()
+            // Pin and date can be changed on the card while an edit is still in draft.
+            val restored = stored?.editor?.let { editor ->
+                base.copy(text = stored.text, title = editor.title, isAllDay = editor.isAllDay,
+                    startTime = editor.startTime, endTime = editor.endTime, repeatRule = editor.repeatRule,
+                    category = editor.category, reminder = editor.reminder, styles = editor.styles)
+            } ?: stored?.let {
+                base.copy(text = it.text, styles = CalendarTextStyles.afterEdit(base.text, it.text, base.styles))
+            } ?: base
+            uiState = uiState.copy(
+                busy = false, editingNote = note, editorNote = restored, restoredDraft = stored != null,
+                draftCleanupError = pendingCleanup.isNotEmpty(),
+            )
         }
-    }
-
-    fun updateEditorText(value: String) {
-        if (!uiState.editorOpen || uiState.busy) return
-        val limited = value.take(CalendarNotePolicy.MAX_TEXT_LENGTH)
-        uiState = uiState.copy(
-            editorText = limited,
-            noteError = if (value.length > CalendarNotePolicy.MAX_TEXT_LENGTH) {
-                CalendarNotePolicy.Violation.TOO_LONG
-            } else {
-                null
-            },
-        )
-        scheduleDraftWrite()
     }
 
     fun updateEditorNote(change: (CalendarNote) -> CalendarNote) {
-        if (!uiState.editorOpen || uiState.busy) return
+        if (uiState.busy) return
         val note = uiState.editorNote ?: return
-        uiState = uiState.copy(editorNote = change(note))
-        scheduleDraftWrite()
+        val next = change(note)
+        if (next.text.length > CalendarNotePolicy.MAX_TEXT_LENGTH) {
+            uiState = uiState.copy(noteError = CalendarNotePolicy.Violation.TOO_LONG)
+            return
+        }
+        uiState = uiState.copy(editorNote = next, noteError = null)
+        scheduleDraftWrite(DRAFT_WRITE_DELAY_MILLIS)
     }
 
-    fun closeEditor() {
-        if (uiState.busy || !uiState.editorOpen) return
-        persistDraftNow()
-        uiState = uiState.copy(
-            editorOpen = false,
-            editingNote = null,
-            editorDate = null,
-            editorText = "",
-            editorNote = null,
-            noteError = null,
-        )
+    fun closeEditor() = finishEditor(discard = false)
+
+    fun discardDraft() = finishEditor(discard = true)
+
+    private fun finishEditor(discard: Boolean) {
+        val state = uiState
+        val editor = state.editorNote ?: return
+        if (state.busy) return
+        if (!state.hasChanges && !state.restoredDraft && draftWriteJob == null) {
+            uiState = state.withoutEditor()
+            return
+        }
+        draftWriteJob?.cancel()
+        uiState = state.copy(busy = true)
+        viewModelScope.launch {
+            val result = storage {
+                if (discard) drafts.remove(editor.date, state.editingNote?.id) else writeDraft(state)
+            }
+            draftWriteJob = null
+            // Leave all fields intact for a retry if the final write failed.
+            uiState = if (result.isSuccess) uiState.withoutEditor()
+                else uiState.copy(busy = false, storageError = true)
+        }
     }
 
     fun persistOpenDraft() {
-        if (uiState.editorOpen && !uiState.busy) persistDraftNow()
+        if (uiState.editorOpen && !uiState.busy) scheduleDraftWrite(0L)
     }
 
     fun closeViewer() {
-        uiState = uiState.copy(viewingNote = null)
+        uiState = uiState.copy(viewingNote = null, viewingDate = null)
+    }
+
+    /** Text search can open a preview directly. Only an explicit tap on a day checks access. */
+    fun preview(note: CalendarNote) {
+        if (!uiState.busy) uiState = uiState.copy(viewingNote = note, viewingDate = note.date)
     }
 
     fun clearNoteError() {
@@ -156,191 +177,143 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             val matches = withContext(Dispatchers.IO) { access.verify(occurrenceDate, note.text) }
             uiState = uiState.copy(busy = false)
-            if (matches) {
-                onUnlock()
-            } else {
-                uiState = uiState.copy(viewingNote = note)
-            }
+            if (uiState.selectedDate != occurrenceDate) return@launch
+            if (matches) onUnlock()
+            else uiState = uiState.copy(viewingNote = note, viewingDate = occurrenceDate)
         }
     }
 
     fun save() {
-        if (uiState.busy || !uiState.editorOpen) return
-        val date = uiState.editorDate ?: return
-        val editingId = uiState.editingNote?.id
-        val text = uiState.editorText
-        val editorNote = uiState.editorNote ?: return
-        val oldReminder = uiState.editingNote?.reminder ?: "none"
-        val violation = CalendarNotePolicy.validate(date, text, uiState.notes, editingId)
+        val editor = uiState.editorNote ?: return
+        if (uiState.busy) return
+        val previous = uiState.editingNote
+        val violation = if (!CalendarNotePolicy.validTime(editor)) CalendarNotePolicy.Violation.INVALID_TIME
+            else CalendarNotePolicy.validate(editor.date, editor.text, uiState.notes, previous?.id)
         if (violation != null) {
             uiState = uiState.copy(noteError = violation)
             return
         }
-
-        val previousDraftWrite = draftWriteJob
-        previousDraftWrite?.cancel()
-        uiState = uiState.copy(busy = true, noteError = null)
-        viewModelScope.launch {
-            previousDraftWrite?.join()
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val edited = editorNote.copy(
-                        date = date, text = text,
-                        tags = Regex("#[\\p{L}\\p{N}_]+").findAll(text).map { it.value }.distinct().toList(),
-                    )
-                    val saved = repository.saveNote(edited, create = editingId == null)
-                    val scheduled = if (oldReminder != "none" || saved.reminder != "none")
-                        runCatching { CalendarReminder.update(getApplication<Application>(), saved) }.isSuccess else true
-                    drafts.remove(date, editingId)
-                    repository.notes() to scheduled
-                }
-            }
-            val error = result.exceptionOrNull()
-            uiState = when {
-                result.isSuccess -> uiState.copy(
-                    notes = result.getOrThrow().first,
-                    busy = false,
-                    storageError = false,
-                    reminderError = uiState.reminderError || !result.getOrThrow().second,
-                    editorOpen = false,
-                    editingNote = null,
-                    editorDate = null,
-                    editorText = "",
-                    editorNote = null,
-                    noteError = null,
-                )
-                error is CalendarNoteValidationException -> uiState.copy(
-                    busy = false,
-                    noteError = error.violation,
-                )
-                else -> uiState.copy(busy = false, storageError = true)
-            }
-        }
+        commit(previous, editor.copy(tags = CalendarNotePolicy.tags(editor.text)), fromEditor = true)
     }
 
     fun updateNote(note: CalendarNote, create: Boolean = false) {
-        if (uiState.busy) return
-        val oldReminder = if (create) "none" else uiState.notes.firstOrNull { it.id == note.id }?.reminder ?: "none"
+        val previous = if (create) null else uiState.notes.firstOrNull { it.id == note.id } ?: return
+        commit(previous, note)
+    }
+
+    fun delete(note: CalendarNote) = commit(previous = note, next = null)
+
+    /** Once the encrypted note file is committed, retries must only repeat outstanding side effects. */
+    private fun commit(previous: CalendarNote?, next: CalendarNote?, fromEditor: Boolean = false) {
+        if (uiState.busy || (uiState.editorOpen && !fromEditor)) return
+        val draft = when {
+            fromEditor -> draftKey(requireNotNull(next).date, previous?.id)
+            next == null -> draftKey(requireNotNull(previous).date, previous.id)
+            else -> null
+        }
+        val needsReminder = (previous != null && (previous.reminder != "none" || previous.id in pendingReminders)) ||
+            (next != null && next.reminder != "none")
+        draftWriteJob?.cancel()
+        draftWriteJob = null
         uiState = uiState.copy(busy = true, noteError = null)
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val saved = repository.saveNote(note, create)
-                    val scheduled = if (oldReminder != "none" || saved.reminder != "none")
-                        runCatching { CalendarReminder.update(getApplication<Application>(), saved) }.isSuccess else true
-                    repository.notes() to scheduled
+            val result = storage {
+                val saved = if (next != null) repository.saveNote(next, create = previous == null) else {
+                    repository.delete(requireNotNull(previous).id)
+                    null
                 }
+                val id = saved?.id ?: requireNotNull(previous).id
+                val cleared = draft == null || runCatching { drafts.remove(draft.date, draft.noteId) }.isSuccess
+                val scheduled = !needsReminder || updateReminder(id, saved)
+                CommittedChange(id, saved, cleared, scheduled)
             }
-            val error = result.exceptionOrNull()
-            uiState = when {
-                result.isSuccess -> uiState.copy(notes = result.getOrThrow().first, busy = false, storageError = false,
-                    reminderError = uiState.reminderError || !result.getOrThrow().second)
-                error is CalendarNoteValidationException -> uiState.copy(busy = false, noteError = error.violation)
-                else -> uiState.copy(busy = false, storageError = true)
+            val change = result.getOrElse { error ->
+                uiState = if (error is CalendarNoteValidationException)
+                    uiState.copy(busy = false, noteError = error.violation)
+                else uiState.copy(busy = false, storageError = true)
+                if (fromEditor) persistOpenDraft()
+                return@launch
             }
+            if (draft != null) {
+                if (change.cleared) pendingCleanup.remove(draft) else pendingCleanup.add(draft)
+            }
+            if (change.scheduled) pendingReminders.remove(change.id) else pendingReminders.add(change.id)
+            val updated = uiState.notes.filterNot { it.id == change.id } + listOfNotNull(change.saved)
+            uiState = uiState.withoutEditor().copy(
+                notes = CalendarNotePolicy.sorted(updated), storageError = false,
+                reminderError = pendingReminders.isNotEmpty(), draftCleanupError = pendingCleanup.isNotEmpty(),
+                viewingNote = null, viewingDate = null,
+            )
+            if (previous != null && next != null && previous.date != next.date) select(next.date)
         }
     }
 
-    fun delete(note: CalendarNote) {
-        if (uiState.busy) return
-        uiState = uiState.copy(busy = true, noteError = null)
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    repository.delete(note.id)
-                    val cancelled = if (note.reminder != "none")
-                        runCatching { CalendarReminder.cancel(getApplication<Application>(), note.id) }.isSuccess else true
-                    drafts.remove(note.date, note.id)
-                    repository.notes() to cancelled
-                }
-            }
-            uiState = if (result.isSuccess) {
-                uiState.copy(
-                    notes = result.getOrThrow().first,
-                    busy = false,
-                    storageError = false,
-                    reminderError = uiState.reminderError || !result.getOrThrow().second,
-                    viewingNote = uiState.viewingNote?.takeUnless { it.id == note.id },
-                )
-            } else {
-                uiState.copy(busy = false, storageError = true)
-            }
-        }
-    }
+    private fun updateReminder(id: String, note: CalendarNote?): Boolean = runCatching {
+        if (note == null || note.reminder == "none") CalendarReminder.cancel(getApplication<Application>(), id)
+        else CalendarReminder.update(getApplication<Application>(), note)
+    }.isSuccess
 
     fun retryReminders() {
         if (uiState.busy) return
-        val notes = uiState.notes
+        val notes = uiState.notes.associateBy { it.id }
+        val pending = pendingReminders.toList()
         uiState = uiState.copy(busy = true)
         viewModelScope.launch {
-            val success = withContext(Dispatchers.IO) {
-                notes.filter { it.reminder != "none" }.all { note ->
-                    runCatching { CalendarReminder.update(getApplication<Application>(), note) }.isSuccess
-                }
-            }
-            uiState = uiState.copy(busy = false, reminderError = !success)
+            val retried = storage { pending.filter { updateReminder(it, notes[it]) } }
+            pendingReminders.removeAll(retried.getOrNull().orEmpty().toSet())
+            uiState = uiState.copy(busy = false, reminderError = pendingReminders.isNotEmpty())
+        }
+    }
+
+    fun retryDraftCleanup() {
+        if (uiState.busy) return
+        val pending = pendingCleanup.toList()
+        uiState = uiState.copy(busy = true)
+        viewModelScope.launch {
+            val retried = storage { pending.filter { runCatching { drafts.remove(it.date, it.noteId) }.isSuccess } }
+            pendingCleanup.removeAll(retried.getOrNull().orEmpty().toSet())
+            uiState = uiState.copy(busy = false, draftCleanupError = pendingCleanup.isNotEmpty())
         }
     }
 
     fun refresh() {
-        viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { repository.notes() } }
+        refreshJob = viewModelScope.launch {
+            val result = storage { repository.notes() }
             uiState = if (result.isSuccess) {
-                uiState.copy(
-                    notes = result.getOrThrow(),
-                    loading = false,
-                    storageError = false,
-                )
+                uiState.copy(notes = result.getOrThrow(), loading = false, storageError = false)
             } else {
                 uiState.copy(loading = false, storageError = true)
             }
         }
     }
 
-    private fun scheduleDraftWrite() {
-        val snapshot = draftSnapshot() ?: return
+    private fun scheduleDraftWrite(waitMillis: Long) {
+        val state = uiState
         draftWriteJob?.cancel()
         draftWriteJob = viewModelScope.launch {
-            delay(DRAFT_WRITE_DELAY_MILLIS)
-            val result = withContext(Dispatchers.IO) {
-                runCatching { writeDraft(snapshot) }
-            }
-            if (result.isFailure) uiState = uiState.copy(storageError = true)
+            delay(waitMillis)
+            if (storage { writeDraft(state) }.isFailure) uiState = uiState.copy(storageError = true)
         }
     }
 
-    private fun persistDraftNow() {
-        val snapshot = draftSnapshot() ?: return
-        draftWriteJob?.cancel()
-        draftWriteJob = viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { writeDraft(snapshot) }
-            }
-            if (result.isFailure) uiState = uiState.copy(storageError = true)
-        }
+    private fun writeDraft(state: CalendarUiState) {
+        val editor = requireNotNull(state.editorNote)
+        if (state.hasChanges) drafts.putRich(editor.date, state.editingNote?.id, editor.text, editor)
+        else drafts.remove(editor.date, state.editingNote?.id)
     }
 
-    private fun draftSnapshot(): DraftSnapshot? {
-        if (!uiState.editorOpen) return null
-        val date = uiState.editorDate ?: return null
-        return DraftSnapshot(date, uiState.editingNote, uiState.editorText, uiState.editorNote ?: return null)
-    }
+    // CalendarDraftStore keys edits by ID even after a move. Resolve that same pending removal
+    // before editing again, so a later retry can never remove a fresh draft on the new date.
+    private fun draftKey(date: LocalDate, noteId: String?): DraftKey =
+        pendingCleanup.firstOrNull { it.noteId == noteId && (noteId != null || it.date == date) }
+            ?: DraftKey(date, noteId)
 
-    private fun writeDraft(snapshot: DraftSnapshot) {
-        val original = snapshot.note ?: CalendarNote("", snapshot.date, "", 0, 0)
-        val unchanged = snapshot.text == original.text && snapshot.editor.copy(text = original.text) == original
-        if (unchanged) {
-            drafts.remove(snapshot.date, snapshot.note?.id)
-        } else {
-            drafts.putRich(snapshot.date, snapshot.note?.id, snapshot.text, snapshot.editor)
-        }
-    }
-
-    private data class DraftSnapshot(
-        val date: LocalDate,
-        val note: CalendarNote?,
-        val text: String,
-        val editor: CalendarNote,
+    private data class DraftKey(val date: LocalDate, val noteId: String?)
+    private data class CommittedChange(
+        val id: String,
+        val saved: CalendarNote?,
+        val cleared: Boolean,
+        val scheduled: Boolean,
     )
 
     companion object {

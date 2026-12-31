@@ -56,7 +56,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(CalendarNotePolicy.Violation.EMPTY, error.violation)
 
         error = assertThrows(CalendarNoteValidationException::class.java) {
-            repository.save(date, "x".repeat(121))
+            repository.save(date, "x".repeat(CalendarNotePolicy.MAX_TEXT_LENGTH + 1))
         }
         assertEquals(CalendarNotePolicy.Violation.TOO_LONG, error.violation)
 
@@ -74,6 +74,23 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(CalendarNotePolicy.Violation.DATE_LIMIT, error.violation)
         assertEquals(CalendarNotePolicy.MAX_NOTES_PER_DATE, repository.notes().count { it.date == date })
         repository.save(date.plusDays(1), "allowed on another date")
+    }
+
+    @Test fun longStyledBodyRoundTripsAndInvalidTimeCannotOverwriteIt() {
+        val text = "З".repeat(CalendarNotePolicy.MAX_TEXT_LENGTH - 6) + " #урок"
+        val end = text.length
+        val note = repository.saveNote(CalendarNote("", date, text, 0, 0,
+            title = "Занятие", isAllDay = false, styles = listOf(CalendarTextSpan(end - 5, end, "bold"))),
+            create = true)
+        val error = assertThrows(CalendarNoteValidationException::class.java) {
+            repository.saveNote(note.copy(startTime = "12:00", endTime = "11:00"))
+        }
+        assertEquals(CalendarNotePolicy.Violation.INVALID_TIME, error.violation)
+        assertEquals(note, LocalCalendarNotesRepository(context).notes().single())
+        assertFalse(File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME).readText().contains("#урок"))
+        val edited = repository.save(date, "Новый текст #экзамен", note.id)
+        assertEquals(listOf("#экзамен"), edited.tags)
+        assertEquals(note.title, edited.title)
     }
 
     @Test fun legacyNotesLoadAndExtendedFieldsPersist() {

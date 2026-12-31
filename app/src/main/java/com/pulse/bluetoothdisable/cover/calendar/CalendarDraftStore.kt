@@ -39,8 +39,7 @@ class CalendarDraftStore(context: Context) {
 
     fun remove(date: LocalDate, noteId: String? = null) = synchronized(lock) {
         val drafts = readDrafts().toMutableMap()
-        drafts.remove(key(date, noteId))
-        writeDrafts(drafts)
+        if (drafts.remove(key(date, noteId)) != null) writeDrafts(drafts)
     }
 
     fun clearAll() = synchronized(lock) {

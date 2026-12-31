@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_draft_restored">Черновик восстановлен</string>
+    <string name="calendar_draft_discard">Удалить черновик</string>
+    <string name="calendar_draft_discard_confirm">Удалить несохранённые изменения? Сохранённые заметки останутся без изменений.</string>
+    <string name="calendar_draft_cleanup_error">Изменения сохранены, но удалить старый черновик не удалось.</string>
+    <string name="calendar_title_too_long">Название может содержать не более %1$d символов.</string>
+    <string name="calendar_recurring_edit_hint">Изменения затронут все повторения начиная с %1$s.</string>
+    <string name="calendar_recurring_delete_confirm">Заметка будет удалена за все даты, в том числе прошедшие.</string>
+    <string name="calendar_recurring_from">%1$s · С %2$s</string>
+    <string name="calendar_pinned">Закреплено</string>
+    <string name="calendar_share_failed">Нет приложения для отправки заметки.</string>
+</resources>

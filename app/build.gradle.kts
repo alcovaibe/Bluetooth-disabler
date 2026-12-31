@@ -43,8 +43,8 @@ android {
         applicationId = "com.pulse.bluetoothdisable"
         minSdk = 26
         targetSdk = 37
-        versionCode = 50
-        versionName = "1.6.4.4"
+        versionCode = 51
+        versionName = "1.6.4.5"
 
         buildConfigField("String", "APP_VERSION", "\"$versionName\"")
 

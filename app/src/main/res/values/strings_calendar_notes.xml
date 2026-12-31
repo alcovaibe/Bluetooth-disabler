@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_draft_restored">Draft restored</string>
+    <string name="calendar_draft_discard">Discard draft</string>
+    <string name="calendar_draft_discard_confirm">Discard unsaved changes? Saved notes will stay unchanged.</string>
+    <string name="calendar_draft_cleanup_error">The note was updated, but its old draft could not be removed.</string>
+    <string name="calendar_title_too_long">Use up to %1$d characters in the title.</string>
+    <string name="calendar_recurring_edit_hint">Changes apply to all occurrences, starting on %1$s.</string>
+    <string name="calendar_recurring_delete_confirm">This will remove all occurrences of the note, including past dates.</string>
+    <string name="calendar_recurring_from">%1$s · From %2$s</string>
+    <string name="calendar_pinned">Pinned</string>
+    <string name="calendar_share_failed">No app is available to share the note.</string>
+</resources>

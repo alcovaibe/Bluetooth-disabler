@@ -13,6 +13,7 @@ import androidx.core.content.edit
  */
 object TileStateStore {
     const val KEY_TILE_ADDED = "quick_settings_tile_added"
+    const val KEY_MICROPHONE_ADDED = "microphone_tile_added"
 
     private const val PREFERENCES_NAME = "quick_settings_tile_state"
 
@@ -25,12 +26,19 @@ object TileStateStore {
     fun isAdded(context: Context): Boolean =
         preferences(context).getBoolean(KEY_TILE_ADDED, false)
 
-    fun setAdded(context: Context, added: Boolean) {
+    fun isMicrophoneAdded(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_MICROPHONE_ADDED, false)
+
+    fun setAdded(context: Context, added: Boolean) = setAdded(context, KEY_TILE_ADDED, added)
+
+    fun setMicrophoneAdded(context: Context, added: Boolean) = setAdded(context, KEY_MICROPHONE_ADDED, added)
+
+    private fun setAdded(context: Context, key: String, added: Boolean) {
         val preferences = preferences(context)
-        if (preferences.getBoolean(KEY_TILE_ADDED, false) == added) return
+        if (preferences.getBoolean(key, false) == added) return
 
         preferences.edit {
-            putBoolean(KEY_TILE_ADDED, added)
+            putBoolean(key, added)
         }
     }
 }

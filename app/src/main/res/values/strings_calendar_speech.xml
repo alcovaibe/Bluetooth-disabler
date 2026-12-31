@@ -1,0 +1,22 @@
+<resources>
+    <string name="calendar_speech_start">Dictate</string>
+    <string name="calendar_speech_download">Download</string>
+    <string name="calendar_speech_stop">Finish</string>
+    <string name="calendar_speech_check">Check again</string>
+    <string name="calendar_speech_checking">Checking for a local language model…</string>
+    <string name="calendar_speech_ready">Android recognizes speech on this device. Dictation needs microphone access. The app inserts the text into your note without saving the audio.</string>
+    <string name="calendar_speech_unverified">Android could not confirm whether the model is installed. You can try on-device dictation. It requires microphone access.</string>
+    <string name="calendar_speech_missing">On-device dictation needs a language model. Android will download it over the internet. Mobile data charges may apply.</string>
+    <string name="calendar_speech_downloading">Waiting for the Android download service…</string>
+    <string name="calendar_speech_progress">Downloaded %1$d%%</string>
+    <string name="calendar_speech_pending">Android received the request. Check again later to see if the model is ready. You can close this dialog.</string>
+    <string name="calendar_speech_unavailable">On-device recognition is unavailable for this language. You can still type your note.</string>
+    <string name="calendar_speech_blocked">The microphone is muted or blocked. Dictation leaves the restriction in place.</string>
+    <string name="calendar_speech_denied">Microphone access is denied. Allow it in app settings or keep typing.</string>
+    <string name="calendar_speech_starting">Connecting to the microphone…</string>
+    <string name="calendar_speech_listening">Speak now. After a pause, the text will appear in your note.</string>
+    <string name="calendar_speech_processing">Recognizing speech on this device…</string>
+    <string name="calendar_speech_empty">Could not recognize speech. Try again.</string>
+    <string name="calendar_speech_error">The speech service could not complete the request. Your note is unchanged.</string>
+    <string name="calendar_speech_manual">Install the language in Android offline speech settings and check again.</string>
+</resources>
