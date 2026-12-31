@@ -404,6 +404,8 @@ private fun CalendarNoteDialog(
     val context = LocalContext.current
     val date = note.date
     val validTime = CalendarNotePolicy.validTime(note)
+    val bodyLimitMessage = stringResource(R.string.calendar_note_too_long, CalendarNotePolicy.MAX_TEXT_LENGTH)
+    val titleLimitMessage = stringResource(R.string.calendar_title_too_long, CalendarNotePolicy.MAX_TITLE_LENGTH)
     var confirmingDiscard by remember { mutableStateOf(false) }
     var bodyValue by remember(note.id) { mutableStateOf(TextFieldValue(note.text, TextRange(note.text.length))) }
     var bodyFocused by remember { mutableStateOf(false) }
@@ -450,8 +452,7 @@ private fun CalendarNoteDialog(
     fun updateBody(value: TextFieldValue) {
         if (busy) return
         if (value.text.length > CalendarNotePolicy.MAX_TEXT_LENGTH) {
-            Toast.makeText(context, context.getString(R.string.calendar_note_too_long,
-                CalendarNotePolicy.MAX_TEXT_LENGTH), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, bodyLimitMessage, Toast.LENGTH_LONG).show()
             return
         }
         if (value.text != bodyValue.text) {
@@ -567,8 +568,7 @@ private fun CalendarNoteDialog(
                     value = note.title,
                     onValueChange = { value ->
                         if (value.length <= CalendarNotePolicy.MAX_TITLE_LENGTH) onNoteChange { it.copy(title = value) }
-                        else Toast.makeText(context, context.getString(R.string.calendar_title_too_long,
-                            CalendarNotePolicy.MAX_TITLE_LENGTH), Toast.LENGTH_SHORT).show()
+                        else Toast.makeText(context, titleLimitMessage, Toast.LENGTH_SHORT).show()
                     },
                     label = { Text(stringResource(R.string.calendar_note_title)) },
                     enabled = !busy,
