@@ -1,119 +1,153 @@
-name: "Bug report / Сообщить об ошибке"
-description: "Report a problem with Bluetooth Disabler / Сообщите о проблеме в Bluetooth Disabler"
-title: "[Bug] "
+name: Android bug report / Ошибка Android
+description: Report a problem in Bluetooth Disable for Android / Сообщите об ошибке Android-версии
+title: '[Android Bug] '
+labels:
+  - bug
 body:
   - type: markdown
     attributes:
-      value: |
-        Thank you for reporting a bug. Please provide as much information as possible.
+      value: |-
+        Please search [existing issues](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue) before submitting. Read the [Contribution Guidelines](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
 
-        Спасибо за сообщение об ошибке. Пожалуйста, укажите как можно больше информации.
+        Перед отправкой проверьте [существующие обращения](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue), ознакомьтесь с [правилами участия](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) и [кодексом поведения](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
 
-        **Do not include passwords, signing keys, personal data, or other secrets.**
-        **Не публикуйте пароли, ключи подписи, личные данные и другие секреты.**
+        **Security vulnerabilities: report privately via the [Security Policy](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Do not post passwords, access codes, keys, personal data or other secrets.**
 
+        **Об уязвимостях сообщайте конфиденциально согласно [политике безопасности](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Не публикуйте пароли, коды доступа, ключи, персональные данные и другие секреты.**
   - type: input
     id: app_version
     attributes:
-      label: "App version / Версия приложения"
-      description: "Example / Пример: 1.0.5"
-      placeholder: "1.0.5"
+      label: App version / Версия приложения
+      description: Enter the actual version or say unknown if unavailable. / Укажите фактическую версию или «неизвестно».
+      placeholder: 1.7.0
     validations:
       required: true
-
+  - type: input
+    id: build_number
+    attributes:
+      label: Build number / Номер сборки
+      description: Enter the build number if available. / Укажите номер сборки, если известен.
+      placeholder: '52'
+    validations:
+      required: false
+  - type: dropdown
+    id: install_source
+    attributes:
+      label: Installation source / Источник установки
+      description: Where was the application obtained? / Откуда получено приложение?
+      options:
+        - Official GitHub release / Официальный релиз GitHub
+        - Official update / Официальное обновление
+        - Self-built / Самостоятельная сборка
+        - Other / Другое
+        - Unknown / Не знаю
+    validations:
+      required: false
   - type: input
     id: manufacturer
     attributes:
-      label: "Device manufacturer / Производитель устройства"
-      description: "Example / Пример: Samsung, Xiaomi, Google"
-      placeholder: "Samsung"
+      label: Device manufacturer / Производитель
+      description: 'Example: Samsung, Google. / Например: Samsung, Google.'
+      placeholder: Samsung
     validations:
       required: true
-
   - type: input
     id: device_model
     attributes:
-      label: "Device model / Модель устройства"
-      description: "Example / Пример: Galaxy S25"
-      placeholder: "Galaxy S25"
+      label: Device model / Модель устройства
+      description: Model only; do not include serial numbers or IMEI. / Только модель, без серийного номера и IMEI.
+      placeholder: Galaxy S25
     validations:
       required: true
-
   - type: input
     id: android_version
     attributes:
-      label: "Android version / Версия Android"
-      description: "Example / Пример: Android 16"
-      placeholder: "Android 16"
+      label: Android version / Версия Android
+      description: Include API level or build if known. / Укажите API или сборку, если известны.
+      placeholder: Android 17
     validations:
       required: true
-
   - type: dropdown
     id: device_owner
     attributes:
-      label: "Is Bluetooth Disabler configured as Device Owner? / Bluetooth Disabler назначен владельцем устройства?"
+      label: Device Owner status / Статус Device Owner
+      description: Select the current status. / Выберите текущее состояние.
       options:
-        - "Yes / Да"
-        - "No / Нет"
-        - "I don't know / Не знаю"
+        - Yes / Да
+        - No / Нет
+        - Unknown / Не знаю
+        - Not applicable / Не применимо
     validations:
       required: true
-
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component / Компонент
+      description: Select the affected area. / Выберите затрагиваемую функцию.
+      options:
+        - Bluetooth
+        - Camera / Камера
+        - Microphone / Микрофон
+        - Device Owner / QR provisioning
+        - Cover Mode
+        - Updates / Обновления
+        - Interface / Интерфейс
+        - Other / Другое
+        - Unknown / Не знаю
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
-      label: "What happened? / Что произошло?"
-      description: "Describe the problem and any error messages. / Опишите проблему и сообщения об ошибках."
-      placeholder: "Describe what happened / Опишите, что произошло"
+      label: What happened? / Что произошло?
+      description: Describe the actual behavior and errors. / Опишите фактическое поведение и ошибки.
     validations:
       required: true
-
   - type: textarea
     id: expected
     attributes:
-      label: "Expected behavior / Ожидаемое поведение"
-      description: "What did you expect to happen? / Что должно было произойти?"
-      placeholder: "Describe the expected result / Опишите ожидаемый результат"
+      label: Expected behavior / Ожидаемое поведение
+      description: Describe the expected result. / Опишите ожидаемый результат.
     validations:
       required: true
-
   - type: textarea
     id: steps
     attributes:
-      label: "Steps to reproduce / Шаги для воспроизведения"
-      description: "List the exact actions that cause the problem. / Перечислите действия, после которых возникает проблема."
-      placeholder: |
+      label: Steps to reproduce / Шаги для воспроизведения
+      description: Describe the steps without including secrets. / Опишите действия без секретных данных.
+      placeholder: |-
         1. ...
         2. ...
         3. ...
     validations:
       required: true
-
   - type: dropdown
     id: frequency
     attributes:
-      label: "How often does it happen? / Как часто это происходит?"
+      label: Frequency / Частота возникновения
+      description: How often does this occur? / Как часто это происходит?
       options:
-        - "Every time / Каждый раз"
-        - "Sometimes / Иногда"
-        - "Only once / Только один раз"
-        - "I don't know / Не знаю"
+        - Every time / Каждый раз
+        - Sometimes / Иногда
+        - Only once / Один раз
+        - Unknown / Не знаю
     validations:
       required: true
-
   - type: textarea
     id: attachments
     attributes:
-      label: "Screenshots, video, or logs / Скриншоты, видео или логи"
-      description: "Drag files here if they help demonstrate the problem. Remove personal or sensitive information first. / Прикрепите файлы, если они помогают показать проблему. Сначала удалите личные и конфиденциальные данные."
-      placeholder: "Optional / Необязательно"
+      label: Screenshots, video or logs / Скриншоты, видео или логи
+      description: Optional. Remove personal data and secrets before attaching. / Необязательно. Удалите персональные данные и секреты перед отправкой.
     validations:
       required: false
-
   - type: checkboxes
     id: confirmation
     attributes:
-      label: "Confirmation / Подтверждение"
+      label: Confirmation / Подтверждение
       options:
-        - label: "I have not included passwords, signing keys, personal data, or other secrets. / Я не публикую пароли, ключи подписи, личные данные или другие секреты."
+        - label: I searched existing issues. / Я проверил существующие обращения.
+          required: true
+        - label: I have removed secrets and personal data. / Я удалил секреты и персональные данные.
+          required: true
+        - label: I follow the Code of Conduct. / Я соблюдаю кодекс поведения.
           required: true

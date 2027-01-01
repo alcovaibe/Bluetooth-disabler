@@ -1,0 +1,125 @@
+name: Compatibility report / Отчёт о совместимости
+description: Report tested configurations and compatibility results / Сообщите о проверенной конфигурации и результате
+title: '[Compatibility] '
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Please search [existing issues](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue) before submitting. Read the [Contribution Guidelines](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        Перед отправкой проверьте [существующие обращения](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue), ознакомьтесь с [правилами участия](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) и [кодексом поведения](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        **Security vulnerabilities: report privately via the [Security Policy](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Do not post passwords, access codes, keys, personal data or other secrets.**
+
+        **Об уязвимостях сообщайте конфиденциально согласно [политике безопасности](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Не публикуйте пароли, коды доступа, ключи, персональные данные и другие секреты.**
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Платформа
+      description: Select the affected platform. / Выберите затрагиваемую платформу.
+      options:
+        - Android
+        - Windows
+        - Website / Веб-сайт
+        - Shared components / Общие компоненты
+        - Other or planned platform / Другое или планируемая платформа
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: App version / Версия приложения
+      description: Enter the actual version or say unknown if unavailable. / Укажите фактическую версию или «неизвестно».
+      placeholder: 1.7.0
+    validations:
+      required: true
+  - type: input
+    id: build_number
+    attributes:
+      label: Build number / Номер сборки
+      description: Enter the build number if available. / Укажите номер сборки, если известен.
+      placeholder: '52'
+    validations:
+      required: false
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version and build / Версия и сборка ОС
+      description: Include the actual system version and build or API level. / Укажите фактическую версию и сборку ОС или API.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Device or hardware / Устройство или оборудование
+      description: Model, architecture and relevant driver only; no serial numbers. / Модель, архитектура и драйвер без серийных номеров.
+    validations:
+      required: true
+  - type: dropdown
+    id: device_owner
+    attributes:
+      label: Device Owner status / Статус Device Owner
+      description: Select the current status. / Выберите текущее состояние.
+      options:
+        - Yes / Да
+        - No / Нет
+        - Unknown / Не знаю
+        - Not applicable / Не применимо
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Test environment / Среда тестирования
+      description: Specify how testing was actually performed. / Укажите фактическую среду проверки.
+      options:
+        - Physical device / Физическое устройство
+        - Emulator or VM / Эмулятор или ВМ
+        - Other / Другое
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Compatibility result / Результат совместимости
+      description: Choose the observed result. / Выберите фактический результат.
+      options:
+        - Works / Работает
+        - Partially works / Работает частично
+        - Does not work / Не работает
+        - Installation or setup failed / Ошибка установки или настройки
+    validations:
+      required: true
+  - type: textarea
+    id: tested
+    attributes:
+      label: Tested functions / Проверенные функции
+      description: List what you actually tested and the observed behavior. / Перечислите фактически проверенные функции и их поведение.
+    validations:
+      required: true
+  - type: textarea
+    id: untested
+    attributes:
+      label: Untested functions / Непроверенные функции
+      description: List limitations and what you did not verify. / Укажите ограничения и непроверенные функции.
+    validations:
+      required: false
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, video or logs / Скриншоты, видео или логи
+      description: Optional. Remove personal data and secrets before attaching. / Необязательно. Удалите персональные данные и секреты перед отправкой.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I searched existing issues. / Я проверил существующие обращения.
+          required: true
+        - label: I have removed secrets and personal data. / Я удалил секреты и персональные данные.
+          required: true
+        - label: I follow the Code of Conduct. / Я соблюдаю кодекс поведения.
+          required: true
