@@ -1,9 +1,30 @@
 {
   "latest": {
-    "id": 493416099,
-    "tag": "v1.6.3"
+    "id": 506538412,
+    "tag": "v1.7.0"
   },
   "releases": [
+    {
+      "id": 493416099,
+      "tag": "v1.6.3",
+      "draft": false,
+      "assets": [
+        {
+          "id": 923530842,
+          "name": "bluetooth-disable-device-owner-qr.png",
+          "download_count": 130,
+          "state": "uploaded",
+          "size": 2321
+        },
+        {
+          "id": 923530410,
+          "name": "BluetoothDisable-v1.6.3.apk",
+          "download_count": 72,
+          "state": "uploaded",
+          "size": 4170259
+        }
+      ]
+    },
     {
       "id": 492013164,
       "tag": "v1.6.2",
