@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.pulse.bluetoothdisable.theme.ThemeManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -226,12 +227,22 @@ class CalendarCoverInstrumentedTest {
                 assertTrue(editor.isPinned)
                 assertEquals("Draft title", editor.title)
             }
-            compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextReplacement("Changed again")
-            // This test checks persistence, not touch routing between dialog windows.
-            // Avoid injected touches while the IME/dialog focus changes (known issue on API 37.2).
-            // Invoke both real button actions through semantics; still require the confirmation UI.
-            compose.onNodeWithTag("calendar_discard").performScrollTo()
-                .assertIsDisplayed().assertIsEnabled()
+            val body = compose.onNodeWithTag("calendar_note_text")
+            body.performScrollTo().performTextReplacement("Changed again")
+            assertEquals("Changed again", body.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+            // The editor is a scrolling modal sheet; an open IME can clip its header on
+            // small windows (API 36). Close the keyboard through Espresso, not Back,
+            // which could dismiss the sheet when the keyboard is already closed.
+            Espresso.closeSoftKeyboard()
+            compose.waitForIdle()
+            waitForCalendarTag("calendar_note_text")
+            val discard = compose.onNodeWithTag("calendar_discard")
+            // Scroll only after IME dismissal. Wait for the sheet's layout to settle
+            // rather than requiring visibility in the same frame as the scroll.
+            discard.performScrollTo()
+            compose.waitUntil(10_000) { discard.isDisplayed() }
+            // This tests persistence, not touch routing between dialog windows.
+            discard.assertIsDisplayed().assertIsEnabled()
                 .performSemanticsAction(SemanticsActions.OnClick)
             waitForCalendarTag("calendar_discard_confirm")
             compose.onNodeWithTag("calendar_discard_confirm").assertIsDisplayed().assertIsEnabled()
