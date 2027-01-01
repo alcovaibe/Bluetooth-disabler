@@ -1,13 +1,16 @@
 package com.pulse.bluetoothdisable.cover.calendar
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -47,18 +50,41 @@ class CalendarSetupActivityInstrumentedTest {
         }
     }
 
+    private fun assertRenderedPhrase(field: SemanticsNodeInteraction, expected: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        field.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            assertTrue("The passphrase must have a text layout", getLayout(layouts))
+        }
+        assertEquals(expected, layouts.single().layoutInput.text.text)
+    }
+
     @Test fun phraseIsMaskedByDefaultAndAfterBackgrounding() {
         ActivityScenario.launch(CalendarCoverSetupActivity::class.java).use { scenario ->
             val phrase = compose.onNodeWithTag("calendar_access_text")
             val masked = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
-            phrase.performScrollTo().performTextReplacement("private phrase")
+            val secret = "private phrase"
+            val bullets = "\u2022".repeat(secret.length)
+            val visibility = compose.onNodeWithTag("calendar_access_visibility")
+            phrase.performScrollTo().performTextReplacement(secret)
             phrase.assert(masked)
-            compose.onNode(hasText("private phrase", substring = true) and !hasSetTextAction()).assertDoesNotExist()
-            compose.onNodeWithTag("calendar_access_visibility").performClick()
-            phrase.assert(!masked)
+            assertRenderedPhrase(phrase, bullets)
+            compose.onNode(hasText(secret, substring = true) and !hasSetTextAction()).assertDoesNotExist()
+
+            // The input remains a password field even while revealed, so the Password
+            // semantics key cannot tell us whether the glyphs have actually been masked.
+            visibility.performClick()
+            assertRenderedPhrase(phrase, secret)
+            visibility.performClick()
+            phrase.assert(masked)
+            assertRenderedPhrase(phrase, bullets)
+            visibility.performClick()
+            assertRenderedPhrase(phrase, secret)
+
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.moveToState(Lifecycle.State.RESUMED)
             phrase.assert(masked)
+            assertRenderedPhrase(phrase, bullets)
+            compose.onNode(hasText(secret, substring = true) and !hasSetTextAction()).assertDoesNotExist()
             compose.onNodeWithTag("calendar_setup_save").assertIsEnabled()
         }
     }

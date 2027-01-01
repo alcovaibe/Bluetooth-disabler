@@ -35,17 +35,28 @@ class NotesSetupInstrumentedTest {
     }
 
     private fun waitForEnabled(tag: String) {
-        compose.waitUntil(15_000) {
-            compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        val ready = hasTestTag(tag) and isEnabled()
+        val error = hasTestTag("notes_setup_storage_error")
+        // Repository reads and encrypted writes run on Dispatchers.IO, outside the
+        // Compose clock. Slow emulators need a wall-clock budget for that work.
+        // A missing root during Activity startup is not a storage failure.
+        compose.waitUntil(60_000) {
+            compose.onAllNodes(ready or error)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
+        compose.onNodeWithTag("notes_setup_storage_error").assertDoesNotExist()
+        compose.onNodeWithTag("notes_setup_loading").assertDoesNotExist()
+        compose.onNodeWithTag(tag).assertIsEnabled()
     }
 
     @Test fun selectionUsesOnlyTextNotesAndNeverRepeatsTheAccessFragment() {
         val note = repository.save("Schedule", "   FRAG123 " + "x".repeat(90))
         val blank = repository.save("Title only", "")
         val task = repository.upsert(note.copy(id = "task", type = NoteType.CHECKLIST))
+        assertEquals(setOf(note.id, blank.id, task.id), repository.notes().map { it.id }.toSet())
         ActivityScenario.launch(NotesCoverSetupActivity::class.java).use {
             waitForEnabled("notes_setup_add")
+            compose.onNodeWithTag("notes_setup_list").assertExists()
             compose.onNodeWithTag("notes_setup_note_${task.id}").assertDoesNotExist()
             val advance = compose.onNodeWithTag("notes_setup_continue")
             advance.assertIsNotEnabled()

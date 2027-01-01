@@ -204,13 +204,19 @@ private fun NotesSetupScreen(
                     Text(stringResource(R.string.notes_generate))
                 }
                 if (storageError) {
-                    Text(stringResource(R.string.notes_storage_error), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.notes_storage_error),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("notes_setup_storage_error"),
+                    )
                     TextButton(onClick = { scope.launch { reload() } }, enabled = !loading && !saving) {
                         Text(stringResource(R.string.notes_retry))
                     }
                 }
                 if (loading) {
-                    CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                    CircularProgressIndicator(
+                        Modifier.align(Alignment.CenterHorizontally).testTag("notes_setup_loading"),
+                    )
                 } else if (notes.isEmpty()) {
                     if (!storageError) Text(stringResource(R.string.notes_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {

@@ -12,6 +12,24 @@ import org.junit.Test
 class MicrophoneModeSheetInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
+    private fun awaitSelection(mode: MicrophoneMode, expectsWarning: Boolean) {
+        val selected = hasTestTag("mic_mode_${mode.name}") and isSelected()
+        val warning = hasTestTag("mic_mode_warning")
+        val confirm = hasTestTag("mic_mode_confirm")
+        // The modal window can briefly lose its registered Compose root as its
+        // height changes. Wait for the new selection and warning to coexist.
+        compose.waitUntil(30_000) {
+            val nodes = compose.onAllNodes(selected or confirm or warning)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+            nodes.count { selected.matches(it) } == 1 &&
+                nodes.count { confirm.matches(it) } == 1 &&
+                nodes.count { warning.matches(it) } == (if (expectsWarning) 1 else 0)
+        }
+        compose.onNodeWithTag("mic_mode_${mode.name}").assertIsSelected()
+        if (expectsWarning) compose.onNodeWithTag("mic_mode_warning").assertIsDisplayed()
+        else compose.onNodeWithTag("mic_mode_warning").assertDoesNotExist()
+    }
+
     @Test fun changingModeRequiresConfirmationAndWarnsBeforeEndingTemporaryAccess() {
         val changes = mutableListOf<MicrophoneMode>()
         val exception = mutableStateOf(true)
@@ -27,18 +45,20 @@ class MicrophoneModeSheetInstrumentedTest {
         timed.assertIsSelected()
         confirm.assertIsNotEnabled()
         warning.assertDoesNotExist()
-        strict.performScrollTo().performClick()
-        warning.assertIsDisplayed()
-        timed.performScrollTo().performClick()
-        warning.assertDoesNotExist()
+        strict.performScrollTo().assertIsDisplayed().performClick()
+        awaitSelection(MicrophoneMode.STRICT, expectsWarning = true)
+        confirm.assertIsEnabled()
+        timed.performScrollTo().assertIsDisplayed().performClick()
+        awaitSelection(MicrophoneMode.TIMED, expectsWarning = false)
         confirm.assertIsNotEnabled()
-        strict.performScrollTo().performClick()
+        strict.performScrollTo().assertIsDisplayed().performClick()
+        awaitSelection(MicrophoneMode.STRICT, expectsWarning = true)
         compose.runOnIdle {
             assertEquals(0, changes.size)
             exception.value = false
         }
-        warning.assertDoesNotExist()
-        confirm.assertIsEnabled().performClick()
+        awaitSelection(MicrophoneMode.STRICT, expectsWarning = false)
+        confirm.assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(MicrophoneMode.STRICT), changes) }
     }
 
@@ -54,7 +74,7 @@ class MicrophoneModeSheetInstrumentedTest {
         manual.performScrollTo().performClick()
         compose.onNodeWithTag("mic_mode_confirm").assertIsEnabled()
         compose.runOnIdle { current.value = MicrophoneMode.STRICT }
-        compose.onNodeWithTag("mic_mode_STRICT").assertIsSelected()
+        awaitSelection(MicrophoneMode.STRICT, expectsWarning = false)
         compose.onNodeWithTag("mic_mode_confirm").assertIsNotEnabled()
         manual.performScrollTo().performClick()
         compose.onNodeWithTag("mic_mode_cancel").performClick()
