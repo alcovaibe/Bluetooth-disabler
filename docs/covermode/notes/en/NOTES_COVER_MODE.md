@@ -75,4 +75,8 @@ The mode has unit and instrumentation coverage for:
 - recovery hold behavior;
 - hidden-access behavior.
 
-Instrumentation tests run in the shared CI compatibility matrix for Android API 26–36.
+Instrumentation tests run in the shared CI compatibility matrix for Android API 26–37.2.
+The setup tests initialize the encrypted repository before launching the real
+`NotesCoverSetupActivity` through the Android Compose activity rule and clean up after it closes.
+They synchronize with the screen before waiting for asynchronous IO, fail on explicit storage errors,
+and verify that the persisted text-note list survives activity recreation.

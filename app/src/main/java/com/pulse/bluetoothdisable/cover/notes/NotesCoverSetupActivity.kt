@@ -175,7 +175,7 @@ private fun NotesSetupScreen(
     ) { content ->
         if (step == NotesSetupStep.NOTES) {
             Column(
-                content.verticalScroll(pageScroll).padding(24.dp),
+                content.testTag("notes_setup_screen").verticalScroll(pageScroll).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CoverSetupStep(stringResource(R.string.notes_setup_choose_step))

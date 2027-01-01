@@ -75,7 +75,11 @@ internal fun NoteEditorDialog(
             shape = coverSetupFieldShape(),
             modifier = Modifier.fillMaxWidth().testTag("notes_setup_body"),
         )
-        if (failed) Text(stringResource(R.string.notes_storage_error), color = MaterialTheme.colorScheme.error)
+        if (failed) Text(
+            stringResource(R.string.notes_storage_error),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("notes_setup_editor_error"),
+        )
     }
 }
 
