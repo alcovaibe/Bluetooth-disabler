@@ -15,7 +15,11 @@ import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.removal.*
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,6 +36,64 @@ class OwnerRemovalWizardInstrumentedTest {
 
     @Test fun englishLightPreview() = preview("en", false)
     @Test fun russianDarkLargeText() = preview("ru", true)
+
+    @Test fun closeWhileDiagnosticsAreRunningThenReopen() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val calls = AtomicInteger()
+        val authentications = AtomicInteger()
+        val visible = mutableStateOf(true)
+        val snapshot = OwnerSnapshot(true, OwnerPolicy.entries.associateWith { PolicyState.INACTIVE }, emptySet())
+        var first: OwnerRemovalCoordinator? = null
+        try {
+            compose.setContent {
+                BluetoothDisableTheme(darkTheme = true) {
+                    if (visible.value) {
+                        RemovalWizardSession(
+                            create = {
+                                OwnerRemovalCoordinator(OwnerDiagnostics {
+                                    if (calls.incrementAndGet() == 1) {
+                                        started.countDown()
+                                        try {
+                                            check(release.await(60, TimeUnit.SECONDS))
+                                        } finally {
+                                            finished.countDown()
+                                        }
+                                    }
+                                    snapshot
+                                }, RemovalJournal {}, { 100L }).also {
+                                    if (first == null) first = it
+                                }
+                            },
+                            auth = RemovalAuthentication { _, _ -> authentications.incrementAndGet(); false },
+                            cancelPrompt = {},
+                            onClose = { visible.value = false },
+                        )
+                    }
+                }
+            }
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            compose.onNodeWithTag("removal_wizard").assertIsDisplayed()
+            compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithTag("removal_wizard").assertDoesNotExist()
+            compose.runOnIdle {
+                assertEquals(RemovalStep.CANCELLED_WITHOUT_CHANGES, first?.step)
+                visible.value = true
+            }
+            awaitTag("removal_authenticate")
+            release.countDown()
+            assertTrue(finished.await(10, TimeUnit.SECONDS))
+            compose.onNodeWithTag("removal_authenticate").assertExists()
+            compose.onNodeWithTag("removal_confirm").assertDoesNotExist()
+            compose.runOnIdle { assertEquals(RemovalStep.CANCELLED_WITHOUT_CHANGES, first?.step) }
+            click("removal_exit")
+            compose.onNodeWithTag("removal_wizard").assertDoesNotExist()
+            assertEquals(0, authentications.get())
+        } finally {
+            release.countDown()
+        }
+    }
 
     private fun preview(language: String, dark: Boolean) {
         val configuration = Configuration(compose.activity.resources.configuration).apply {

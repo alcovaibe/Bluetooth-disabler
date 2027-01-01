@@ -92,6 +92,10 @@ and SDK. No signing material is needed for the debug tests.
 - Instrumentation covers the entry gate, localized light and dark previews,
   larger text, blocked inventory, unsuccessful and successful simulated prompts,
   read-only stores, storage persistence and rejection of unauthenticated signing.
+  The wizard keeps its layout mounted across asynchronous stage changes, resetting
+  scroll independently. A lifecycle regression test closes it with diagnosis
+  still running, reopens it and verifies that the cancelled attempt cannot
+  advance or authorize the new session.
 - On a dedicated test device, compare the policy and grant inventory before and
   after the preview. Check system cancellation, rotation, backgrounding and
   waiting 60 seconds on confirmation. Verify that closing returns to a refreshed

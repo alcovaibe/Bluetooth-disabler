@@ -102,91 +102,92 @@ internal fun RemovalWizardSession(
         }
     }
 
+    // Keep the layout node and its scroll modifier mounted across asynchronous stage
+    // changes. Reset the position independently of the composition's identity.
+    val scrollState = rememberScrollState()
+    LaunchedEffect(session, stage) { scrollState.scrollTo(0) }
     Surface(Modifier.fillMaxSize().testTag("removal_wizard")) {
-        // Reset scroll when advancing so warnings are not hidden above the previous position.
-        key(session, stage) {
-            Column(
-                Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = ::exit, modifier = Modifier.testTag("removal_back")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.about_back))
-                    }
-                    Text(stringResource(R.string.owner_verification_remove), style = MaterialTheme.typography.titleLarge)
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = ::exit, modifier = Modifier.testTag("removal_back")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.about_back))
                 }
-                val progress = when (stage) {
-                    DIAGNOSTICS, BLOCKED, AWAITING_AUTH -> 1
-                    AUTHENTICATING, AUTH_FAILED -> 2
-                    else -> 3
+                Text(stringResource(R.string.owner_verification_remove), style = MaterialTheme.typography.titleLarge)
+            }
+            val progress = when (stage) {
+                DIAGNOSTICS, BLOCKED, AWAITING_AUTH -> 1
+                AUTHENTICATING, AUTH_FAILED -> 2
+                else -> 3
+            }
+            Text(stringResource(R.string.removal_step, progress), style = MaterialTheme.typography.labelLarge)
+            if (stage in setOf(DIAGNOSTICS, AUTHENTICATING, PREPARING)) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            Text(
+                stringResource(stage.message()),
+                Modifier.testTag("removal_status").semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(R.string.removal_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (stage == AWAITING_AUTH || stage == BLOCKED) {
+                session.snapshot?.let { RemovalInventory(it) }
+            }
+            when (stage) {
+                AWAITING_AUTH -> {
+                    Text(stringResource(R.string.removal_manual))
+                    Button(
+                        modifier = Modifier.fillMaxWidth().testTag("removal_authenticate"),
+                        onClick = {
+                            if (session.step == AWAITING_AUTH) {
+                                stage = AUTHENTICATING
+                                session.authenticate(auth) { stage = it }
+                            }
+                        },
+                    ) { Text(stringResource(R.string.removal_identify)) }
                 }
-                Text(stringResource(R.string.removal_step, progress), style = MaterialTheme.typography.labelLarge)
-                if (stage in setOf(DIAGNOSTICS, AUTHENTICATING, PREPARING)) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                AWAITING_CONFIRMATION -> {
+                    Text(stringResource(R.string.removal_consequences))
+                    Text(stringResource(R.string.removal_expiry))
+                    Button(
+                        modifier = Modifier.fillMaxWidth().testTag("removal_confirm"),
+                        onClick = {
+                            if (stage == AWAITING_CONFIRMATION) {
+                                stage = PREPARING
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) { session.confirm() }
+                                    if (stage == PREPARING) stage = result
+                                }
+                            }
+                        },
+                    ) { Text(stringResource(R.string.removal_check)) }
                 }
-                Text(
-                    stringResource(stage.message()),
-                    Modifier.testTag("removal_status").semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(stringResource(R.string.removal_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (stage == AWAITING_AUTH || stage == BLOCKED) {
-                    session.snapshot?.let { RemovalInventory(it) }
-                }
-                when (stage) {
-                    AWAITING_AUTH -> {
-                        Text(stringResource(R.string.removal_manual))
-                        Button(
-                            modifier = Modifier.fillMaxWidth().testTag("removal_authenticate"),
+                DIAGNOSTICS, AUTHENTICATING, PREPARING, EXTERNAL_OWNER_LOSS, PREVIEW_COMPLETE -> Unit
+                else -> {
+                    if (stage == AUTH_FAILED) {
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth().testTag("removal_security_settings"),
                             onClick = {
-                                if (session.step == AWAITING_AUTH) {
-                                    stage = AUTHENTICATING
-                                    session.authenticate(auth) { stage = it }
+                                try {
+                                    checkNotNull(host).startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                                } catch (_: RuntimeException) {
+                                    settingsFailed = true
                                 }
                             },
-                        ) { Text(stringResource(R.string.removal_identify)) }
+                        ) { Text(stringResource(R.string.removal_settings)) }
+                        if (settingsFailed) Text(stringResource(R.string.removal_settings_error))
                     }
-                    AWAITING_CONFIRMATION -> {
-                        Text(stringResource(R.string.removal_consequences))
-                        Text(stringResource(R.string.removal_expiry))
-                        Button(
-                            modifier = Modifier.fillMaxWidth().testTag("removal_confirm"),
-                            onClick = {
-                                if (stage == AWAITING_CONFIRMATION) {
-                                    stage = PREPARING
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { session.confirm() }
-                                        if (stage == PREPARING) stage = result
-                                    }
-                                }
-                            },
-                        ) { Text(stringResource(R.string.removal_check)) }
-                    }
-                    DIAGNOSTICS, AUTHENTICATING, PREPARING, EXTERNAL_OWNER_LOSS, PREVIEW_COMPLETE -> Unit
-                    else -> {
-                        if (stage == AUTH_FAILED) {
-                            OutlinedButton(
-                                modifier = Modifier.fillMaxWidth().testTag("removal_security_settings"),
-                                onClick = {
-                                    try {
-                                        checkNotNull(host).startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
-                                    } catch (_: RuntimeException) {
-                                        settingsFailed = true
-                                    }
-                                },
-                            ) { Text(stringResource(R.string.removal_settings)) }
-                            if (settingsFailed) Text(stringResource(R.string.removal_settings_error))
-                        }
-                        Button(
-                            modifier = Modifier.fillMaxWidth().testTag("removal_retry"),
-                            onClick = { attempt++ },
-                        ) { Text(stringResource(R.string.owner_verification_refresh)) }
-                    }
+                    Button(
+                        modifier = Modifier.fillMaxWidth().testTag("removal_retry"),
+                        onClick = { attempt++ },
+                    ) { Text(stringResource(R.string.owner_verification_refresh)) }
                 }
-                OutlinedButton(onClick = ::exit, modifier = Modifier.fillMaxWidth().testTag("removal_exit")) {
-                    Text(stringResource(if (stage == PREVIEW_COMPLETE) R.string.removal_done else R.string.removal_exit))
-                }
+            }
+            OutlinedButton(onClick = ::exit, modifier = Modifier.fillMaxWidth().testTag("removal_exit")) {
+                Text(stringResource(if (stage == PREVIEW_COMPLETE) R.string.removal_done else R.string.removal_exit))
             }
         }
     }
