@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -16,6 +17,7 @@ import com.pulse.bluetoothdisable.domain.DeviceOwnerStatus
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -36,6 +38,8 @@ class DeviceOwnerVerificationInstrumentedTest {
         var current = initial
         var checks = 0
         var backs = 0
+        val messages = mutableListOf<String>()
+        val visible = mutableStateOf(true)
         val status = object : DeviceOwnerStatus {
             override fun isDeviceOwner(): Boolean {
                 checks++
@@ -50,7 +54,13 @@ class DeviceOwnerVerificationInstrumentedTest {
                 LocalResources provides localized.resources,
             ) {
                 BluetoothDisableTheme(darkTheme = dark) {
-                    DeviceOwnerVerificationScreen(onBack = { backs++ }, deviceOwnerStatus = status)
+                    if (visible.value) {
+                        DeviceOwnerVerificationScreen(
+                            onBack = { backs++; visible.value = false },
+                            deviceOwnerStatus = status,
+                            showToast = { _, message -> messages.add(message) },
+                        )
+                    }
                 }
             }
         }
@@ -68,21 +78,48 @@ class DeviceOwnerVerificationInstrumentedTest {
                 compose.onNodeWithText("(Device Owner)", substring = true, useUnmergedTree = true)
                     .assertDoesNotExist()
             }
-            compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed()
-                .assertTextContains(localized.getString(R.string.owner_verification_refresh))
+            val action = if (assigned) "owner_verification_remove" else "owner_verification_refresh"
+            val absent = if (assigned) "owner_verification_refresh" else "owner_verification_remove"
+            val label = if (assigned) R.string.owner_verification_remove else R.string.owner_verification_refresh
+            compose.onNodeWithTag(absent).assertDoesNotExist()
+            val row = compose.onNodeWithTag(action).performScrollTo().assertIsDisplayed()
+                .assertTextContains(localized.getString(label)).assertHasClickAction()
+            val card = compose.onNodeWithTag("owner_verification_card").getUnclippedBoundsInRoot()
+            assertTrue(row.getUnclippedBoundsInRoot().top >= card.bottom)
         }
 
         compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
         compose.onNodeWithText(localized.getString(R.string.guide_verify)).assertIsDisplayed()
         assertStatus(initial)
-        compose.runOnIdle { assertEquals(1, checks); current = !initial }
-        compose.onNodeWithTag("owner_verification_refresh").performClick()
-        assertStatus(!initial)
-        compose.runOnIdle { assertEquals(2, checks); current = initial }
-        compose.onNodeWithTag("owner_verification_refresh").performClick()
-        assertStatus(initial)
-        compose.runOnIdle { assertEquals(3, checks) }
+        compose.runOnIdle { assertEquals(1, checks) }
+        if (!initial) {
+            // An unchanged unassigned state can be checked again.
+            compose.onNodeWithTag("owner_verification_refresh").performClick()
+            assertStatus(false)
+            compose.runOnIdle { assertEquals(2, checks); current = true }
+            compose.onNodeWithTag("owner_verification_refresh").performClick()
+            assertStatus(true)
+            compose.runOnIdle { assertEquals(3, checks) }
+        }
+
+        val readsBeforeToast = if (initial) 1 else 3
+        compose.onNodeWithTag("owner_verification_remove").performClick()
+        assertStatus(true)
+        compose.runOnIdle {
+            assertEquals(listOf(localized.getString(R.string.owner_verification_remove_pending)), messages)
+            assertEquals(readsBeforeToast, checks)
+            assertTrue(current)
+        }
+        // Reopening reads the platform again; the placeholder never changes ownership.
         compose.onNodeWithTag("owner_verification_back").performClick()
-        compose.runOnIdle { assertEquals(1, backs) }
+        compose.runOnIdle {
+            assertEquals(1, backs)
+            current = false
+            visible.value = true
+        }
+        assertStatus(false)
+        compose.runOnIdle { assertEquals(readsBeforeToast + 1, checks) }
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.runOnIdle { assertEquals(2, backs) }
     }
 }

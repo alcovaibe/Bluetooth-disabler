@@ -441,7 +441,6 @@ fun MainScreen(
                         else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
                     }
                     BottomDestination.UPDATES -> onCheckUpdates()
-                    BottomDestination.DEVICE_OWNER_SETUP -> provisioningGuideOpen = true
                 }
             },
         )
