@@ -1,0 +1,75 @@
+name: Feature request / Предложение функции
+description: Suggest a feature or improvement / Предложите функцию или улучшение
+title: '[Feature] '
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Please search [existing issues](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue) before submitting. Read the [Contribution Guidelines](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        Перед отправкой проверьте [существующие обращения](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue), ознакомьтесь с [правилами участия](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) и [кодексом поведения](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        **Security vulnerabilities: report privately via the [Security Policy](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Do not post passwords, access codes, keys, personal data or other secrets.**
+
+        **Об уязвимостях сообщайте конфиденциально согласно [политике безопасности](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Не публикуйте пароли, коды доступа, ключи, персональные данные и другие секреты.**
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Платформа
+      description: Select the affected platform. / Выберите затрагиваемую платформу.
+      options:
+        - Android
+        - Windows
+        - Website / Веб-сайт
+        - Shared components / Общие компоненты
+        - Other or planned platform / Другое или планируемая платформа
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need / Проблема или потребность
+      description: Describe the use case and current limitation. / Опишите сценарий и текущее ограничение.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / Предлагаемое решение
+      description: Describe the desired behavior and expected benefit. / Опишите желаемое поведение и ожидаемую пользу.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives / Альтернативы
+      description: Describe alternatives considered. / Опишите рассмотренные альтернативы.
+    validations:
+      required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility, privacy and security / Совместимость и безопасность
+      description: Describe possible changes to permissions, privacy or compatibility. / Опишите возможное влияние на разрешения, конфиденциальность или совместимость.
+    validations:
+      required: false
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context / Дополнительная информация
+      description: Add context or non-sensitive mockups if helpful. / Добавьте контекст или макеты без конфиденциальных данных.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I searched existing issues. / Я проверил существующие обращения.
+          required: true
+        - label: I have removed secrets and personal data. / Я удалил секреты и персональные данные.
+          required: true
+        - label: I follow the Code of Conduct. / Я соблюдаю кодекс поведения.
+          required: true

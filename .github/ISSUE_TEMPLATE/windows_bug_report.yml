@@ -1,0 +1,140 @@
+name: Windows bug report / Ошибка Windows
+description: Report a problem in Windows builds / Сообщите об ошибке Windows-сборки
+title: '[Windows Bug] '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Please search [existing issues](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue) before submitting. Read the [Contribution Guidelines](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        Перед отправкой проверьте [существующие обращения](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue), ознакомьтесь с [правилами участия](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) и [кодексом поведения](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        **Security vulnerabilities: report privately via the [Security Policy](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Do not post passwords, access codes, keys, personal data or other secrets.**
+
+        **Об уязвимостях сообщайте конфиденциально согласно [политике безопасности](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Не публикуйте пароли, коды доступа, ключи, персональные данные и другие секреты.**
+  - type: input
+    id: app_version
+    attributes:
+      label: App version / Версия приложения
+      description: Enter the actual version or say unknown if unavailable. / Укажите фактическую версию или «неизвестно».
+      placeholder: 1.7.0
+    validations:
+      required: true
+  - type: input
+    id: build_number
+    attributes:
+      label: Build number / Номер сборки
+      description: Enter the build number if available. / Укажите номер сборки, если известен.
+      placeholder: '52'
+    validations:
+      required: false
+  - type: dropdown
+    id: install_source
+    attributes:
+      label: Installation source / Источник установки
+      description: Where was the application obtained? / Откуда получено приложение?
+      options:
+        - Official GitHub release / Официальный релиз GitHub
+        - Official update / Официальное обновление
+        - Self-built / Самостоятельная сборка
+        - Other / Другое
+        - Unknown / Не знаю
+    validations:
+      required: false
+  - type: input
+    id: windows_version
+    attributes:
+      label: Windows version and build / Версия и сборка Windows
+      description: 'Example: Windows 11 24H2 (build 26100). / Например: Windows 11 24H2 (сборка 26100).'
+    validations:
+      required: true
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: Architecture / Архитектура
+      description: Select the tested architecture; this does not imply official support. / Выберите проверенную архитектуру, это не означает официальную поддержку.
+      options:
+        - x64
+        - x86
+        - ARM64
+        - Unknown / Не знаю
+    validations:
+      required: true
+  - type: input
+    id: adapter
+    attributes:
+      label: Bluetooth adapter / Bluetooth-адаптер
+      description: Model and driver version if known; no serial numbers. / Модель и версия драйвера, если известны, без серийных номеров.
+    validations:
+      required: false
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component / Компонент
+      description: Select the affected area. / Выберите затрагиваемую функцию.
+      options:
+        - Discovery / Обнаружение адаптеров
+        - Interface / Интерфейс
+        - Installation / Установка
+        - Build / Сборка
+        - Other / Другое
+        - Unknown / Не знаю
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened? / Что произошло?
+      description: Describe the actual behavior and errors. / Опишите фактическое поведение и ошибки.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / Ожидаемое поведение
+      description: Describe the expected result. / Опишите ожидаемый результат.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги для воспроизведения
+      description: Describe the steps without including secrets. / Опишите действия без секретных данных.
+      placeholder: |-
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Frequency / Частота возникновения
+      description: How often does this occur? / Как часто это происходит?
+      options:
+        - Every time / Каждый раз
+        - Sometimes / Иногда
+        - Only once / Один раз
+        - Unknown / Не знаю
+    validations:
+      required: true
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, video or logs / Скриншоты, видео или логи
+      description: Optional. Remove personal data and secrets before attaching. / Необязательно. Удалите персональные данные и секреты перед отправкой.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I searched existing issues. / Я проверил существующие обращения.
+          required: true
+        - label: I have removed secrets and personal data. / Я удалил секреты и персональные данные.
+          required: true
+        - label: I follow the Code of Conduct. / Я соблюдаю кодекс поведения.
+          required: true
