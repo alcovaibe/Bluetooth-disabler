@@ -88,6 +88,17 @@ PR #69 adds an earlier version of windows.yml. When incorporating this main
 commit into that branch, retain the reusable windows.yml from main so there is
 one dispatcher and no duplicate Windows runs.
 
+## About-screen screenshots
+
+The screenshot workflow builds both APKs before booting the Android 15 emulator
+and uses the prebuilt APKs for its two real screenshot tests. The emulator has
+3 GB RAM, consistent with the API 35 compatibility job. On ADB transport failure
+during PNG retrieval only, the script can wait for the device and boot completion
+and retry the transfer up to three attempts. Failed instrumentation, permanent
+disconnects, run-as permission errors and invalid PNGs still fail the workflow.
+The shell path is tested with a mock ADB in `scripts/ci_tests.py`; the real CI
+requires all eleven genuine device screenshots.
+
 ## CI artifact retention
 
 All new Actions artifacts are retained for at most 7 days. The same-run verified

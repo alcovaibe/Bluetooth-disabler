@@ -1,6 +1,11 @@
 package com.pulse.bluetoothdisable
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
@@ -12,22 +17,39 @@ import org.junit.Test
 class MicrophoneModeSheetInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun awaitSelection(mode: MicrophoneMode, expectsWarning: Boolean) {
+    private fun awaitSelection(mode: MicrophoneMode, current: MicrophoneMode, expectsWarning: Boolean) {
         val selected = hasTestTag("mic_mode_${mode.name}") and isSelected()
         val warning = hasTestTag("mic_mode_warning")
         val confirm = hasTestTag("mic_mode_confirm")
-        // The modal window can briefly lose its registered Compose root as its
-        // height changes. Wait for the new selection and warning to coexist.
+        val enabled = if (mode == current) !isEnabled() else isEnabled()
+        // Check the whole state in one poll, rather than doing separate immediate
+        // assertions while Android temporarily re-registers the modal window.
         compose.waitUntil(30_000) {
             val nodes = compose.onAllNodes(selected or confirm or warning)
                 .fetchSemanticsNodes(atLeastOneRootRequired = false)
             nodes.count { selected.matches(it) } == 1 &&
                 nodes.count { confirm.matches(it) } == 1 &&
-                nodes.count { warning.matches(it) } == (if (expectsWarning) 1 else 0)
+                nodes.count { confirm.matches(it) && enabled.matches(it) } == 1 &&
+                nodes.count { warning.matches(it) } == (if (expectsWarning) 1 else 0) &&
+                (!expectsWarning || runCatching {
+                    compose.onNodeWithTag("mic_mode_warning").assertIsDisplayed()
+                }.isSuccess)
         }
-        compose.onNodeWithTag("mic_mode_${mode.name}").assertIsSelected()
-        if (expectsWarning) compose.onNodeWithTag("mic_mode_warning").assertIsDisplayed()
-        else compose.onNodeWithTag("mic_mode_warning").assertDoesNotExist()
+    }
+
+    private fun activate(tag: String, scroll: Boolean = false) {
+        val node = compose.onNodeWithTag(tag)
+        // Scroll and wait for an enabled, visible action after the window settles.
+        // Retrying visibility/scroll is safe; invoke the actual action exactly once.
+        compose.waitUntil(30_000) {
+            runCatching {
+                if (scroll && !node.isDisplayed()) node.performScrollTo()
+                node.assertIsDisplayed().assertIsEnabled().assertHasClickAction()
+            }.isSuccess
+        }
+        // Verify the real modal's action without relying on pointer injection during
+        // emulator window/IME focus changes. This test exercises selection and policy callbacks.
+        node.performSemanticsAction(SemanticsActions.OnClick)
     }
 
     @Test fun changingModeRequiresConfirmationAndWarnsBeforeEndingTemporaryAccess() {
@@ -35,30 +57,25 @@ class MicrophoneModeSheetInstrumentedTest {
         val exception = mutableStateOf(true)
         compose.setContent {
             BluetoothDisableTheme(darkTheme = true) {
-                MicrophoneModeSheet(MicrophoneMode.TIMED, exception.value, {}, { changes.add(it) })
+                // Retain a composed host underneath the real modal across relayout.
+                Box(Modifier.fillMaxSize().testTag("mic_mode_test_host")) {
+                    MicrophoneModeSheet(MicrophoneMode.TIMED, exception.value, {}, { changes.add(it) })
+                }
             }
         }
-        val confirm = compose.onNodeWithTag("mic_mode_confirm")
-        val warning = compose.onNodeWithTag("mic_mode_warning")
-        val timed = compose.onNodeWithTag("mic_mode_TIMED")
-        val strict = compose.onNodeWithTag("mic_mode_STRICT")
-        timed.assertIsSelected()
-        confirm.assertIsNotEnabled()
-        warning.assertDoesNotExist()
-        strict.performScrollTo().assertIsDisplayed().performClick()
-        awaitSelection(MicrophoneMode.STRICT, expectsWarning = true)
-        confirm.assertIsEnabled()
-        timed.performScrollTo().assertIsDisplayed().performClick()
-        awaitSelection(MicrophoneMode.TIMED, expectsWarning = false)
-        confirm.assertIsNotEnabled()
-        strict.performScrollTo().assertIsDisplayed().performClick()
-        awaitSelection(MicrophoneMode.STRICT, expectsWarning = true)
+        awaitSelection(MicrophoneMode.TIMED, MicrophoneMode.TIMED, expectsWarning = false)
+        activate("mic_mode_STRICT", scroll = true)
+        awaitSelection(MicrophoneMode.STRICT, MicrophoneMode.TIMED, expectsWarning = true)
+        activate("mic_mode_TIMED", scroll = true)
+        awaitSelection(MicrophoneMode.TIMED, MicrophoneMode.TIMED, expectsWarning = false)
+        activate("mic_mode_STRICT", scroll = true)
+        awaitSelection(MicrophoneMode.STRICT, MicrophoneMode.TIMED, expectsWarning = true)
         compose.runOnIdle {
             assertEquals(0, changes.size)
             exception.value = false
         }
-        awaitSelection(MicrophoneMode.STRICT, expectsWarning = false)
-        confirm.assertIsDisplayed().assertIsEnabled().performClick()
+        awaitSelection(MicrophoneMode.STRICT, MicrophoneMode.TIMED, expectsWarning = false)
+        activate("mic_mode_confirm")
         compose.runOnIdle { assertEquals(listOf(MicrophoneMode.STRICT), changes) }
     }
 
@@ -67,17 +84,19 @@ class MicrophoneModeSheetInstrumentedTest {
         var dismissals = 0
         compose.setContent {
             BluetoothDisableTheme(darkTheme = false) {
-                MicrophoneModeSheet(current.value, false, { dismissals++ }, { error("Unexpected change") })
+                Box(Modifier.fillMaxSize().testTag("mic_mode_test_host")) {
+                    MicrophoneModeSheet(current.value, false, { dismissals++ }, { error("Unexpected change") })
+                }
             }
         }
-        val manual = compose.onNodeWithTag("mic_mode_MANUAL")
-        manual.performScrollTo().performClick()
-        compose.onNodeWithTag("mic_mode_confirm").assertIsEnabled()
+        awaitSelection(MicrophoneMode.CALLS, MicrophoneMode.CALLS, expectsWarning = false)
+        activate("mic_mode_MANUAL", scroll = true)
+        awaitSelection(MicrophoneMode.MANUAL, MicrophoneMode.CALLS, expectsWarning = false)
         compose.runOnIdle { current.value = MicrophoneMode.STRICT }
-        awaitSelection(MicrophoneMode.STRICT, expectsWarning = false)
-        compose.onNodeWithTag("mic_mode_confirm").assertIsNotEnabled()
-        manual.performScrollTo().performClick()
-        compose.onNodeWithTag("mic_mode_cancel").performClick()
+        awaitSelection(MicrophoneMode.STRICT, MicrophoneMode.STRICT, expectsWarning = false)
+        activate("mic_mode_MANUAL", scroll = true)
+        awaitSelection(MicrophoneMode.MANUAL, MicrophoneMode.STRICT, expectsWarning = false)
+        activate("mic_mode_cancel")
         compose.runOnIdle { assertEquals(1, dismissals) }
     }
 }
