@@ -100,7 +100,7 @@ Access secrets are not stored in plaintext. Android Keystore-based mechanisms ar
 
 ### Emergency recovery
 
-The recovery flow uses Android system authentication: biometrics or available device credentials — PIN, pattern, or password.
+The recovery flow uses Android system authentication: strong (Class 3) biometrics or available device credentials — PIN, pattern, or password. Recovery also requires a completed Android Keystore cryptographic operation. Android 8–10 and Android 11+ use different supported mechanisms; see the [recovery authentication documentation](docs/android/cover-recovery-authentication.md).
 
 After successful authentication, the user separately confirms the reset of the active Cover Mode. Cancelling authentication or confirmation does not change the current mode.
 
