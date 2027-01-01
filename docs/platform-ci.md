@@ -65,6 +65,17 @@ key and the shared SDK-backed verifier in `scripts/apk_certificates.py`.
 The public application ID, release name/code, and Device Owner requirement for
 Cover Mode are unchanged.
 
+The device compatibility screen uses the major platform API reported by
+`Build.VERSION.SDK_INT`. Android 17 reports API 37, including an API 37.2
+emulator image. The verified range is API 26–37. A regression test in
+`scripts/ci_tests.py` compares the app's `LAST_VERIFIED_API` and Gradle's
+`minSdk` against the instrumented-test matrices in both Android workflows,
+including quoted minor-version entries. When extending the matrix, review the
+bound and update the compatibility tests after validating the new API.
+Keep warnings for later unverified releases and for missing hardware; the
+Android 14 camera-specific warning is also unchanged. Emulator results do not
+guarantee that every OEM firmware permits Device Owner provisioning.
+
 ## Acceptance checks
 
 Run `python3 -m unittest discover -s scripts -p 'ci_tests.py'` and actionlint.

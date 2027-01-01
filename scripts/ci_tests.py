@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -318,6 +319,33 @@ class AndroidInfrastructureTests(unittest.TestCase):
             self.assertNotIn("gradlew", matrix)
             for api in range(26, 37):
                 self.assertIn(f"api-level: {api}\n", matrix)
+
+    def test_device_requirements_verified_range_matches_both_android_matrices(self):
+        root = Path(__file__).resolve().parents[1]
+        requirements = (root / "app/src/main/java/com/pulse/bluetoothdisable/diagnostics/DeviceRequirements.kt").read_text()
+        gradle = (root / "app/build.gradle.kts").read_text()
+        last = re.search(r"\bLAST_VERIFIED_API\s*=\s*(\d+)\b", requirements)
+        minimum = re.search(r"\bminSdk\s*=\s*(\d+)\b", gradle)
+        self.assertIsNotNone(last, "DeviceRequirements must declare its last verified major API")
+        self.assertIsNotNone(minimum, "Gradle must declare minSdk")
+        expected = set(range(int(minimum.group(1)), int(last.group(1)) + 1))
+        self.assertTrue(expected, "The verified Android API range must not be empty")
+        # A minor SDK image such as '37.2' still reports SDK_INT == 37.
+        entry = re.compile(
+            r"^[ \t]*-[ \t]+api-level:[ \t]*(?P<quote>['\"]?)"
+            r"(?P<major>[0-9]+)(?:\.[0-9]+)?(?P=quote)[ \t]*(?:#.*)?$",
+            re.MULTILINE,
+        )
+        for filename in ("android-ci.yml", "android-full-compat.yml"):
+            with self.subTest(workflow=filename):
+                workflow = (root / ".github/workflows" / filename).read_text()
+                matrix = workflow.split("  instrumented-tests:\n", 1)[1].split("    steps:", 1)[0]
+                actual = {int(match.group("major")) for match in entry.finditer(matrix)}
+                self.assertSetEqual(
+                    expected, actual,
+                    f"{filename}: verify every major API from minSdk through LAST_VERIFIED_API; "
+                    "review the compatibility bound whenever the emulator matrix changes",
+                )
 
 
 if __name__ == "__main__":

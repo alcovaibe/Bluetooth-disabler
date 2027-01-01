@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -27,6 +28,50 @@ class DeviceRequirementsInstrumentedTest {
     @Test fun russianDark() = verify("ru", true)
     @Test fun englishLight() = verify("en", false)
     @Test fun englishDark() = verify("en", true)
+
+    @Test fun android17HasCompatibleIndicatorsAndFutureVersionStillWarns() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val snapshot = mutableStateOf(
+            DeviceRequirementsSnapshot(
+                androidRelease = "17",
+                sdk = 37,
+                manufacturer = "Example",
+                appMinimumApi = 26,
+                hardware = mapOf(
+                    Restriction.BLUETOOTH to true,
+                    Restriction.CAMERAS to true,
+                    Restriction.MICROPHONE to true,
+                ),
+            ),
+        )
+        compose.setContent {
+            BluetoothDisableTheme(darkTheme = true) {
+                DeviceRequirementsScreen(onBack = {}, snapshot = snapshot.value)
+            }
+        }
+        compose.onNodeWithTag("requirements_current_android").performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText("17 (37)").assertExists()
+        val tags = listOf("camera", "microphone", "bluetooth")
+        tags.forEach { tag ->
+            compose.onNodeWithTag("requirements_symbol_$tag").performScrollTo()
+                .assertIsDisplayed()
+                .assertContentDescriptionEquals(app.getString(R.string.requirements_status_compatible))
+            compose.onNodeWithTag("requirements_reason_$tag").assertDoesNotExist()
+        }
+        compose.runOnIdle {
+            snapshot.value = snapshot.value.copy(androidRelease = "18", sdk = 38)
+        }
+        tags.forEach { tag ->
+            compose.onNodeWithTag("requirements_symbol_$tag").performScrollTo()
+                .assertIsDisplayed()
+                .assertContentDescriptionEquals(app.getString(R.string.requirements_status_warning))
+            compose.onNodeWithTag("requirements_reason_$tag")
+                .assertTextEquals(app.getString(R.string.requirements_android_not_verified))
+        }
+        compose.onNodeWithTag("requirements_current_android").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("18 (38)").assertExists()
+    }
 
     private fun verify(language: String, dark: Boolean) {
         val app = ApplicationProvider.getApplicationContext<Context>()
