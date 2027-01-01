@@ -1,9 +1,11 @@
 # Device Owner verification
 
 Open **About → Verify assignment** directly, whether or not Device Owner is assigned.
-To open setup instructions, use **Device Owner setup** in the main bottom menu (available
-in both ownership states), or the blue **Learn how to do it** link on the unmanaged home screen.
-The setup guide no longer contains a verification entry.
+To open setup instructions, use the blue **Learn how to do it** link on the
+unmanaged home screen. The main bottom menu has no Device Owner setup entry,
+regardless of assignment. The setup guide contains ADB, QR and device
+requirements, but neither verification nor troubleshooting. **About → Troubleshooting**
+is available in both ownership states.
 The screen reads the assignment of Bluetooth Disable itself via the existing
 `DeviceOwnerManager` / `DevicePolicyManager.isDeviceOwnerApp(packageName)` on entry
 and each time **Check again** is tapped. It never requests admin access, changes
@@ -23,11 +25,14 @@ its redundant parenthetical “Device Owner” suffix in both languages.
 - Four Android Studio previews cover both assignment states and themes.
 - `DeviceOwnerVerificationInstrumentedTest` verifies localized result text,
   initial read, refresh in both directions and back navigation for both themes.
-- `DeviceOwnerTilesInstrumentedTest` covers direct verification and setup-menu routes
-  for both ownership states, the unmanaged help link, refresh and return navigation.
-- `MainNavigationDrawerInstrumentedTest` verifies all six regular menu destinations.
-- `ProvisioningGuideInstrumentedTest` checks that verification is absent from setup
-  while ADB, QR, requirements and troubleshooting remain available.
+- `DeviceOwnerTilesInstrumentedTest` covers direct verification and the absence of
+  a setup-menu route in both ownership states, the unmanaged help link, refresh
+  and return navigation.
+- `MainNavigationDrawerInstrumentedTest` verifies all five regular menu destinations.
+- `ProvisioningGuideInstrumentedTest` checks that verification and troubleshooting
+  are absent from setup while ADB, QR and requirements remain available.
+- `AboutTroubleshootingInstrumentedTest` covers the new About entry, gate failures,
+  fresh authorization, cancellation and Back navigation in both languages and themes.
 - On a physical device or emulator, open the verification screen before and after
   provisioning; press Check again and compare with the platform assignment state.
   Review the four visual combinations and larger font sizes.

@@ -20,7 +20,7 @@ import org.junit.Test
 class MainNavigationDrawerInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun hamburgerOpensSixItemsAndClosesAfterSelection() {
+    @Test fun hamburgerOpensFiveItemsAndClosesAfterSelection() {
         var updateChecks = 0
         compose.setContent {
             BluetoothDisableTheme {
@@ -53,9 +53,10 @@ class MainNavigationDrawerInstrumentedTest {
         compose.onNodeWithTag("main_navigation_drawer").assertIsDisplayed()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         for (item in listOf("bottom_nav_theme", "bottom_nav_language", "bottom_nav_about",
-            "bottom_nav_cover_mode", "check_updates", "bottom_nav_device_owner_setup")) {
+            "bottom_nav_cover_mode", "check_updates")) {
             compose.onNodeWithTag(item).performScrollTo().assertIsDisplayed()
         }
+        compose.onNodeWithTag("bottom_nav_device_owner_setup").assertDoesNotExist()
         compose.onNodeWithTag("check_updates").performScrollTo().performClick()
         compose.onNodeWithTag("main_navigation_drawer").assertDoesNotExist()
         assertEquals(1, updateChecks)

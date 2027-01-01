@@ -14,9 +14,19 @@ This changelog includes publicly released stable and preview versions. Unpublish
 
 ## \[Unreleased / Не выпущено\]
 
-Changes will be documented here before the next release.
+**Planned version / Планируемая версия: 1.7.1 (53)**
 
-Изменения будут документироваться здесь до публикации следующей версии.
+### English
+
+- Hardened Cover Mode recovery authentication using Android Keystore-bound cryptographic verification (PR #227).
+- Moved Troubleshooting to About, preserving the existing server-side authorization and hardware attestation.
+- Removed Device Owner setup from the bottom navigation menu in both ownership states; the unmanaged home screen retains its setup link.
+
+### Русский
+
+- Усилена аутентификация восстановления Cover Mode с криптографической проверкой, привязанной к Android Keystore (PR №227).
+- Раздел «Решение проблем» перенесён в «О приложении» с сохранением серверной авторизации и аппаратной аттестации.
+- Пункт «Настройка ДО» удалён из нижнего меню в обоих состояниях назначения; ссылка на главном экране без ДО сохранена.
 
 ---
 
