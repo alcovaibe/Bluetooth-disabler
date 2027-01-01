@@ -37,11 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,11 +66,22 @@ import com.pulse.bluetoothdisable.ui.CoverSetupInstructions
 import com.pulse.bluetoothdisable.ui.CoverSetupScaffold
 import com.pulse.bluetoothdisable.ui.CoverSetupStep
 import com.pulse.bluetoothdisable.ui.coverSetupFieldShape
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class NotesCoverSetupActivity : ComponentActivity() {
+    private lateinit var setupData: NotesSetupData
+
+    // Expose the non-sensitive load phase for lifecycle/instrumentation diagnostics.
+    internal val notesLoadPhase: NotesSetupLoadPhase
+        get() = when {
+            setupData.state.loading -> NotesSetupLoadPhase.LOADING
+            setupData.state.storageError -> NotesSetupLoadPhase.ERROR
+            else -> NotesSetupLoadPhase.READY
+        }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LanguageManager.wrapContext(newBase))
     }
@@ -81,10 +90,16 @@ class NotesCoverSetupActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableCoverEdgeToEdge()
         val repository = LocalNotesRepository(this)
+        setupData = NotesSetupData(repository)
+        // The initial load belongs to the Activity, not to the Compose frame clock.
+        // Start it even if the first composition is delayed or recreated.
+        lifecycleScope.launch { setupData.reload() }
         setContent {
             CoverTheme(this) {
                 NotesSetupScreen(
                     repository = repository,
+                    setupData = setupData,
+                    scope = lifecycleScope,
                     onCancel = ::finish,
                     onComplete = { note, start, end, onResult ->
                         lifecycleScope.launch {
@@ -123,18 +138,47 @@ fun NotesCoverConfirmationDialog(onContinue: () -> Unit, onDismiss: () -> Unit) 
 }
 
 private enum class NotesSetupStep { NOTES, SECRET }
+internal enum class NotesSetupLoadPhase { LOADING, READY, ERROR }
+
+private data class NotesSetupListState(
+    val notes: List<LocalNote> = emptyList(),
+    val loading: Boolean = true,
+    val storageError: Boolean = false,
+)
+
+/** Activity-owned snapshot; publication of the list and loading result is atomic. */
+private class NotesSetupData(private val repository: LocalNotesRepository) {
+    var state by mutableStateOf(NotesSetupListState())
+        private set
+
+    suspend fun reload() {
+        state = state.copy(loading = true, storageError = false)
+        val result = withContext(Dispatchers.IO) {
+            // Access taps only work on text notes, not checklist rows.
+            runCatching { repository.notes().filter { it.type == NoteType.TEXT } }
+        }
+        state = NotesSetupListState(
+            notes = result.getOrDefault(emptyList()),
+            loading = false,
+            storageError = result.isFailure,
+        )
+    }
+
+    fun reportStorageError() {
+        state = state.copy(storageError = true)
+    }
+}
 
 @Composable
 private fun NotesSetupScreen(
     repository: LocalNotesRepository,
+    setupData: NotesSetupData,
+    scope: CoroutineScope,
     onCancel: () -> Unit,
     onComplete: (LocalNote, Int, Int, (Boolean) -> Unit) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val language = LocalConfiguration.current.locales[0].language
-    var notes by remember { mutableStateOf<List<LocalNote>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var storageError by remember { mutableStateOf(false) }
+    val (notes, loading, storageError) = setupData.state
     var selectedId by remember { mutableStateOf<String?>(null) }
     var step by remember { mutableStateOf(NotesSetupStep.NOTES) }
     var editing by remember { mutableStateOf<LocalNote?>(null) }
@@ -147,15 +191,8 @@ private fun NotesSetupScreen(
     val noteList = rememberLazyListState()
 
     suspend fun reload() {
-        loading = true
-        // The note viewer only handles access taps on text. Checklist rows have no such target.
-        val result = withContext(Dispatchers.IO) {
-            runCatching { repository.notes().filter { it.type == NoteType.TEXT } }
-        }
-        notes = result.getOrDefault(emptyList())
-        storageError = result.isFailure
-        loading = false
-        if (selectedId != null && notes.none { it.id == selectedId }) selectedId = null
+        setupData.reload()
+        if (selectedId != null && setupData.state.notes.none { it.id == selectedId }) selectedId = null
     }
 
     fun goBack() {
@@ -166,7 +203,6 @@ private fun NotesSetupScreen(
         } else onCancel()
     }
 
-    LaunchedEffect(Unit) { reload() }
     val selected = selectedId?.let { id -> notes.firstOrNull { it.id == id } }
     CoverSetupScaffold(
         title = stringResource(R.string.notes_setup_title),
@@ -209,7 +245,11 @@ private fun NotesSetupScreen(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.testTag("notes_setup_storage_error"),
                     )
-                    TextButton(onClick = { scope.launch { reload() } }, enabled = !loading && !saving) {
+                    TextButton(
+                        onClick = { if (!setupData.state.loading && !saving) scope.launch { reload() } },
+                        enabled = !loading && !saving,
+                        modifier = Modifier.testTag("notes_setup_retry"),
+                    ) {
                         Text(stringResource(R.string.notes_retry))
                     }
                 }
@@ -322,7 +362,7 @@ private fun NotesSetupScreen(
                             }
                         }
                         reload()
-                        storageError = result.isFailure || storageError
+                        if (result.isFailure) setupData.reportStorageError()
                         saving = false
                     }
                 }

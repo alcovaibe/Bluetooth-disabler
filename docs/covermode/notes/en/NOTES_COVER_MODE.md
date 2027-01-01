@@ -78,5 +78,7 @@ The mode has unit and instrumentation coverage for:
 Instrumentation tests run in the shared CI compatibility matrix for Android API 26–37.2.
 The setup tests initialize the encrypted repository before launching the real
 `NotesCoverSetupActivity` through the Android Compose activity rule and clean up after it closes.
-They synchronize with the screen before waiting for asynchronous IO, fail on explicit storage errors,
-and verify that the persisted text-note list survives activity recreation.
+Initial loading and retry/save/generate operations run in the Activity lifecycle scope, independently
+of the Compose frame clock. A single immutable snapshot publishes the list and the loading/error result.
+Tests synchronize with the screen, report state flags on timeouts, verify that storage errors stop loading
+without discarding data and can be retried, and check the persisted text-note list after Activity recreation.

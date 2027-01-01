@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pulse.bluetoothdisable.cover.CoverMode
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import org.junit.Assert.assertEquals
+import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +29,10 @@ class NotesSetupInstrumentedTest {
     @Retention(AnnotationRetention.RUNTIME)
     private annotation class SeedSelectionNotes
 
+    @Target(AnnotationTarget.FUNCTION)
+    @Retention(AnnotationRetention.RUNTIME)
+    private annotation class CorruptNotesStorage
+
     private data class SelectionNotes(val note: LocalNote, val blank: LocalNote, val task: LocalNote)
     private lateinit var selectionNotes: SelectionNotes
 
@@ -45,6 +50,9 @@ class NotesSetupInstrumentedTest {
                         val task = repository.upsert(note.copy(id = "task", type = NoteType.CHECKLIST))
                         selectionNotes = SelectionNotes(note, blank, task)
                         assertEquals(setOf(note.id, blank.id, task.id), repository.notes().map { it.id }.toSet())
+                    }
+                    if (description.getAnnotation(CorruptNotesStorage::class.java) != null) {
+                        File(context.filesDir, LocalNotesRepository.FILE_NAME).writeText("invalid-envelope")
                     }
                     base.evaluate()
                 } finally {
@@ -69,13 +77,29 @@ class NotesSetupInstrumentedTest {
         val ready = hasTestTag(tag) and isEnabled()
         val error = hasTestTag("notes_setup_storage_error") or hasTestTag("notes_setup_editor_error")
         // IO is outside the Compose clock; stop immediately on an explicit storage error.
-        compose.waitUntil(60_000) {
-            compose.onAllNodes(ready or error).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(60_000) {
+                compose.onAllNodes(ready or error).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            fun present(tag: String) = compose.onAllNodesWithTag(tag)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            var phase: NotesSetupLoadPhase? = null
+            compose.activityRule.scenario.onActivity { phase = it.notesLoadPhase }
+            // Report only state flags, never the contents of encrypted notes or secret fragments.
+            throw AssertionError(
+                "Notes setup timed out waiting for $tag: activityPhase=$phase, screen=${present("notes_setup_screen")}, " +
+                    "loading=${present("notes_setup_loading")}, action=${present(tag)}, " +
+                    "storageError=${present("notes_setup_storage_error")}, " +
+                    "editorError=${present("notes_setup_editor_error")}",
+                timeout,
+            )
         }
         compose.onNodeWithTag("notes_setup_storage_error").assertDoesNotExist()
         compose.onNodeWithTag("notes_setup_editor_error").assertDoesNotExist()
         compose.onNodeWithTag("notes_setup_loading").assertDoesNotExist()
         compose.onNodeWithTag(tag).assertIsEnabled()
+        compose.activityRule.scenario.onActivity { assertEquals(NotesSetupLoadPhase.READY, it.notesLoadPhase) }
     }
 
     @Test @SeedSelectionNotes
@@ -144,6 +168,22 @@ class NotesSetupInstrumentedTest {
         assertEquals(2, repository.notes().size)
         compose.onNodeWithTag("notes_setup_continue").assertIsNotEnabled()
         assertFalse(NotesAccessManager(context).hasRule())
+    }
+
+    @Test @CorruptNotesStorage
+    fun setupStorageFailureStopsLoadingAndCanBeRetried() {
+        compose.waitUntil(60_000) {
+            compose.onAllNodesWithTag("notes_setup_storage_error").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("notes_setup_loading").assertDoesNotExist()
+        compose.activityRule.scenario.onActivity { assertEquals(NotesSetupLoadPhase.ERROR, it.notesLoadPhase) }
+        // The invalid fixture is not silently discarded by the application.
+        assertEquals("invalid-envelope", File(context.filesDir, LocalNotesRepository.FILE_NAME).readText())
+        repository.clear()
+        compose.onNodeWithTag("notes_setup_retry").performScrollTo().assertIsEnabled().performClick()
+        waitForSetup()
+        compose.onNodeWithTag("notes_setup_continue").assertIsNotEnabled()
+        assertEquals(emptyList<LocalNote>(), repository.notes())
     }
 
     @Test @SeedSelectionNotes

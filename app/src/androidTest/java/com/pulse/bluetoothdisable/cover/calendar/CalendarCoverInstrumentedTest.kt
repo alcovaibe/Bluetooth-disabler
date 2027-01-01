@@ -3,6 +3,7 @@ package com.pulse.bluetoothdisable.cover.calendar
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -227,7 +228,11 @@ class CalendarCoverInstrumentedTest {
             }
             compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextReplacement("Changed again")
             compose.onNodeWithTag("calendar_discard").performScrollTo().performClick()
-            compose.onNodeWithTag("calendar_discard_confirm").performClick()
+            waitForCalendarTag("calendar_discard_confirm")
+            // This test checks persistence, not touch routing between dialog windows.
+            // The API 37.2 emulator can reject injected touches while the IME/dialog focus changes.
+            compose.onNodeWithTag("calendar_discard_confirm").assertIsDisplayed().assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
             waitForCalendarTag("calendar_note_text", present = false)
             assertEquals(moved, repository.notes().single())
             assertNull(drafts.draft(moved.date, moved.id))
