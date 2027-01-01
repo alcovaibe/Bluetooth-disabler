@@ -1,0 +1,81 @@
+name: Documentation / Документация
+description: Report documentation, translation or instruction problems / Сообщите об ошибках документации, перевода или инструкций
+title: '[Docs] '
+labels:
+  - documentation
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Please search [existing issues](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue) before submitting. Read the [Contribution Guidelines](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        Перед отправкой проверьте [существующие обращения](https://github.com/alcovaibe/Bluetooth-disabler/issues?q=is%3Aissue), ознакомьтесь с [правилами участия](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CONTRIBUTING.md) и [кодексом поведения](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/CODE_OF_CONDUCT.md).
+
+        **Security vulnerabilities: report privately via the [Security Policy](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Do not post passwords, access codes, keys, personal data or other secrets.**
+
+        **Об уязвимостях сообщайте конфиденциально согласно [политике безопасности](https://github.com/alcovaibe/Bluetooth-disabler/blob/main/SECURITY.md). Не публикуйте пароли, коды доступа, ключи, персональные данные и другие секреты.**
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Платформа
+      description: Select the affected platform. / Выберите затрагиваемую платформу.
+      options:
+        - Android
+        - Windows
+        - Website / Веб-сайт
+        - Shared components / Общие компоненты
+        - Other or planned platform / Другое или планируемая платформа
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Document or page / Документ или страница
+      description: Provide the file path, page URL or interface location. / Укажите путь, URL или место в интерфейсе.
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Affected language / Язык
+      description: Select the affected language. / Выберите затронутый язык.
+      options:
+        - English / Английский
+        - Russian / Русский
+        - Both / Оба
+        - Other / Другое
+        - Not applicable / Не применимо
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Проблема
+      description: Describe missing, outdated or incorrect information. / Опишите отсутствующую, устаревшую или неверную информацию.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested correction / Предлагаемое исправление
+      description: Provide an expected correction if known. / Укажите желаемое исправление, если известно.
+    validations:
+      required: false
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, video or logs / Скриншоты, видео или логи
+      description: Optional. Remove personal data and secrets before attaching. / Необязательно. Удалите персональные данные и секреты перед отправкой.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I searched existing issues. / Я проверил существующие обращения.
+          required: true
+        - label: I have removed secrets and personal data. / Я удалил секреты и персональные данные.
+          required: true
+        - label: I follow the Code of Conduct. / Я соблюдаю кодекс поведения.
+          required: true
