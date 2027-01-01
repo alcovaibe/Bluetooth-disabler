@@ -1,7 +1,5 @@
 package com.pulse.bluetoothdisable.ui
 
-import android.content.Context
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -51,24 +49,30 @@ import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 internal fun DeviceOwnerVerificationScreen(
     onBack: () -> Unit,
     deviceOwnerStatus: DeviceOwnerStatus? = null,
-    showToast: (Context, String) -> Unit = { context, message ->
-        Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
-    },
 ) {
     val context = LocalContext.current
     val status = remember(context, deviceOwnerStatus) {
         deviceOwnerStatus ?: DeviceOwnerManager(context)
     }
     var assigned by remember(status) { mutableStateOf(status.isDeviceOwner()) }
-    val removalPending = stringResource(R.string.owner_verification_remove_pending)
+    var wizardOpen by remember(status) { mutableStateOf(false) }
+    if (wizardOpen) {
+        OwnerRemovalWizard(onClose = {
+            assigned = status.isDeviceOwner()
+            wizardOpen = false
+        })
+        return
+    }
 
     BackHandler(onBack = onBack)
     DeviceOwnerVerificationContent(
         assigned = assigned,
         onBack = onBack,
         onRefresh = { assigned = status.isDeviceOwner() },
-        // Placeholder only: no policy, administration or ownership changes.
-        onRemove = { showToast(context, removalPending) },
+        onRemove = {
+            assigned = status.isDeviceOwner()
+            wizardOpen = assigned
+        },
     )
 }
 

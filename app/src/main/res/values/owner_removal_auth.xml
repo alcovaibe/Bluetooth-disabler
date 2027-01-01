@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="owner_removal_auth_title">Device Owner removal</string>
+    <string name="owner_removal_auth_description">Verify your identity to review the final confirmation. No settings will change at this step.</string>
+    <string name="owner_removal_auth_credential">Use screen lock</string>
+</resources>

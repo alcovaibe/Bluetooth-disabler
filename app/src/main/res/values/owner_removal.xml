@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="removal_step">Step %1$d of 3</string>
+    <string name="removal_preview">This version only checks readiness. It will not remove Device Owner privileges, change restrictions or revoke permissions.</string>
+    <string name="removal_reading">Checking the device and app policies…</string>
+    <string name="removal_review">Review the policies and permissions of Bluetooth Disable</string>
+    <string name="removal_manual">You can go back and disable active restrictions yourself. The next step uses Android to verify your identity.</string>
+    <string name="removal_identify">Verify identity</string>
+    <string name="removal_waiting">Complete verification in the Android system prompt.</string>
+    <string name="removal_failed_auth">Verification was cancelled or could not be completed. Check your screen lock and try again. On Android 8–10, wait at least five seconds after unlocking.</string>
+    <string name="removal_settings">Open security settings</string>
+    <string name="removal_settings_error">Open the security section in Android settings manually.</string>
+    <string name="removal_confirmation">Confirm the readiness check</string>
+    <string name="removal_consequences">Actual removal would release this app’s restrictions and revoke its runtime permissions. Your data and preferences would be kept. Other administrators’ restrictions could remain. Restoring Device Owner would require a new setup. You could no longer cancel after removal starts.</string>
+    <string name="removal_expiry">Confirm within 60 seconds of verification. Leaving the app invalidates the confirmation.</string>
+    <string name="removal_check">Check readiness only</string>
+    <string name="removal_checking">Checking that the device state has not changed…</string>
+    <string name="removal_complete">Check complete. The app still has Device Owner privileges. No policies or permissions were changed.</string>
+    <string name="removal_done">Done</string>
+    <string name="removal_exit">Cancel</string>
+    <string name="removal_expired">Verification expired or was interrupted. Start again.</string>
+    <string name="removal_unassigned">Bluetooth Disable no longer has Device Owner privileges.</string>
+    <string name="removal_blocked">Some settings changed or could not be verified. Repeat the check before continuing.</string>
+    <string name="removal_log_error">The local event log could not be verified or saved. The check has stopped.</string>
+    <string name="removal_failed">Could not verify the device state. Try again.</string>
+    <string name="removal_busy">Another check is in progress. Try again when it finishes.</string>
+    <string name="removal_entry">%1$s — %2$s</string>
+    <string name="removal_bluetooth">Bluetooth restriction</string>
+    <string name="removal_camera">Camera restriction</string>
+    <string name="removal_microphone">Microphone restriction</string>
+    <string name="removal_location">Location restriction</string>
+    <string name="removal_wifi">Wi-Fi restriction</string>
+    <string name="removal_chrome">Chrome configuration</string>
+    <string name="removal_cover">Cover Mode or launcher change</string>
+    <string name="removal_connect">Managed Bluetooth permission</string>
+    <string name="removal_active">active</string>
+    <string name="removal_inactive">inactive</string>
+    <string name="removal_temporary">temporary exception</string>
+    <string name="removal_unknown">unknown</string>
+    <string name="removal_unsupported">not supported</string>
+    <string name="removal_permissions">Granted runtime permissions</string>
+    <string name="removal_none">None</string>
+    <string name="removal_unsupported_policy">Some owner restrictions could not be identified.</string>
+</resources>

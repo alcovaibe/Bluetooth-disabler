@@ -14,6 +14,14 @@ class CoverModeStore(context: Context) {
         return CoverMode.entries.firstOrNull { it.name == stored } ?: CoverMode.DEFAULT
     }
 
+    /** Do not silently interpret an unknown mode as DEFAULT or read private rollback contents. */
+    internal fun hasCoverOrTransition(): Boolean {
+        val active = preferences.getString(KEY_ACTIVE_MODE, null)?.let { CoverMode.valueOf(it) }
+        val pending = preferences.getString(KEY_PENDING_MODE, null)?.let { CoverMode.valueOf(it) }
+        check(pending != null || !preferences.contains(KEY_ROLLBACK))
+        return pending != null || (active != null && active != CoverMode.DEFAULT)
+    }
+
     fun setActiveMode(mode: CoverMode) {
         check(
             preferences.edit()

@@ -38,7 +38,6 @@ class DeviceOwnerVerificationInstrumentedTest {
         var current = initial
         var checks = 0
         var backs = 0
-        val messages = mutableListOf<String>()
         val visible = mutableStateOf(true)
         val status = object : DeviceOwnerStatus {
             override fun isDeviceOwner(): Boolean {
@@ -58,7 +57,6 @@ class DeviceOwnerVerificationInstrumentedTest {
                         DeviceOwnerVerificationScreen(
                             onBack = { backs++; visible.value = false },
                             deviceOwnerStatus = status,
-                            showToast = { _, message -> messages.add(message) },
                         )
                     }
                 }
@@ -102,15 +100,21 @@ class DeviceOwnerVerificationInstrumentedTest {
             compose.runOnIdle { assertEquals(3, checks) }
         }
 
-        val readsBeforeToast = if (initial) 1 else 3
+        val readsBeforeWizard = if (initial) 1 else 3
         compose.onNodeWithTag("owner_verification_remove").performClick()
-        assertStatus(true)
+        compose.onNodeWithTag("removal_wizard").assertIsDisplayed()
+        compose.onNodeWithTag("device_owner_verification_screen").assertDoesNotExist()
         compose.runOnIdle {
-            assertEquals(listOf(localized.getString(R.string.owner_verification_remove_pending)), messages)
-            assertEquals(readsBeforeToast, checks)
+            assertEquals(readsBeforeWizard + 1, checks)
             assertTrue(current)
+            compose.activity.onBackPressedDispatcher.onBackPressed()
         }
-        // Reopening reads the platform again; the placeholder never changes ownership.
+        assertStatus(true)
+        compose.runOnIdle { assertEquals(readsBeforeWizard + 2, checks); current = false }
+        // A stale row cannot open the wizard after external removal.
+        compose.onNodeWithTag("owner_verification_remove").performScrollTo().performClick()
+        compose.onNodeWithTag("removal_wizard").assertDoesNotExist()
+        assertStatus(false)
         compose.onNodeWithTag("owner_verification_back").performClick()
         compose.runOnIdle {
             assertEquals(1, backs)
@@ -118,7 +122,7 @@ class DeviceOwnerVerificationInstrumentedTest {
             visible.value = true
         }
         assertStatus(false)
-        compose.runOnIdle { assertEquals(readsBeforeToast + 1, checks) }
+        compose.runOnIdle { assertEquals(readsBeforeWizard + 4, checks) }
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.runOnIdle { assertEquals(2, backs) }
     }

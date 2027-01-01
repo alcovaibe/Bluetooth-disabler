@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="removal_step">Шаг %1$d из 3</string>
+    <string name="removal_preview">В этой версии можно только проверить готовность. Полномочия ДО, ограничения и разрешения останутся без изменений.</string>
+    <string name="removal_reading">Проверяем устройство и политики приложения…</string>
+    <string name="removal_review">Проверьте политики и разрешения Bluetooth Disable</string>
+    <string name="removal_manual">Можно вернуться и самостоятельно отключить активные блокировки. На следующем шаге Android попросит подтвердить личность.</string>
+    <string name="removal_identify">Подтвердить личность</string>
+    <string name="removal_waiting">Подтвердите личность в системном окне Android.</string>
+    <string name="removal_failed_auth">Проверка отменена или недоступна. Проверьте блокировку экрана и повторите попытку. На Android 8–10 после разблокировки подождите хотя бы пять секунд.</string>
+    <string name="removal_settings">Открыть настройки безопасности</string>
+    <string name="removal_settings_error">Откройте раздел безопасности в настройках Android вручную.</string>
+    <string name="removal_confirmation">Подтвердите проверку готовности</string>
+    <string name="removal_consequences">При реальном снятии ДО приложение отключит свои ограничения и отзовёт доступные для отзыва разрешения. Данные и настройки сохранятся. Ограничения других администраторов могут остаться. После начала снятия ДО отмена невозможна. Для возврата полномочий потребуется повторное назначение.</string>
+    <string name="removal_expiry">Подтвердите действие в течение 60 секунд после проверки личности. При выходе из приложения подтверждение утратит силу.</string>
+    <string name="removal_check">Только проверить готовность</string>
+    <string name="removal_checking">Проверяем, не изменилось ли состояние устройства…</string>
+    <string name="removal_complete">Проверка завершена. Полномочия ДО сохранены. Политики и разрешения не изменились.</string>
+    <string name="removal_done">Готово</string>
+    <string name="removal_exit">Отмена</string>
+    <string name="removal_expired">Проверка прервана или срок подтверждения истёк. Начните заново.</string>
+    <string name="removal_unassigned">У Bluetooth Disable больше нет полномочий ДО.</string>
+    <string name="removal_blocked">Некоторые настройки изменились или их не удалось проверить. Для продолжения повторите проверку.</string>
+    <string name="removal_log_error">Не удалось проверить или сохранить локальный журнал. Проверка остановлена.</string>
+    <string name="removal_failed">Не удалось проверить состояние устройства. Повторите попытку.</string>
+    <string name="removal_busy">Уже идёт другая проверка. Повторите попытку после её завершения.</string>
+    <string name="removal_entry">%1$s — %2$s</string>
+    <string name="removal_bluetooth">Блокировка Bluetooth</string>
+    <string name="removal_camera">Блокировка камеры</string>
+    <string name="removal_microphone">Блокировка микрофона</string>
+    <string name="removal_location">Блокировка геолокации</string>
+    <string name="removal_wifi">Блокировка Wi-Fi</string>
+    <string name="removal_chrome">Настройки блокировки в Chrome</string>
+    <string name="removal_cover">Режим маскировки или изменение значка</string>
+    <string name="removal_connect">Управляемое разрешение Bluetooth</string>
+    <string name="removal_active">активно</string>
+    <string name="removal_inactive">неактивно</string>
+    <string name="removal_temporary">временное исключение</string>
+    <string name="removal_unknown">неизвестно</string>
+    <string name="removal_unsupported">не поддерживается</string>
+    <string name="removal_permissions">Выданные разрешения приложения</string>
+    <string name="removal_none">Нет</string>
+    <string name="removal_unsupported_policy">Не удалось определить все ограничения владельца устройства.</string>
+</resources>

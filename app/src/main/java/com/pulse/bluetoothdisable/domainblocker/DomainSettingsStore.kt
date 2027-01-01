@@ -7,6 +7,8 @@ import android.util.AtomicFile
 import android.util.Base64
 import java.io.File
 import java.io.FileNotFoundException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -37,6 +39,20 @@ internal class DomainSettingsStore(context: Context) {
             if (file.baseFile.exists()) throw error
             return DomainSettings()
         }
+        return decode(bytes)
+    }
+
+    /** AtomicFile.openRead can repair interrupted writes. Diagnostics must leave them untouched. */
+    fun inspect(): DomainSettings {
+        val base = file.baseFile.toPath()
+        check(Files.notExists(base.resolveSibling("${base.fileName}.bak"), NOFOLLOW_LINKS))
+        check(Files.notExists(base.resolveSibling("${base.fileName}.new"), NOFOLLOW_LINKS))
+        if (Files.notExists(base, NOFOLLOW_LINKS)) return DomainSettings()
+        check(Files.isRegularFile(base, NOFOLLOW_LINKS))
+        return decode(Files.readAllBytes(base))
+    }
+
+    private fun decode(bytes: ByteArray): DomainSettings {
         val envelope = JSONObject(String(bytes, Charsets.UTF_8))
         require(envelope.getInt("version") == 1)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

@@ -55,7 +55,6 @@
     <string name="owner_verification_not_assigned_message">Приложение не назначено владельцем устройства</string>
     <string name="owner_verification_refresh">Проверить снова</string>
     <string name="owner_verification_remove">Снять полномочия ДО</string>
-    <string name="owner_verification_remove_pending">Снятие полномочий ДО пока недоступно</string>
     <string name="troubleshooting_placeholder_question">Вопрос %1$d</string>
     <string name="troubleshooting_placeholder_answer">Краткий ответ появится после подключения конфигурации.</string>
     <string name="troubleshooting_empty">Вопросы пока недоступны.</string>
