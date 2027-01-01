@@ -2,26 +2,44 @@ package com.pulse.bluetoothdisable.ui
 
 import android.widget.ImageView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 
@@ -31,24 +49,79 @@ fun LauncherIconSelectionDialog(
     onStyleSelected: (LauncherStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    CoverSetupSheet(
-        onDismiss = onDismiss, busy = false,
-        confirmLabel = null, confirmEnabled = false, onConfirm = {},
-        testTag = "cover_mode_picker", actionTagPrefix = "cover_mode_picker", showConfirm = false,
+    // Restore the 1.6.4 picker layout; the newer setup and recovery sheets stay unchanged.
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
     ) {
-        CoverSetupIcon(Icons.Rounded.Apps)
-        Text(stringResource(R.string.change_launcher_icon_title),
-            style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (style in LauncherStyle.entries) {
-                val label = when (style) {
-                    LauncherStyle.DEFAULT -> R.string.launcher_option_default
-                    LauncherStyle.CALCULATOR -> R.string.launcher_name_calculator
-                    LauncherStyle.NOTES -> R.string.launcher_name_notes
-                    LauncherStyle.CALENDAR -> R.string.launcher_name_calendar
-                    LauncherStyle.GALLERY -> R.string.launcher_name_gallery
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Box(
+                Modifier.matchParentSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    )
+                    .clearAndSetSemantics { },
+            )
+            Surface(
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().testTag("cover_mode_picker"),
+                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(24.dp)
+                        .fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.change_launcher_icon_title),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(bottom = 20.dp).testTag("cover_mode_picker_title"),
+                    )
+
+                    Column(Modifier.fillMaxWidth().selectableGroup()) {
+                        for (style in LauncherStyle.entries) {
+                            val label = when (style) {
+                                LauncherStyle.DEFAULT -> R.string.launcher_option_default
+                                LauncherStyle.CALCULATOR -> R.string.launcher_name_calculator
+                                LauncherStyle.NOTES -> R.string.launcher_name_notes
+                                LauncherStyle.CALENDAR -> R.string.launcher_name_calendar
+                                LauncherStyle.GALLERY -> R.string.launcher_name_gallery
+                            }
+                            LauncherOptionCard(style, style == selectedStyle, stringResource(label)) {
+                                onStyleSelected(style)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onDismiss, modifier = Modifier.testTag("cover_mode_picker_cancel")) {
+                            Text(
+                                text = stringResource(R.string.cancel),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                            )
+                        }
+                    }
                 }
-                LauncherOptionCard(style, style == selectedStyle, stringResource(label)) { onStyleSelected(style) }
             }
         }
     }
@@ -64,6 +137,7 @@ private fun LauncherOptionCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(bottom = 10.dp)
             .testTag("cover_option_${style.preferenceValue}")
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
@@ -75,7 +149,7 @@ private fun LauncherOptionCard(
                 MaterialTheme.colorScheme.outlineVariant
             },
         ),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -114,6 +188,6 @@ private fun LauncherOptionIcon(style: LauncherStyle) {
             }
         },
         update = { imageView -> imageView.setImageResource(iconResource) },
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(56.dp),
     )
 }
