@@ -91,6 +91,24 @@ class WorkflowConcurrencyTests(unittest.TestCase):
         self.assertIn("if: always()", workflow)
 
 
+class CodeQLConfigurationTests(unittest.TestCase):
+    def test_both_platforms_keep_extended_queries_manual_build_and_stable_categories(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/codeql.yml").read_text()
+        android, windows = workflow.split("  analyze:\n", 1)[1].split("  windows:\n", 1)
+        for job, language in ((android, "java-kotlin"), (windows, "csharp")):
+            with self.subTest(language=language):
+                self.assertIn(f"languages: {language}", job)
+                self.assertIn("build-mode: manual", job)
+                self.assertIn("queries: security-and-quality", job)
+                self.assertIn(f"category: /language:{language}", job)
+                self.assertIn("persist-credentials: false", job)
+                self.assertIn("security-events: write", job)
+                self.assertNotIn("continue-on-error:", job)
+                self.assertNotIn("disable-default-queries:", job)
+                self.assertNotIn("paths-ignore:", job)
+        self.assertEqual(ci_changes.classify([".github/workflows/codeql.yml"]), (True, True))
+
+
 class ReleaseTagTests(unittest.TestCase):
     def test_release_workflows_accept_two_to_six_numeric_components(self):
         root = Path(__file__).resolve().parents[1] / ".github/workflows"

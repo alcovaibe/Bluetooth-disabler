@@ -26,7 +26,7 @@ jobs:
     name: Analyze Android
     if: inputs.android
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       security-events: write
       packages: read
@@ -66,6 +66,8 @@ jobs:
         with:
           languages: java-kotlin
           build-mode: manual
+          # Includes the extended security suite and maintainability/reliability queries.
+          queries: security-and-quality
       - name: Build Android for CodeQL
         run: |
           chmod +x gradlew
@@ -78,7 +80,7 @@ jobs:
     name: Analyze Windows C#
     if: inputs.windows
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       security-events: write
       packages: read
@@ -100,6 +102,8 @@ jobs:
         with:
           languages: csharp
           build-mode: manual
+          # Includes the extended security suite and maintainability/reliability queries.
+          queries: security-and-quality
       - name: Restore and build Windows for CodeQL
         run: |
           dotnet restore BluetoothDisable.sln -p:Configuration=Release -p:Platform=x64 -p:AppxPackageSigningEnabled=false -p:GenerateAppxPackageOnBuild=false
