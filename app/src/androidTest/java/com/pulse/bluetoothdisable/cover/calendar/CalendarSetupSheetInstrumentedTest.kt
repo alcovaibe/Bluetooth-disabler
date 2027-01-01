@@ -72,12 +72,18 @@ class CalendarSetupActivityInstrumentedTest {
 
             // The input remains a password field even while revealed, so the Password
             // semantics key cannot tell us whether the glyphs have actually been masked.
-            visibility.performClick()
+            // Test the actual toggle action, not emulator touch routing while the IME has focus.
+            fun toggleVisibility() {
+                visibility.performScrollTo().assertIsDisplayed().assertIsEnabled()
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitForIdle()
+            }
+            toggleVisibility()
             assertRenderedPhrase(phrase, secret)
-            visibility.performClick()
+            toggleVisibility()
             phrase.assert(masked)
             assertRenderedPhrase(phrase, bullets)
-            visibility.performClick()
+            toggleVisibility()
             assertRenderedPhrase(phrase, secret)
 
             scenario.moveToState(Lifecycle.State.CREATED)
