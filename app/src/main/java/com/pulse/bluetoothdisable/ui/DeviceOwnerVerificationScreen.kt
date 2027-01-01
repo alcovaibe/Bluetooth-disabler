@@ -1,5 +1,7 @@
 package com.pulse.bluetoothdisable.ui
 
+import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -11,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RemoveModerator
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -47,18 +51,24 @@ import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 internal fun DeviceOwnerVerificationScreen(
     onBack: () -> Unit,
     deviceOwnerStatus: DeviceOwnerStatus? = null,
+    showToast: (Context, String) -> Unit = { context, message ->
+        Toast.makeText(context.applicationContext, message, Toast.LENGTH_SHORT).show()
+    },
 ) {
     val context = LocalContext.current
     val status = remember(context, deviceOwnerStatus) {
         deviceOwnerStatus ?: DeviceOwnerManager(context)
     }
     var assigned by remember(status) { mutableStateOf(status.isDeviceOwner()) }
+    val removalPending = stringResource(R.string.owner_verification_remove_pending)
 
     BackHandler(onBack = onBack)
     DeviceOwnerVerificationContent(
         assigned = assigned,
         onBack = onBack,
         onRefresh = { assigned = status.isDeviceOwner() },
+        // Placeholder only: no policy, administration or ownership changes.
+        onRemove = { showToast(context, removalPending) },
     )
 }
 
@@ -67,13 +77,13 @@ private fun DeviceOwnerVerificationContent(
     assigned: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     // Follow the app-selected theme (which may differ from the system theme).
     val dark = scheme.background.luminance() < 0.5f
     val background = if (dark) Color.Black else Color(0xFFF6F6F8)
     val card = if (dark) scheme.surfaceContainer else Color(0xFFEEEEF1)
-    val button = if (dark) Color(0xFF424242) else Color(0xFFDFDFE3)
 
     Surface(
         modifier = Modifier.fillMaxSize().testTag("device_owner_verification_screen"),
@@ -96,8 +106,7 @@ private fun DeviceOwnerVerificationContent(
                 )
             }
 
-            // Keep the action anchored below the scrollable result, even if larger
-            // accessibility fonts or a short viewport require scrolling the card.
+            // Keep the status and its single action together in the scrollable content.
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth()
                     .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
@@ -141,26 +150,24 @@ private fun DeviceOwnerVerificationContent(
                         )
                     }
                 }
-            }
-
-            Button(
-                onClick = onRefresh,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .heightIn(min = 56.dp).testTag("owner_verification_refresh"),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = button, contentColor = scheme.onBackground,
-                ),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    stringResource(R.string.owner_verification_refresh),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
+                Spacer(Modifier.height(16.dp))
+                SettingsMenuCard {
+                    if (assigned) {
+                        SettingsMenuRow(
+                            rememberVectorPainter(Icons.Default.RemoveModerator),
+                            stringResource(R.string.owner_verification_remove),
+                            "owner_verification_remove",
+                            onClick = onRemove,
+                        )
+                    } else {
+                        SettingsMenuRow(
+                            rememberVectorPainter(Icons.Default.Refresh),
+                            stringResource(R.string.owner_verification_refresh),
+                            "owner_verification_refresh",
+                            onClick = onRefresh,
+                        )
+                    }
+                }
             }
         }
     }
@@ -235,6 +242,6 @@ private fun NotAssignedDarkPreview() = VerificationPreview(false, true)
 @Composable
 private fun VerificationPreview(assigned: Boolean, dark: Boolean) {
     BluetoothDisableTheme(darkTheme = dark) {
-        DeviceOwnerVerificationContent(assigned = assigned, onBack = {}, onRefresh = {})
+        DeviceOwnerVerificationContent(assigned = assigned, onBack = {}, onRefresh = {}, onRemove = {})
     }
 }

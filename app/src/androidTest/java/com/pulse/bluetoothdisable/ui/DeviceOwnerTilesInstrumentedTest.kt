@@ -354,7 +354,9 @@ class DeviceOwnerTilesInstrumentedTest {
             .assertTextContains(localized.getString(R.string.guide_verify)).performClick()
         compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
         compose.onNodeWithTag("provisioning_guide_screen").assertDoesNotExist()
-        compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed().performClick()
+        // Verification reads real platform ownership, independently of the mocked home state.
+        compose.onAllNodes(hasTestTag("owner_verification_refresh") or hasTestTag("owner_verification_remove"))
+            .assertCountEquals(1)
         compose.onNodeWithTag("owner_verification_back").performClick()
         compose.onNodeWithTag("about_app_screen").assertIsDisplayed()
         compose.onNodeWithTag("about_back").performClick()
