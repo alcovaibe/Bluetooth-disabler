@@ -227,10 +227,13 @@ class CalendarCoverInstrumentedTest {
                 assertEquals("Draft title", editor.title)
             }
             compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextReplacement("Changed again")
-            compose.onNodeWithTag("calendar_discard").performScrollTo().performClick()
-            waitForCalendarTag("calendar_discard_confirm")
             // This test checks persistence, not touch routing between dialog windows.
-            // The API 37.2 emulator can reject injected touches while the IME/dialog focus changes.
+            // Avoid injected touches while the IME/dialog focus changes (known issue on API 37.2).
+            // Invoke both real button actions through semantics; still require the confirmation UI.
+            compose.onNodeWithTag("calendar_discard").performScrollTo()
+                .assertIsDisplayed().assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            waitForCalendarTag("calendar_discard_confirm")
             compose.onNodeWithTag("calendar_discard_confirm").assertIsDisplayed().assertIsEnabled()
                 .performSemanticsAction(SemanticsActions.OnClick)
             waitForCalendarTag("calendar_note_text", present = false)
