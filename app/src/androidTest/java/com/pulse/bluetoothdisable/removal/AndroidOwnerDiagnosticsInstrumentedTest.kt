@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import com.pulse.bluetoothdisable.cover.CoverModeStore
 import com.pulse.bluetoothdisable.domainblocker.DomainSettingsStore
@@ -21,6 +22,22 @@ import org.junit.Test
 
 class AndroidOwnerDiagnosticsInstrumentedTest {
     private val app = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test fun typedRestrictionReadAcceptsOnlyBooleanEntries() {
+        val restrictions = Bundle().apply {
+            putBoolean("active", true)
+            putBoolean("inactive", false)
+        }
+        assertEquals(setOf("active"), enabledOwnerRestrictionKeys(restrictions))
+        assertEquals(emptySet<String>(), enabledOwnerRestrictionKeys(Bundle()))
+        for (invalid in listOf(
+            Bundle().apply { putString("invalid", "false") },
+            Bundle().apply { putInt("invalid", 0) },
+            Bundle().apply { putString("invalid", null) },
+        )) {
+            assertTrue(runCatching { enabledOwnerRestrictionKeys(invalid) }.isFailure)
+        }
+    }
 
     @Test fun inspectionReadsCurrentGrantsWithoutProvisioningOrGranting() {
         val dpm = app.getSystemService(DevicePolicyManager::class.java)

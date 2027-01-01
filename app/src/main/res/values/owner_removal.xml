@@ -7,7 +7,7 @@
     <string name="removal_manual">You can go back and disable active restrictions yourself. The next step uses Android to verify your identity.</string>
     <string name="removal_identify">Verify identity</string>
     <string name="removal_waiting">Complete verification in the Android system prompt.</string>
-    <string name="removal_failed_auth">Verification was cancelled or could not be completed. Check your screen lock and try again. On Android 8–10, wait at least five seconds after unlocking.</string>
+    <string name="removal_failed_auth">Verification was cancelled or could not be completed. Check your screen lock and try again. On Android 8–10, this check requires enrolled strong biometrics. A PIN, pattern or password alone cannot authorize it.</string>
     <string name="removal_settings">Open security settings</string>
     <string name="removal_settings_error">Open the security section in Android settings manually.</string>
     <string name="removal_confirmation">Confirm the readiness check</string>

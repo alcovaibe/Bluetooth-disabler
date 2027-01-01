@@ -5,12 +5,12 @@ import java.security.Signature
 
 /**
  * One attempt, including the exact Signature handed to BiometricPrompt.
- * For API 26–29 system credentials the signer can only be opened after RESULT_OK.
+ * All supported versions require a non-null operation-bound CryptoObject.
  */
 internal class OwnerRemovalProof(
     challenge: ByteArray,
     private val publicKey: PublicKey,
-    private val expectedSigner: Signature?,
+    private val expectedSigner: Signature,
 ) {
     private var payload: ByteArray? = null
 
@@ -24,7 +24,7 @@ internal class OwnerRemovalProof(
         val message = payload ?: return false
         payload = null
         return try {
-            if (signer == null || (expectedSigner != null && signer !== expectedSigner)) return false
+            if (signer == null || signer !== expectedSigner) return false
             val verifier = Signature.getInstance(ALGORITHM)
             verifier.initVerify(publicKey)
             verifier.update(message)

@@ -20,6 +20,7 @@ internal class OwnerRemovalCoordinator(
     companion object {
         const val AUTH_WINDOW_MS = 60_000L
         private val executing = AtomicReference<OwnerRemovalCoordinator?>()
+        private val challengeRandom = SecureRandom()
     }
 
     private val id = UUID.randomUUID().toString()
@@ -81,7 +82,7 @@ internal class OwnerRemovalCoordinator(
         val started = try {
             val hash = MessageDigest.getInstance("SHA-256")
             hash.update("BluetoothDisable/DeviceOwnerRemoval/v1/$id".toByteArray())
-            auth.authenticate(hash.digest(ByteArray(32).also { SecureRandom().nextBytes(it) }), ::complete)
+            auth.authenticate(hash.digest(ByteArray(32).also { challengeRandom.nextBytes(it) }), ::complete)
         } catch (_: Exception) {
             false
         }

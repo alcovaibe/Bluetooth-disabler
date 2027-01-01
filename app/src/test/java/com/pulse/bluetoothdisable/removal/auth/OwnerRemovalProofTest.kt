@@ -82,13 +82,14 @@ class OwnerRemovalProofTest {
     }
 
     @Test
-    fun credentialProofRequiresTheKeyForThisAttempt() {
-        val first = OwnerRemovalProof(challenge, pair.public, null)
-        assertFalse(first.consume(newSigner(newPair()), ::sign))
-        assertFalse(first.consume(signer, ::sign))
-        val next = OwnerRemovalProof(challenge, pair.public, null)
-        assertTrue(next.consume(signer, ::sign))
+    fun aSuccessfulCallbackWithoutTheOriginalSignerCannotAuthorize() {
+        val missing = proof()
+        assertFalse(missing.consume(null, ::sign))
+        assertFalse(missing.consume(signer, ::sign))
+        val nextSigner = newSigner(pair)
+        val next = OwnerRemovalProof(challenge, pair.public, nextSigner)
         assertFalse(next.consume(signer, ::sign))
+        assertFalse(next.consume(nextSigner, ::sign))
     }
 
     @Test

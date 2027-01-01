@@ -109,15 +109,9 @@ internal class AndroidOwnerDiagnostics(context: Context) : OwnerDiagnostics {
     }
 
     private fun ownedRestrictions() = buildSet {
-        addAll(enabledKeys(dpm.getUserRestrictions(admin)))
+        addAll(enabledOwnerRestrictionKeys(dpm.getUserRestrictions(admin)))
         // For target SDK 34+ local and global policies must be queried separately.
-        if (Build.VERSION.SDK_INT >= 34) addAll(enabledKeys(dpm.getUserRestrictionsGlobally()))
-    }
-
-    @Suppress("DEPRECATION")
-    private fun enabledKeys(bundle: Bundle) = bundle.keySet().filter { key ->
-        // Bundle.getBoolean silently defaults malformed entries to false.
-        bundle.get(key) as Boolean
+        if (Build.VERSION.SDK_INT >= 34) addAll(enabledOwnerRestrictionKeys(dpm.getUserRestrictionsGlobally()))
     }
 
     @Suppress("DEPRECATION")
@@ -168,3 +162,11 @@ private inline fun <T> readOrNull(read: () -> T): T? = try {
     // Report unreadable state without logging domain names, private data or platform errors.
     null
 }
+
+/** A missing, null or wrongly typed value is unknown, not a confirmed false restriction. */
+internal fun enabledOwnerRestrictionKeys(bundle: Bundle): Set<String> =
+    bundle.keySet().filterTo(mutableSetOf()) { key ->
+        val value = bundle.getBoolean(key, false)
+        check(value == bundle.getBoolean(key, true)) { "Unreadable owner restriction" }
+        value
+    }

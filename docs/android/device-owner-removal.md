@@ -16,7 +16,9 @@ it into an actual removal. Existing controls elsewhere continue to work.
 
 1. `AndroidOwnerDiagnostics` checks assignment and the app's active admin, reads
    owner-specific restrictions (including the separate global bundle on API 34+)
-   and checks assignment again. Effective state alone never proves ownership.
+   and checks assignment again. Every restriction value must be a Boolean.
+   Typed reads with opposite defaults distinguish valid false values from malformed
+   or missing data without the deprecated generic Bundle accessor. Effective state alone never proves ownership.
    Known restrictions cover Bluetooth, camera, microphone, location and Wi-Fi.
    A pending microphone exception is not automatically restored. The Chrome
    configuration and ownership journal are read without repairing incomplete
@@ -33,15 +35,20 @@ it into an actual removal. Existing controls elsewhere continue to work.
    requests a fresh 32-byte challenge bound to purpose and operation UUID.
    The adapter checks a signature using the public key for a new Android Keystore
    signing key. Cover Mode keys and credentials are never reused. API 30+ requests
-   strong biometrics or system credentials per use. On API 26–29, use strong
-   biometrics or a separate system credential prompt with a five-second key
-   window. A key already usable before that prompt is rejected. Wait five seconds
-   after a recent unlock and retry. Unsupported configurations fail closed.
+   strong biometrics or system credentials per use. API 26–29 supports strong
+   biometrics for operation-bound cryptography; the documented default for an
+   authentication-required Keystore key is authorization for each use. The
+   previous five-second credential window is removed because it permits key use
+   after a device unlock outside the particular cryptographic operation.
+   On Android 8–10 a PIN, password or pattern alone is insufficient for this
+   wizard. With no supported enrolled strong biometric, diagnosis remains
+   available but confirmation is blocked. Other app functions and the minimum
+   API level are unchanged. No credential-only or callback-only fallback exists.
 4. Only a verified attempt can reach explicit confirmation. The coordinator
    consumes its in-memory grant once, within 60 seconds of verification on
    elapsed realtime. Pausing after verification, closing or recreating the
-   wizard invalidates the grant. Returning from a system credential prompt still
-   requires its cryptographic result. A new attempt starts with diagnostics.
+   wizard invalidates the grant. Every accepted prompt result must provide the
+   original non-null cryptographic signer. A new attempt starts with diagnostics.
 5. The coordinator serializes confirmation across sessions, re-reads the
    inventory on an IO worker and compares it with the original snapshot. A
    concurrent change stops the preview. This is not a global lock on tiles,

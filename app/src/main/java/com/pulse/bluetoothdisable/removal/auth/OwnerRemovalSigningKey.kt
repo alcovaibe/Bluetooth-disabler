@@ -3,7 +3,6 @@ package com.pulse.bluetoothdisable.removal.auth
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -23,20 +22,11 @@ internal class OwnerRemovalSigningKey private constructor(
         initSign(pair.private)
     }
 
-    /** Do not accept a recent screen unlock as authorization for this request. */
-    fun requiresFreshCredential(): Boolean = try {
-        newSigner()
-        false
-    } catch (_: UserNotAuthenticatedException) {
-        true
-    }
-
     fun delete() = release(alias)
 
     companion object {
         private const val PROVIDER = "AndroidKeyStore"
         private const val PREFIX = "owner_removal_sign_v1_"
-        private const val LEGACY_WINDOW_SECONDS = 5
         private val ownedAlias = Regex("${PREFIX}[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
         private val live = mutableSetOf<String>()
         private var sweepPending = true
@@ -66,8 +56,7 @@ internal class OwnerRemovalSigningKey private constructor(
         }
 
         @Synchronized
-        fun create(legacyCredential: Boolean): OwnerRemovalSigningKey {
-            require(!legacyCredential || Build.VERSION.SDK_INT < 30)
+        fun create(): OwnerRemovalSigningKey {
             sweepOrphans()
             val alias = PREFIX + UUID.randomUUID()
             try {
@@ -82,12 +71,10 @@ internal class OwnerRemovalSigningKey private constructor(
                                 0,
                                 KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
                             )
-                        } else {
-                            @Suppress("DEPRECATION")
-                            setUserAuthenticationValidityDurationSeconds(
-                                if (legacyCredential) LEGACY_WINDOW_SECONDS else -1,
-                            )
                         }
+                        // API 26–29: setUserAuthenticationRequired(true) defaults
+                        // to authorization for each use. Never set a time window.
+                        // A credential alone cannot authorize this key on these APIs.
                     }
                     .build()
                 val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, PROVIDER)

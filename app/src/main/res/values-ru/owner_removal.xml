@@ -7,7 +7,7 @@
     <string name="removal_manual">Можно вернуться и самостоятельно отключить активные блокировки. На следующем шаге Android попросит подтвердить личность.</string>
     <string name="removal_identify">Подтвердить личность</string>
     <string name="removal_waiting">Подтвердите личность в системном окне Android.</string>
-    <string name="removal_failed_auth">Проверка отменена или недоступна. Проверьте блокировку экрана и повторите попытку. На Android 8–10 после разблокировки подождите хотя бы пять секунд.</string>
+    <string name="removal_failed_auth">Проверка отменена или недоступна. Проверьте блокировку экрана и повторите попытку. На Android 8–10 для проверки нужна настроенная сильная биометрия. Одного PIN-кода, пароля или графического ключа недостаточно.</string>
     <string name="removal_settings">Открыть настройки безопасности</string>
     <string name="removal_settings_error">Откройте раздел безопасности в настройках Android вручную.</string>
     <string name="removal_confirmation">Подтвердите проверку готовности</string>

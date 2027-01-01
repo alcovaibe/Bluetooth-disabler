@@ -22,7 +22,7 @@ class OwnerRemovalKeyInstrumentedTest {
         val credential = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
         // An emulator with no enrolled secure method may reject key generation itself.
         val key = try {
-            OwnerRemovalSigningKey.create(legacyCredential = false)
+            OwnerRemovalSigningKey.create()
         } catch (_: Exception) {
             assertFalse("Expected an auth-per-use signing key", available || (sdk >= 30 && credential))
             return

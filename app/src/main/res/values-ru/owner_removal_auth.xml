@@ -2,5 +2,5 @@
 <resources>
     <string name="owner_removal_auth_title">Снятие полномочий ДО</string>
     <string name="owner_removal_auth_description">Подтвердите личность, чтобы перейти к окончательному подтверждению. На этом шаге настройки не изменятся.</string>
-    <string name="owner_removal_auth_credential">Ввести PIN, пароль или графический ключ</string>
+    <string name="owner_removal_auth_cancel">Отмена</string>
 </resources>
