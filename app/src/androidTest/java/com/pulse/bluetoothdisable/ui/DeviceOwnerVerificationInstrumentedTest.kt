@@ -64,6 +64,10 @@ class DeviceOwnerVerificationInstrumentedTest {
                 .assertIsDisplayed().assertTextEquals(localized.getString(title))
             compose.onNodeWithTag("owner_verification_message").performScrollTo()
                 .assertIsDisplayed().assertTextEquals(localized.getString(message))
+            if (!assigned) {
+                compose.onNodeWithText("(Device Owner)", substring = true, useUnmergedTree = true)
+                    .assertDoesNotExist()
+            }
             compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed()
                 .assertTextContains(localized.getString(R.string.owner_verification_refresh))
         }

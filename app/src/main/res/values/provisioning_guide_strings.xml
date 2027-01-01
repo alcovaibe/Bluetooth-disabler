@@ -52,7 +52,7 @@
     <string name="owner_verification_assigned">Device Owner assigned</string>
     <string name="owner_verification_not_assigned">Device Owner not assigned</string>
     <string name="owner_verification_assigned_message">The app has been successfully assigned as the device owner</string>
-    <string name="owner_verification_not_assigned_message">This app has not been assigned as the device owner (Device Owner)</string>
+    <string name="owner_verification_not_assigned_message">This app has not been assigned as the device owner</string>
     <string name="owner_verification_refresh">Check again</string>
     <string name="troubleshooting_placeholder_question">Question %1$d</string>
     <string name="troubleshooting_placeholder_answer">The answer will appear after the content is connected.</string>

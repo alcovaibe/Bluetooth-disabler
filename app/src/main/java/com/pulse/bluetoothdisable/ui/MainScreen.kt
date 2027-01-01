@@ -113,6 +113,7 @@ fun MainScreen(
 ) {
     var showIconDialog by remember { mutableStateOf(false) }
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var ownerVerificationOpen by rememberSaveable { mutableStateOf(false) }
     var provisioningGuideOpen by rememberSaveable { mutableStateOf(false) }
     var settingsSheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
@@ -160,12 +161,17 @@ fun MainScreen(
         return
     }
 
+    if (ownerVerificationOpen) {
+        DeviceOwnerVerificationScreen(onBack = { ownerVerificationOpen = false })
+        return
+    }
+
     if (aboutOpen) {
         AboutAppScreen(
             appVersion = appVersion,
             selectedLanguage = selectedLanguage,
             onBack = { aboutOpen = false },
-            onProvisioningGuide = { provisioningGuideOpen = true },
+            onVerifyAssignment = { ownerVerificationOpen = true },
         )
         return
     }
@@ -435,6 +441,7 @@ fun MainScreen(
                         else android.widget.Toast.makeText(context, R.string.cover_mode_unavailable, android.widget.Toast.LENGTH_SHORT).show()
                     }
                     BottomDestination.UPDATES -> onCheckUpdates()
+                    BottomDestination.DEVICE_OWNER_SETUP -> provisioningGuideOpen = true
                 }
             },
         )

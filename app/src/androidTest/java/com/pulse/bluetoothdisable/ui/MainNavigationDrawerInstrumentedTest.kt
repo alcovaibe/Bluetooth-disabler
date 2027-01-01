@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.pulse.bluetoothdisable.domain.ProtectionState
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
@@ -19,7 +20,7 @@ import org.junit.Test
 class MainNavigationDrawerInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun hamburgerOpensFiveItemsAndClosesAfterSelection() {
+    @Test fun hamburgerOpensSixItemsAndClosesAfterSelection() {
         var updateChecks = 0
         compose.setContent {
             BluetoothDisableTheme {
@@ -52,10 +53,10 @@ class MainNavigationDrawerInstrumentedTest {
         compose.onNodeWithTag("main_navigation_drawer").assertIsDisplayed()
         compose.onNodeWithTag("main_navigation_drag_handle", useUnmergedTree = true).assertDoesNotExist()
         for (item in listOf("bottom_nav_theme", "bottom_nav_language", "bottom_nav_about",
-            "bottom_nav_cover_mode", "check_updates")) {
-            compose.onNodeWithTag(item).assertIsDisplayed()
+            "bottom_nav_cover_mode", "check_updates", "bottom_nav_device_owner_setup")) {
+            compose.onNodeWithTag(item).performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithTag("check_updates").performClick()
+        compose.onNodeWithTag("check_updates").performScrollTo().performClick()
         compose.onNodeWithTag("main_navigation_drawer").assertDoesNotExist()
         assertEquals(1, updateChecks)
         compose.onNodeWithTag("open_navigation_drawer").performClick()

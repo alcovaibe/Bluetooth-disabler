@@ -49,7 +49,6 @@ private val setupItems = listOf(
 private val informationItems = listOf(
     GuideItem("requirements", R.drawable.ic_guide_device, R.string.guide_requirements),
     GuideItem("troubleshooting", R.drawable.ic_guide_help, R.string.guide_troubleshooting),
-    GuideItem("verify", R.drawable.ic_guide_verify, R.string.guide_verify),
 )
 
 /** Offline setup guide with server-gated troubleshooting. */
@@ -66,7 +65,6 @@ internal fun ProvisioningGuideScreen(
     var adbOpen by rememberSaveable { mutableStateOf(false) }
     var qrOpen by rememberSaveable { mutableStateOf(false) }
     var requirementsOpen by rememberSaveable { mutableStateOf(false) }
-    var verificationOpen by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val language = LocalConfiguration.current.locales[0].language
     val comingSoon = stringResource(R.string.troubleshooting_coming_soon)
@@ -75,10 +73,6 @@ internal fun ProvisioningGuideScreen(
     val questions = troubleshootingQuestions
     if (questions != null) {
         TroubleshootingScreen(questions = questions, onBack = { troubleshootingQuestions = null })
-        return
-    }
-    if (verificationOpen) {
-        DeviceOwnerVerificationScreen(onBack = { verificationOpen = false })
         return
     }
     if (requirementsOpen) {
@@ -134,14 +128,13 @@ internal fun ProvisioningGuideScreen(
                 GuideCard(informationItems, "guide_information_card", checkingTroubleshooting) { item ->
                     when (item.tag) {
                         "requirements" -> requirementsOpen = true
-                        "verify" -> verificationOpen = true
                         "troubleshooting" -> {
                             if (!checkingTroubleshooting) {
                                 checkingTroubleshooting = true
                                 scope.launch {
                                     try {
                                         val result = fetchTroubleshooting(language)
-                                        if (!verificationOpen && !requirementsOpen && !qrOpen && !adbOpen) {
+                                        if (!requirementsOpen && !qrOpen && !adbOpen) {
                                             if (result == null) showToast(context, comingSoon)
                                             else troubleshootingQuestions = result
                                         }

@@ -327,6 +327,7 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithText(localized.getString(R.string.action_refresh)).assertDoesNotExist()
         compose.onNodeWithTag("open_provisioning_guide").performClick()
         compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_verify").assertDoesNotExist()
         compose.onNodeWithTag("guide_adb").performScrollTo().performClick()
         compose.onNodeWithTag("adb_guide_screen").assertIsDisplayed()
         compose.onNodeWithTag("adb_back").performClick()
@@ -336,14 +337,34 @@ class DeviceOwnerTilesInstrumentedTest {
         compose.onNodeWithTag("open_provisioning_guide").assertIsDisplayed()
     }
 
-    @Test fun aboutOpensSameGuideEvenWhenDeviceOwnerAndReturnsToAbout() {
-        render(mutableStateOf(ProtectionUiState(ProtectionState.READY, isDeviceOwner = true)))
+    @Test fun ownerCanVerifyFromAboutAndOpenSetupFromMenu() = verifyOwnerRoutes(true)
+
+    @Test fun nonOwnerCanVerifyFromAboutAndOpenSetupFromMenu() = verifyOwnerRoutes(false)
+
+    private fun verifyOwnerRoutes(assigned: Boolean) {
+        val state = if (assigned) ProtectionState.READY else ProtectionState.NOT_PROVISIONED
+        val localized = render(mutableStateOf(ProtectionUiState(state, isDeviceOwner = assigned)))
         compose.onNodeWithTag("open_navigation_drawer").performClick()
         compose.onNodeWithTag("bottom_nav_about").performClick()
-        compose.onNodeWithTag("about_open_provisioning_guide").performScrollTo().performClick()
-        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
-        compose.onNodeWithTag("guide_back").performClick()
+        compose.onNodeWithTag("about_open_owner_verification").performScrollTo()
+            .assertTextContains(localized.getString(R.string.guide_verify)).performClick()
+        compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
+        compose.onNodeWithTag("provisioning_guide_screen").assertDoesNotExist()
+        compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("owner_verification_back").performClick()
         compose.onNodeWithTag("about_app_screen").assertIsDisplayed()
+        compose.onNodeWithTag("about_back").performClick()
+        compose.onNodeWithTag("main_screen").assertIsDisplayed()
+
+        compose.onNodeWithTag("open_navigation_drawer").performClick()
+        compose.onNodeWithTag("bottom_nav_device_owner_setup").performScrollTo()
+            .assertIsDisplayed().assertTextContains(localized.getString(R.string.guide_title)).performClick()
+        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_verify").assertDoesNotExist()
+        compose.onNodeWithTag("device_owner_verification_screen").assertDoesNotExist()
+        compose.onNodeWithTag("guide_back").performClick()
+        compose.onNodeWithTag("main_screen").assertIsDisplayed()
+        compose.onNodeWithTag("main_navigation_drawer").assertDoesNotExist()
     }
 
     @Test fun nonOwnerCannotOpenCoverModeChooserOrEnableOwnerRedesign() {
@@ -368,6 +389,7 @@ class DeviceOwnerTilesInstrumentedTest {
         assertTrue(bounds.left >= screen.left && bounds.right <= screen.right)
         compose.onNodeWithTag("open_navigation_drawer").assertIsDisplayed().performClick()
         compose.onNodeWithTag("check_updates").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("bottom_nav_device_owner_setup").performScrollTo().assertIsDisplayed()
     }
 
     private fun tileColor(): Color {
