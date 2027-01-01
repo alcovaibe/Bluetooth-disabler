@@ -19,15 +19,18 @@ class LocalCalendarNotesRepository(context: Context) : CalendarNotesRepository {
     override fun save(date: LocalDate, text: String, id: String?): CalendarNote = synchronized(lock) {
         val existing = id?.let { noteId -> readNotes().firstOrNull { it.id == noteId } }
         require(id == null || existing != null)
-        saveNote(existing?.copy(date = date, text = text,
+        saveNote(existing?.copy(date = date, text = text, tags = CalendarNotePolicy.tagsAfterEdit(existing, text),
             styles = CalendarTextStyles.afterEdit(existing.text, text, existing.styles))
-            ?: CalendarNote("", date, text, 0, 0), create = id == null)
+            ?: CalendarNote("", date, text, 0, 0, tags = CalendarNotePolicy.tags(text)), create = id == null)
     }
 
     override fun saveNote(note: CalendarNote, create: Boolean): CalendarNote = synchronized(lock) {
         val notes = readNotes().toMutableList()
         val previous = if (create) null else notes.firstOrNull { it.id == note.id }
         require(create || previous != null)
+        if (!CalendarNotePolicy.validTime(note)) {
+            throw CalendarNoteValidationException(CalendarNotePolicy.Violation.INVALID_TIME)
+        }
         val normalized = CalendarNotePolicy.normalize(note.text)
         CalendarNotePolicy.validate(note.date, normalized, notes, previous?.id)?.let {
             throw CalendarNoteValidationException(it)

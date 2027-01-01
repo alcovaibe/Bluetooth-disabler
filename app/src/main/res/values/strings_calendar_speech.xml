@@ -1,0 +1,12 @@
+<resources>
+    <string name="calendar_speech_unavailable">Voice input is not available yet. You can type your note instead.</string>
+    <string name="calendar_speech_start">Dictate</string>
+    <string name="calendar_speech_download">Download</string>
+    <string name="calendar_speech_check">Check again</string>
+    <string name="calendar_speech_checking">Checking files on this device…</string>
+    <string name="calendar_speech_ready">Files are ready. The result will appear in the note body.</string>
+    <string name="calendar_speech_missing">Voice input requires a download to this device. Mobile data charges may apply.</string>
+    <string name="calendar_speech_progress">Downloaded %1$d%%</string>
+    <string name="calendar_speech_processing">Processing on this device…</string>
+    <string name="calendar_speech_error">The operation failed. Your note is unchanged.</string>
+</resources>

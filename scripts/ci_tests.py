@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -318,6 +319,128 @@ class AndroidInfrastructureTests(unittest.TestCase):
             self.assertNotIn("gradlew", matrix)
             for api in range(26, 37):
                 self.assertIn(f"api-level: {api}\n", matrix)
+
+    def test_device_requirements_verified_range_matches_both_android_matrices(self):
+        root = Path(__file__).resolve().parents[1]
+        requirements = (root / "app/src/main/java/com/pulse/bluetoothdisable/diagnostics/DeviceRequirements.kt").read_text()
+        gradle = (root / "app/build.gradle.kts").read_text()
+        last = re.search(r"\bLAST_VERIFIED_API\s*=\s*(\d+)\b", requirements)
+        minimum = re.search(r"\bminSdk\s*=\s*(\d+)\b", gradle)
+        self.assertIsNotNone(last, "DeviceRequirements must declare its last verified major API")
+        self.assertIsNotNone(minimum, "Gradle must declare minSdk")
+        expected = set(range(int(minimum.group(1)), int(last.group(1)) + 1))
+        self.assertTrue(expected, "The verified Android API range must not be empty")
+        # A minor SDK image such as '37.2' still reports SDK_INT == 37.
+        entry = re.compile(
+            r"^[ \t]*-[ \t]+api-level:[ \t]*(?P<quote>['\"]?)"
+            r"(?P<major>[0-9]+)(?:\.[0-9]+)?(?P=quote)[ \t]*(?:#.*)?$",
+            re.MULTILINE,
+        )
+        for filename in ("android-ci.yml", "android-full-compat.yml"):
+            with self.subTest(workflow=filename):
+                workflow = (root / ".github/workflows" / filename).read_text()
+                matrix = workflow.split("  instrumented-tests:\n", 1)[1].split("    steps:", 1)[0]
+                actual = {int(match.group("major")) for match in entry.finditer(matrix)}
+                self.assertSetEqual(
+                    expected, actual,
+                    f"{filename}: verify every major API from minSdk through LAST_VERIFIED_API; "
+                    "review the compatibility bound whenever the emulator matrix changes",
+                )
+
+
+class ScreenshotTransferTests(unittest.TestCase):
+    """Test transport handling without an Android emulator or real screenshots."""
+
+    def run_capture(self, mode):
+        script = Path(__file__).resolve().with_name("capture_about_previews.sh")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in (
+                "app/build/outputs/apk/debug/app-debug.apk",
+                "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+            ):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"mock apk")
+            adb = root / "adb"
+            adb.write_text(
+                """#!/usr/bin/env python3
+import os, struct, sys
+from pathlib import Path
+args = sys.argv[1:]
+mode = os.environ["MOCK_ADB_MODE"]
+with Path("adb-calls").open("a") as f:
+    f.write(("instrument" if args[:3] == ["shell", "am", "instrument"] else args[0]) + "\\n")
+if args[:3] == ["shell", "am", "instrument"]:
+    print("FAILURES!!!" if mode == "test-failure" else "OK (2 tests)")
+elif args[:3] == ["shell", "getprop", "sys.boot_completed"]:
+    print("1")
+elif args[0] == "exec-out":
+    counter = Path("pull-count")
+    count = int(counter.read_text()) + 1 if counter.exists() else 1
+    counter.write_text(str(count))
+    if mode == "offline" and count == 1 or mode == "always-offline":
+        print("error: device offline", file=sys.stderr)
+        sys.exit(255)
+    if mode == "permission":
+        print("run-as: permission denied", file=sys.stderr)
+        sys.exit(1)
+    if mode == "invalid":
+        sys.stdout.buffer.write(b"not a PNG")
+    else:
+        sys.stdout.buffer.write(b"\\x89PNG\\r\\n\\x1a\\n" + b"\\0" * 8 +
+                                struct.pack(">II", 1080, 2400) + b"\\0" * 4096)
+""",
+                encoding="utf-8",
+            )
+            adb.chmod(0o755)
+            env = dict(os.environ, MOCK_ADB_MODE=mode, PATH=f"{root}{os.pathsep}{os.environ['PATH']}")
+            result = subprocess.run(
+                ["bash", str(script), "--prebuilt"],
+                cwd=root, env=env, capture_output=True, text=True, timeout=30,
+            )
+            calls = (root / "adb-calls").read_text().splitlines()
+            images = list((root / "app/build/about-previews").glob("*.png"))
+            return result, calls, len(images)
+
+    def test_screenshot_workflow_builds_before_emulator(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/about-screen-screenshots.yml").read_text()
+        self.assertLess(workflow.index("run: ./gradlew assembleDebug assembleDebugAndroidTest"),
+                        workflow.index("uses: reactivecircus/android-emulator-runner"))
+        self.assertIn("capture_about_previews.sh --prebuilt", workflow)
+
+    def test_offline_transfer_recovers_without_rerunning_instrumentation(self):
+        result, calls, images = self.run_capture("offline")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(images, 11)
+        self.assertEqual(calls.count("exec-out"), 12)
+        self.assertEqual(calls.count("wait-for-device"), 1)
+        self.assertEqual(calls.count("install"), 2)
+        self.assertEqual(calls.count("instrument"), 1)
+        self.assertIn("ADB transfer interrupted", result.stderr)
+
+    def test_permanent_offline_is_bounded(self):
+        result, calls, images = self.run_capture("always-offline")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls.count("exec-out"), 3)
+        self.assertEqual(calls.count("wait-for-device"), 2)
+        self.assertEqual(images, 0)
+
+    def test_permission_error_and_invalid_png_remain_failures(self):
+        for mode, expected_pulls in (("permission", 1), ("invalid", 11)):
+            with self.subTest(mode=mode):
+                result, calls, _ = self.run_capture(mode)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(calls.count("exec-out"), expected_pulls)
+                self.assertEqual(calls.count("wait-for-device"), 0)
+
+    def test_failed_instrumentation_does_not_transfer_images(self):
+        result, calls, images = self.run_capture("test-failure")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("exec-out", calls)
+        self.assertEqual(calls.count("instrument"), 1)
+        self.assertEqual(images, 0)
 
 
 if __name__ == "__main__":

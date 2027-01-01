@@ -65,6 +65,17 @@ key and the shared SDK-backed verifier in `scripts/apk_certificates.py`.
 The public application ID, release name/code, and Device Owner requirement for
 Cover Mode are unchanged.
 
+The device compatibility screen uses the major platform API reported by
+`Build.VERSION.SDK_INT`. Android 17 reports API 37, including an API 37.2
+emulator image. The verified range is API 26–37. A regression test in
+`scripts/ci_tests.py` compares the app's `LAST_VERIFIED_API` and Gradle's
+`minSdk` against the instrumented-test matrices in both Android workflows,
+including quoted minor-version entries. When extending the matrix, review the
+bound and update the compatibility tests after validating the new API.
+Keep warnings for later unverified releases and for missing hardware; the
+Android 14 camera-specific warning is also unchanged. Emulator results do not
+guarantee that every OEM firmware permits Device Owner provisioning.
+
 ## Acceptance checks
 
 Run `python3 -m unittest discover -s scripts -p 'ci_tests.py'` and actionlint.
@@ -76,6 +87,17 @@ MSIX signing/install/update and real device mutation remain separate validation.
 PR #69 adds an earlier version of windows.yml. When incorporating this main
 commit into that branch, retain the reusable windows.yml from main so there is
 one dispatcher and no duplicate Windows runs.
+
+## About-screen screenshots
+
+The screenshot workflow builds both APKs before booting the Android 15 emulator
+and uses the prebuilt APKs for its two real screenshot tests. The emulator has
+3 GB RAM, consistent with the API 35 compatibility job. On ADB transport failure
+during PNG retrieval only, the script can wait for the device and boot completion
+and retry the transfer up to three attempts. Failed instrumentation, permanent
+disconnects, run-as permission errors and invalid PNGs still fail the workflow.
+The shell path is tested with a mock ADB in `scripts/ci_tests.py`; the real CI
+requires all eleven genuine device screenshots.
 
 ## CI artifact retention
 

@@ -20,8 +20,20 @@ class MicrophoneTileService : TileService() {
     private fun usable() = CallMicrophonePolicy.available(this) &&
         LauncherIconController(this).isExclusivelyEnabled(LauncherStyle.DEFAULT)
 
+    override fun onTileAdded() {
+        super.onTileAdded()
+        TileStateStore.setMicrophoneAdded(this, true)
+    }
+
+    override fun onTileRemoved() {
+        TileStateStore.setMicrophoneAdded(this, false)
+        super.onTileRemoved()
+    }
+
     override fun onStartListening() {
         super.onStartListening()
+        // Existing tiles do not receive onTileAdded again after an app update.
+        TileStateStore.setMicrophoneAdded(this, true)
         render()
     }
 

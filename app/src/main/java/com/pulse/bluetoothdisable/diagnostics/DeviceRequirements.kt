@@ -36,9 +36,9 @@ internal object DeviceRequirements {
         RequirementTool(Restriction.MICROPHONE, R.string.owner_microphone, 26, 26),
     )
 
-    // Keep in sync with the Android compatibility CI matrix; newer versions may work,
-    // but must not be reported as verified simply because their API is higher.
-    private const val LAST_VERIFIED_API = 36
+    // Android CI covers API 37.2; SDK_INT reports its major API (37).
+    // The CI infrastructure test checks this bound against both matrices.
+    private const val LAST_VERIFIED_API = 37
 
     fun releasedTools(): List<RequirementTool> =
         catalog.filter { it.restriction.visible }

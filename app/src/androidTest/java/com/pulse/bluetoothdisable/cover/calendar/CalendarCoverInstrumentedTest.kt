@@ -3,6 +3,7 @@ package com.pulse.bluetoothdisable.cover.calendar
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -79,6 +80,12 @@ class CalendarCoverInstrumentedTest {
         compose.onNodeWithTag("calendar_list").performScrollToNode(matcher)
     }
 
+    private fun waitForCalendarTag(tag: String, present: Boolean = true) {
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() == present
+        }
+    }
+
     @Test fun russianDarkCalendarActionsRemainAccessible() {
         val theme = ThemeManager.getSelectedTheme(context)
         try {
@@ -139,6 +146,7 @@ class CalendarCoverInstrumentedTest {
             scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
             scrollToCalendarItem(hasText("access note"))
             compose.onNodeWithText("Edit").performScrollTo().performClick()
+            waitForCalendarTag("calendar_note_text")
             assertEquals("access note", compose.onNodeWithTag("calendar_note_text")
                 .fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
             assertFalse(isMainResumed())
@@ -151,6 +159,83 @@ class CalendarCoverInstrumentedTest {
             compose.waitUntil(5_000) { repo.notes().isEmpty() }
             assertFalse(isMainResumed())
             assertEquals(CoverMode.CALENDAR, manager.activeMode())
+        }
+    }
+
+    @Test fun createReadEditAndDeleteFromViewerKeepsTitleTagsAndNoteIdentity() {
+        manager.activateCalendar(date, "access note")
+        val repository = LocalCalendarNotesRepository(context)
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(date) }
+            waitForCalendarTag("calendar_list")
+            compose.onNodeWithTag("calendar_add").performClick()
+            waitForCalendarTag("calendar_note_text")
+            compose.onNodeWithTag("calendar_note_title").performScrollTo().performTextInput("Planning")
+            compose.onNodeWithTag("calendar_note_save").assertIsNotEnabled()
+            compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextInput("Meet at noon #work")
+            compose.onNodeWithTag("calendar_note_save").performClick()
+            waitForCalendarTag("calendar_note_text", present = false)
+            val original = repository.notes().single()
+            assertEquals("Planning", original.title)
+            assertEquals(listOf("#work"), original.tags)
+            scrollToCalendarItem(hasText(original.text))
+            compose.onNodeWithText(original.text).performScrollTo().performClick()
+            waitForCalendarTag("calendar_note_view")
+            compose.onNodeWithTag("calendar_note_view").assertTextEquals(original.text)
+            compose.onNode(hasText("Planning") and hasAnyAncestor(isDialog())).assertExists()
+            compose.onNodeWithTag("calendar_view_edit").performClick()
+            waitForCalendarTag("calendar_note_text")
+            compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextReplacement("Now at one #team")
+            compose.onNodeWithTag("calendar_note_save").performClick()
+            waitForCalendarTag("calendar_note_text", present = false)
+            val updated = repository.notes().single()
+            assertEquals(original.id, updated.id)
+            assertEquals(original.createdAt, updated.createdAt)
+            assertEquals("Now at one #team", updated.text)
+            assertEquals(listOf("#team"), updated.tags)
+            assertNull(CalendarDraftStore(context).draft(date, original.id))
+            scrollToCalendarItem(hasText(updated.text))
+            compose.onNodeWithText(updated.text).performScrollTo().performClick()
+            waitForCalendarTag("calendar_view_delete")
+            compose.onNodeWithTag("calendar_view_delete").performClick()
+            compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+            compose.waitUntil(10_000) { repository.notes().isEmpty() }
+            waitForCalendarTag("calendar_note_view", present = false)
+            assertFalse(isMainResumed())
+        }
+    }
+
+    @Test fun editingMovedDraftPreservesPinAndCanDiscardWithoutChangingSavedNote() {
+        manager.activateCalendar(date, "access note")
+        val repository = LocalCalendarNotesRepository(context)
+        val drafts = CalendarDraftStore(context)
+        val note = repository.save(date, "Original")
+        drafts.putRich(date, note.id, "Pending", note.copy(title = "Draft title"))
+        val moved = repository.saveNote(note.copy(date = date.plusDays(2), isPinned = true))
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(moved.date) }
+            scrollToCalendarItem(hasText("Original"))
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
+            waitForCalendarTag("calendar_note_text")
+            compose.onNodeWithText("Draft restored").assertExists()
+            assertEquals("Pending", compose.onNodeWithTag("calendar_note_text")
+                .fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+            scenario.onActivity {
+                val editor = requireNotNull(ViewModelProvider(it)[CalendarViewModel::class.java].uiState.editorNote)
+                assertEquals(moved.date, editor.date)
+                assertTrue(editor.isPinned)
+                assertEquals("Draft title", editor.title)
+            }
+            compose.onNodeWithTag("calendar_note_text").performScrollTo().performTextReplacement("Changed again")
+            compose.onNodeWithTag("calendar_discard").performScrollTo().performClick()
+            waitForCalendarTag("calendar_discard_confirm")
+            // This test checks persistence, not touch routing between dialog windows.
+            // The API 37.2 emulator can reject injected touches while the IME/dialog focus changes.
+            compose.onNodeWithTag("calendar_discard_confirm").assertIsDisplayed().assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            waitForCalendarTag("calendar_note_text", present = false)
+            assertEquals(moved, repository.notes().single())
+            assertNull(drafts.draft(moved.date, moved.id))
         }
     }
 
@@ -241,6 +326,7 @@ class CalendarCoverInstrumentedTest {
             }
             scrollToCalendarItem(hasText("No notes for this date."))
             compose.onNodeWithContentDescription("Add note").performClick()
+            waitForCalendarTag("calendar_note_text")
             compose.onNodeWithTag("calendar_note_text").performTextInput("открой меня")
             // Saving must stay visible and tappable while the text editor has focus.
             compose.onNodeWithTag("calendar_format_bar").assertIsDisplayed()

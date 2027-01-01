@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mic_mode_change_ends_exception">Changing the mode will end temporary access and block the microphone again.</string>
+    <string name="calendar_show_phrase">Show passphrase</string>
+    <string name="calendar_hide_phrase">Hide passphrase</string>
+</resources>

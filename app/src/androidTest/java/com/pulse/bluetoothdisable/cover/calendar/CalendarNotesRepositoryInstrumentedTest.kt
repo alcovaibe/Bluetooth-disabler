@@ -5,7 +5,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.time.LocalDate
+import org.json.JSONArray
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,7 +58,7 @@ class CalendarNotesRepositoryInstrumentedTest {
         assertEquals(CalendarNotePolicy.Violation.EMPTY, error.violation)
 
         error = assertThrows(CalendarNoteValidationException::class.java) {
-            repository.save(date, "x".repeat(121))
+            repository.save(date, "x".repeat(CalendarNotePolicy.MAX_TEXT_LENGTH + 1))
         }
         assertEquals(CalendarNotePolicy.Violation.TOO_LONG, error.violation)
 
@@ -76,6 +78,23 @@ class CalendarNotesRepositoryInstrumentedTest {
         repository.save(date.plusDays(1), "allowed on another date")
     }
 
+    @Test fun longStyledBodyRoundTripsAndInvalidTimeCannotOverwriteIt() {
+        val text = "З".repeat(CalendarNotePolicy.MAX_TEXT_LENGTH - 6) + " #урок"
+        val end = text.length
+        val note = repository.saveNote(CalendarNote("", date, text, 0, 0,
+            title = "Занятие", isAllDay = false, styles = listOf(CalendarTextSpan(end - 5, end, "bold"))),
+            create = true)
+        val error = assertThrows(CalendarNoteValidationException::class.java) {
+            repository.saveNote(note.copy(startTime = "12:00", endTime = "11:00"))
+        }
+        assertEquals(CalendarNotePolicy.Violation.INVALID_TIME, error.violation)
+        assertEquals(note, LocalCalendarNotesRepository(context).notes().single())
+        assertFalse(File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME).readText().contains("#урок"))
+        val edited = repository.save(date, "Новый текст #экзамен", note.id)
+        assertEquals(listOf("#экзамен"), edited.tags)
+        assertEquals(note.title, edited.title)
+    }
+
     @Test fun legacyNotesLoadAndExtendedFieldsPersist() {
         val json = """[{"id":"old","date":"2024-02-29","text":"secret","createdAt":1,"updatedAt":2}]"""
         File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME).writeBytes(CalendarNotesCipher.encrypt(json))
@@ -86,6 +105,54 @@ class CalendarNotesRepositoryInstrumentedTest {
             styles = listOf(CalendarTextSpan(0, 6, "bold"), CalendarTextSpan(0, 6, "link", "https://example.org"))))
         val restored = LocalCalendarNotesRepository(context).notes().single()
         assertEquals(changed, restored)
+    }
+
+    @Test fun oldTextRecordsUpgradeOnlyOnWriteAndKeepLegacyFieldsAndNeighbouringNotes() {
+        val oldText = "Я".repeat(120)
+        val rows = """[
+            {"id":"one","date":"2024-02-29","text":"$oldText","createdAt":11,"updatedAt":12},
+            {"id":"two","date":"2024-03-01","text":"Keep me","createdAt":21,"updatedAt":22}
+        ]"""
+        val file = File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME)
+        val original = CalendarNotesCipher.encrypt(rows)
+        file.writeBytes(original)
+        val loaded = repository.notes()
+        assertArrayEquals(original, file.readBytes())
+        val neighbour = loaded.single { it.id == "two" }
+        val old = loaded.single { it.id == "one" }
+        assertEquals(CalendarNote("one", date, oldText, 11, 12), old)
+        val edited = repository.save(date, old.text + " #новое", old.id)
+        assertEquals(old.id, edited.id)
+        assertEquals(old.createdAt, edited.createdAt)
+        assertEquals(oldText + " #новое", edited.text)
+        assertEquals(listOf(edited, neighbour), LocalCalendarNotesRepository(context).notes())
+        val saved = JSONArray(CalendarNotesCipher.decrypt(file.readText())).getJSONObject(0)
+        assertEquals(edited.text, saved.getString("text"))
+        assertEquals(edited.text, saved.getString("body"))
+    }
+
+    @Test fun oldTextDraftsRemainSeparateByDateAndIdAfterOneIsUpdated() {
+        val rows = """[
+            {"date":"2024-02-29","noteId":"","text":"  Unfinished  "},
+            {"date":"2024-02-29","noteId":"one","text":"Edited"},
+            {"date":"2024-03-01","text":"Next day"},
+            {"date":"2024-03-02","noteId":null,"text":"Later"}
+        ]"""
+        val file = File(context.filesDir, CalendarDraftStore.FILE_NAME)
+        val original = CalendarNotesCipher.encrypt(rows)
+        file.writeBytes(original)
+        val store = CalendarDraftStore(context)
+        assertEquals(CalendarDraft(date, null, "  Unfinished  "), store.draft(date))
+        assertEquals(CalendarDraft(date, "one", "Edited"), store.draft(date, "one"))
+        assertArrayEquals(original, file.readBytes())
+        val editor = CalendarNote("one", date, "Edited again", 0, 0, title = "Added title")
+        store.putRich(date, "one", editor.text, editor)
+        val reopened = CalendarDraftStore(context)
+        assertEquals(editor, reopened.draft(date, "one")?.editor)
+        assertEquals("  Unfinished  ", reopened.text(date))
+        assertEquals("Next day", reopened.text(date.plusDays(1)))
+        assertEquals("Later", reopened.text(date.plusDays(2)))
+        assertNull(reopened.text(date.plusDays(2), "null"))
     }
 
     @Test fun duplicateMoveAndPinPreserveMetadata() {

@@ -27,7 +27,29 @@ class DeviceRequirementsTest {
         assertEquals(RequirementCompatibility.HARDWARE_MISSING, DeviceRequirements.compatibility(bluetooth, 35, false))
         assertEquals(RequirementCompatibility.HARDWARE_UNKNOWN, DeviceRequirements.compatibility(bluetooth, 35, null))
         assertEquals(RequirementCompatibility.COMPATIBLE, DeviceRequirements.compatibility(bluetooth, 36, true))
-        assertEquals(RequirementCompatibility.ANDROID_NOT_VERIFIED, DeviceRequirements.compatibility(bluetooth, 37, true))
+    }
+
+    @Test fun android17IsVerifiedForEveryToolAndFutureAndroidStillWarns() {
+        for (tool in tools.values) {
+            assertEquals(RequirementCompatibility.COMPATIBLE, DeviceRequirements.compatibility(tool, 37, true))
+            assertEquals(RequirementCompatibility.ANDROID_NOT_VERIFIED, DeviceRequirements.compatibility(tool, 38, true))
+            assertEquals(RequirementCompatibility.HARDWARE_MISSING, DeviceRequirements.compatibility(tool, 37, false))
+            assertEquals(RequirementCompatibility.HARDWARE_UNKNOWN, DeviceRequirements.compatibility(tool, 37, null))
+        }
+    }
+
+    @Test fun eachSupportedApiKeepsItsExistingToolCompatibility() {
+        for (tool in tools.values) {
+            for (api in 26..37) {
+                val expected = if (tool.restriction == Restriction.CAMERAS && api == 34) {
+                    RequirementCompatibility.CAMERA_COMPATIBILITY_PATH
+                } else {
+                    RequirementCompatibility.COMPATIBLE
+                }
+                assertEquals("${tool.restriction} API $api", expected, DeviceRequirements.compatibility(tool, api, true))
+            }
+            assertEquals(RequirementCompatibility.BELOW_MINIMUM, DeviceRequirements.compatibility(tool, 25, true))
+        }
     }
 
     @Test fun cameraWarningIsSpecificToAndroid14() {

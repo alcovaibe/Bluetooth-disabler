@@ -29,7 +29,7 @@ After import, the application's local copy no longer depends on the original med
 ## Setup
 
 1. Select Gallery Cover Mode and confirm the transition.
-2. Import photos through the Photo Picker when needed.
+2. Optionally select photos or videos in the system picker and review their previews. Local copies are kept even if you cancel setup.
 3. Tap Enable Gallery mode. Activation does not require any photos.
 
 Normal access through a secret image and tap sequence has been removed. Old access credentials and their key are cleared on upgrade without deleting photos or albums.

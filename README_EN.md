@@ -18,7 +18,8 @@ For Device Owner installation, an automatically updated QR code is also availabl
 
 - system-level Bluetooth blocking through Device Owner;
 - persistence of the restriction after the application is closed or the device is rebooted;
-- Quick Settings tile for control and access to the application;
+- Quick Settings tiles for the app and microphone controls. Android confirmation hides the microphone tile prompt until removal.
+- local calendar notes, encrypted drafts, search and reminders.
 - four complete Cover Modes: Calculator, Notes, Calendar, and Gallery;
 - a separate hidden access method for each Cover Mode;
 - emergency recovery through Android system authentication;
@@ -52,7 +53,11 @@ Cover Modes change the launcher identity of the application and its start screen
 | **Calculator** | Five-digit code and pressing `=` | Hold the “History” header for 3 seconds | [Calculator Cover Mode](docs/covermode/calculator/en/README.md) |
 | **Notes** | Tap the configured secret fragment in the selected note | Hold the `+` button for 3 seconds | [Notes Cover Mode](docs/covermode/notes/en/NOTES_COVER_MODE.md) |
 | **Calendar** | Open a note with the configured text on the secret date | Hold the calendar title or the control that returns to today for 3 seconds | [Calendar Cover Mode](docs/covermode/calendar/en/CALENDAR_COVER_MODE.md) |
-| **Gallery** | Secret photo and a sequence of three screen zones | Hold the “Gallery” header for 3 seconds | [Gallery Cover Mode](docs/covermode/gallery/en/GALLERY_COVER_MODE.md) |
+| **Gallery** | Recovery with Android authentication and an explicit reset | Hold the “Gallery” header for 3 seconds | [Gallery Cover Mode](docs/covermode/gallery/en/GALLERY_COVER_MODE.md) |
+
+In 1.6.4.5 (51), all four modes share a setup flow. Choose a launcher icon, review the steps, tap Continue and confirm activation after setup. Back or Cancel leaves the active mode unchanged. Previously saved notes and imported media remain local.
+
+[Setup architecture and compatibility checks](docs/android/cover-setup.md) · [Plan for comparing local speech models](docs/android/calendar-dictation.md)
 
 Access secrets are not stored in plaintext. Android Keystore-based mechanisms are used for verification.
 
@@ -80,6 +85,8 @@ The standard `debug` and `release` builds:
 - does not scan for or enumerate remote or paired Bluetooth devices;
 - does not connect to remote Bluetooth devices;
 - does not send notes, photos, or other user data to a server.
+
+The app does not request audio recording permission. Microphone blocking and call detection work without it. The microphone button in the [calendar editor](docs/covermode/calendar/en/CALENDAR_COVER_MODE.md) only shows an explanation. Dictation is unavailable and tapping the button starts no model download.
 
 The supported build types are `debug` and `release`. Configuring Cover Mode requires Device Owner access.
 
@@ -115,7 +122,7 @@ Setup Wizard behavior and the way QR provisioning is opened may vary depending o
 
 The project uses Kotlin, Jetpack Compose, Material 3, Android Device Policy, and Android Keystore.
 
-CI runs unit tests, Android Lint, application builds, and instrumentation tests. Cover Mode compatibility is tested on Android API 26–36.
+CI runs unit tests, Android Lint, application builds, and instrumentation tests. The Android CI matrix covers API 26 through 37.2.
 
 Production releases use a separate signing keystore through GitHub Actions secrets or a local `keystore.properties` file.
 

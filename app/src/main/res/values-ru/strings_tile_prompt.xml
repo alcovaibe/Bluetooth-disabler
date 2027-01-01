@@ -1,0 +1,4 @@
+<resources>
+    <string name="mic_tile_check_after_update">После обновления откройте быстрые настройки, чтобы проверить, есть ли там плитка «Защита микрофона».</string>
+    <string name="mic_tile_add_if_missing">Добавить, если плитки нет</string>
+</resources>

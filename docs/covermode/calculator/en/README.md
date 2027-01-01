@@ -7,7 +7,7 @@ Calculator Cover Mode replaces the Bluetooth Disable launcher identity and opens
 ## Setup and access
 
 1. The user selects the Calculator launcher identity.
-2. After confirmation, a five-digit access code is configured.
+2. Tap Continue in the bottom sheet and enter the same five-digit access code twice. Finish setup becomes available only when both values match. Extra pasted characters require correction. Both fields mask their digits when the app is paused.
 3. After activation, the application restarts under the Calculator launcher identity.
 4. To open the main Bluetooth Disable interface, enter the configured five-digit code and press `=`.
 5. The **HIDE** action in the main interface returns to the active Calculator Cover Mode.

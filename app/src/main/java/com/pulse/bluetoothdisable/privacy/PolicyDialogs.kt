@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -18,13 +19,17 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pulse.bluetoothdisable.R
 
+internal val ColorScheme.policyDialogBackground: Color
+    get() = if (surface.luminance() < 0.5f) surfaceContainerHigh else surface
+
 @Composable
 internal fun PolicyDialog(first: Boolean, onRead: () -> Unit, onDecline: () -> Unit) {
     var finalDecline by remember(first) { mutableStateOf(false) }
     Dialog(onDismissRequest = {}, properties = DialogProperties(
         dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false
     )) {
-        Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.surface,
+        Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.policyDialogBackground,
             shape = if (first || finalDecline) RoundedCornerShape(28.dp) else RoundedCornerShape(0.dp)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (first || finalDecline) {

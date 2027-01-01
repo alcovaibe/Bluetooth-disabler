@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notes_setup_choose_step">Step 1 of 2 • Choose a note</string>
+    <string name="notes_setup_fragment_step">Step 2 of 2 • Select text</string>
+    <string name="notes_setup_needs_text">Add text to this note or select another note to continue.</string>
+    <string name="notes_setup_entry_title">How to open the app</string>
+    <string name="notes_setup_entry_description">Open this note and tap anywhere in the selected text. The selection will no longer be highlighted after setup.</string>
+    <plurals name="notes_setup_generate_count">
+        <item quantity="one">Create %1$d note</item>
+        <item quantity="other">Create %1$d notes</item>
+    </plurals>
+</resources>

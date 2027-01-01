@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.pulse.bluetoothdisable.R
 
 internal fun calendarCategoryLabel(category: String): Int = when (category) {
@@ -60,13 +61,26 @@ internal fun CalendarNoteCard(
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Spacer(Modifier.width(4.dp).fillMaxHeight().background(categoryColor(note.category)))
             Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Surface(shape = RoundedCornerShape(50), color = categoryColor(note.category).copy(alpha = 0.16f)) {
-                    Text(stringResource(calendarCategoryLabel(note.category)), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = categoryColor(note.category), style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = RoundedCornerShape(50), color = categoryColor(note.category).copy(alpha = 0.16f)) {
+                        Text(stringResource(calendarCategoryLabel(note.category)),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                    if (note.isPinned) {
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Rounded.PushPin, contentDescription = stringResource(R.string.calendar_pinned),
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    }
                 }
                 if (dateLabel != null) Text(dateLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (note.title.isNotBlank()) Text(note.title, style = MaterialTheme.typography.titleMedium)
-                Text(calendarStyledBody(note.body, note.styles, MaterialTheme.colorScheme.primary), style = MaterialTheme.typography.bodyLarge)
+                if (note.title.isNotBlank()) Text(note.title, style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(calendarStyledBody(note.body, note.styles, MaterialTheme.colorScheme.primary),
+                    style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 Text(if (note.isAllDay) stringResource(R.string.calendar_all_day) else "${note.startTime} – ${note.endTime}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (note.repeatRule != "none") Text(stringResource(calendarRepeatLabel(note.repeatRule)),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (note.reminder != "none") Text(stringResource(calendarReminderLabel(note.reminder)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(modifier = Modifier.weight(1f, fill = false), onClick = onEdit, enabled = !busy, contentPadding = PaddingValues(horizontal = 12.dp)) {
@@ -91,7 +105,9 @@ internal fun CalendarNoteCard(
                             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) }, text = { Text(stringResource(if (note.isPinned) R.string.calendar_unpin else R.string.calendar_pin)) }, onClick = { expanded = false; onPin() })
                             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) }, text = { Text(stringResource(R.string.calendar_share)) }, onClick = {
                                 expanded = false
-                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, note.body), null))
+                                val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, note.body)
+                                runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                                    .onFailure { Toast.makeText(context, R.string.calendar_share_failed, Toast.LENGTH_SHORT).show() }
                             })
                         }
                     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_calculator_intro">The app will open as a calculator. Use your code to return to Device protection.</string>
+    <string name="setup_calculator_code">1. Choose a five-digit code and confirm it.</string>
+    <string name="setup_calculator_enter">2. Enter the code in the calculator.</string>
+    <string name="setup_calculator_equals">3. Press “=” to open Device protection.</string>
+    <string name="setup_calculator_recovery">Forgot the code? Open the calculation history and hold the History heading for 3 seconds.</string>
+    <string name="setup_notes_intro">The app will open as Notes. Choose a passage in a local note to use for access.</string>
+    <string name="setup_notes_choose">1. Create or choose a note with text.</string>
+    <string name="setup_notes_select">2. Select a passage and finish setup.</string>
+    <string name="setup_notes_tap">3. Open the note and tap that passage.</string>
+    <string name="setup_notes_recovery">If you delete the note, hold “+” for 3 seconds to start recovery.</string>
+    <string name="setup_gallery_intro">The app will open as a local gallery. Adding photos or videos is optional. To return to Device protection, follow these steps.</string>
+    <string name="setup_gallery_hold">1. Hold the Gallery heading for 3 seconds.</string>
+    <string name="setup_gallery_authenticate">2. Verify your identity with Android.</string>
+    <string name="setup_gallery_reset">3. Confirm the Gallery mode reset.</string>
+    <string name="setup_gallery_kept">Resetting the mode keeps your photos, videos and albums.</string>
+</resources>

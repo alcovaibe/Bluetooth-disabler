@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
 import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileService
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileAction
 import com.pulse.bluetoothdisable.policy.Restriction
 import android.content.ComponentName
 import android.content.Context
@@ -86,6 +87,12 @@ class MainActivity : ComponentActivity() {
     private var launcherIconHidden by mutableStateOf(false)
     private var selectedLauncherStyle by mutableStateOf(LauncherStyle.DEFAULT)
     private var quickSettingsTileAdded by mutableStateOf(false)
+    private var microphoneTileAction by mutableStateOf(MicrophoneTileAction.HIDDEN)
+    private val updatedInstallation by lazy {
+        @Suppress("DEPRECATION")
+        val info = packageManager.getPackageInfo(packageName, 0)
+        info.lastUpdateTime > info.firstInstallTime
+    }
     private var selectedLanguage by mutableStateOf(LanguageManager.ENGLISH)
     private var selectedTheme by mutableStateOf<String?>(null)
     private var openedFromCoverMode by mutableStateOf<CoverMode?>(null)
@@ -97,10 +104,13 @@ class MainActivity : ComponentActivity() {
     private var showMicrophoneOptions by mutableStateOf(false)
     private var showMicrophoneMode by mutableStateOf(false)
 
-    private val tileStateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == TileStateStore.KEY_TILE_ADDED) {
-            quickSettingsTileAdded = TileStateStore.isAdded(this)
-        }
+    private val tileStateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        refreshTileState()
+    }
+
+    private fun refreshTileState() {
+        quickSettingsTileAdded = TileStateStore.isAdded(this)
+        microphoneTileAction = TileStateStore.microphoneAction(this, updatedInstallation)
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -118,7 +128,7 @@ class MainActivity : ComponentActivity() {
         launcherIconController = LauncherIconController(this)
         launcherIconHidden = launcherIconController.isHidden()
         selectedLauncherStyle = launcherIconController.selectedStyle()
-        quickSettingsTileAdded = TileStateStore.isAdded(this)
+        refreshTileState()
         selectedLanguage = LanguageManager.getSelectedLanguage(this)
         selectedTheme = ThemeManager.getSelectedTheme(this)
         openedFromCoverMode = CoverModeNavigator.coverOrigin(this, intent)
@@ -194,6 +204,9 @@ class MainActivity : ComponentActivity() {
                         modeLabel = getString(microphoneModeLabel(CallMicrophonePolicy.mode(this@MainActivity))),
                         showCallAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.CALLS,
                         showTimedAction = CallMicrophonePolicy.mode(this@MainActivity) == MicrophoneMode.TIMED,
+                        tileAction = if (uiState.isDeviceOwner && !launcherIconHidden &&
+                            selectedLauncherStyle == LauncherStyle.DEFAULT) microphoneTileAction else MicrophoneTileAction.HIDDEN,
+                        canRequestTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                         onDismiss = { showMicrophoneOptions = false },
                         onChooseMode = { showMicrophoneOptions = false; showMicrophoneMode = true },
                         onCall = { showMicrophoneOptions = false; handleManagedCall() },
@@ -205,6 +218,7 @@ class MainActivity : ComponentActivity() {
                 if (showMicrophoneMode) {
                     MicrophoneModeSheet(
                         currentMode = CallMicrophonePolicy.mode(this@MainActivity),
+                        hasActiveException = microphoneCallPaused,
                         onDismiss = { showMicrophoneMode = false },
                         onConfirm = { mode ->
                             showMicrophoneMode = false
@@ -314,7 +328,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         TileStateStore.preferences(this).registerOnSharedPreferenceChangeListener(tileStateListener)
-        quickSettingsTileAdded = TileStateStore.isAdded(this)
+        refreshTileState()
     }
 
     override fun onResume() {
@@ -330,7 +344,7 @@ class MainActivity : ComponentActivity() {
             launcherIconHidden = launcherIconController.isHidden()
             selectedLauncherStyle = launcherIconController.selectedStyle()
         }
-        quickSettingsTileAdded = TileStateStore.isAdded(this)
+        refreshTileState()
     }
 
     override fun onPause() {
@@ -376,23 +390,37 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestMicrophoneTile() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || TileStateStore.isMicrophoneAdded(this)) return
+        if (!CallMicrophonePolicy.available(this)) {
+            Toast.makeText(this, R.string.owner_policy_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
         if (!launcherIconController.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
             Toast.makeText(this, R.string.mic_tile_cover, Toast.LENGTH_LONG).show()
             return
         }
-        android.app.AlertDialog.Builder(this)
-            .setMessage(R.string.mic_tile_explanation)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    getSystemService(StatusBarManager::class.java).requestAddTileService(
-                        ComponentName(this, MicrophoneTileService::class.java),
-                        getString(R.string.mic_tile_label),
-                        Icon.createWithResource(this, R.drawable.ic_qs_microphone),
-                        mainExecutor,
-                    ) { _ -> }
-                } else Toast.makeText(this, R.string.mic_tile_manual_add, Toast.LENGTH_LONG).show()
-            }.show()
+        val context = applicationContext
+        val manualHint = getString(R.string.mic_tile_manual_add)
+        try {
+            getSystemService(StatusBarManager::class.java).requestAddTileService(
+                ComponentName(this, MicrophoneTileService::class.java),
+                getString(R.string.mic_tile_label),
+                Icon.createWithResource(this, R.drawable.ic_qs_microphone),
+                mainExecutor,
+            ) { result ->
+                when (result) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        TileStateStore.setMicrophoneAdded(context, true)
+                    // A declined or duplicate request must not undo a concurrent manual addition.
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED,
+                    StatusBarManager.TILE_ADD_REQUEST_ERROR_REQUEST_IN_PROGRESS -> Unit
+                    else -> Toast.makeText(context, manualHint, Toast.LENGTH_LONG).show()
+                }
+            }
+        } catch (_: RuntimeException) {
+            Toast.makeText(context, manualHint, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun handleManagedCall() {

@@ -22,10 +22,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
+import com.pulse.bluetoothdisable.quicksettings.MicrophoneTileAction
+import com.pulse.bluetoothdisable.ui.CoverModeBottomSheet
+import com.pulse.bluetoothdisable.ui.CoverModeDialogActions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,12 +41,27 @@ internal fun MicrophoneOptionsSheet(
     modeLabel: String,
     showCallAction: Boolean,
     showTimedAction: Boolean,
+    tileAction: MicrophoneTileAction,
+    canRequestTile: Boolean,
     onDismiss: () -> Unit,
     onChooseMode: () -> Unit,
     onCall: () -> Unit,
     onTimed: () -> Unit,
     onAddTile: () -> Unit,
 ) {
+    var showTilePrompt by remember(tileAction) { mutableStateOf(false) }
+    if (tileAction == MicrophoneTileAction.ADD && showTilePrompt) {
+        MicrophoneTilePrompt(
+            canRequestTile = canRequestTile,
+            onDismiss = { showTilePrompt = false },
+            onContinue = {
+                showTilePrompt = false
+                onAddTile()
+            },
+        )
+        return
+    }
+
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer, dragHandle = null) {
@@ -49,7 +72,46 @@ internal fun MicrophoneOptionsSheet(
             MicrophoneActionRow(Icons.Default.Mic, stringResource(R.string.mic_choose_mode, modeLabel), onChooseMode)
             if (showCallAction) MicrophoneActionRow(Icons.Default.Call, stringResource(R.string.mic_call_action), onCall)
             if (showTimedAction) MicrophoneActionRow(Icons.Default.Timer, stringResource(R.string.mic_timed_action), onTimed)
-            MicrophoneActionRow(Icons.Default.AddBox, stringResource(R.string.mic_add_tile), onAddTile)
+            when (tileAction) {
+                MicrophoneTileAction.ADD -> MicrophoneActionRow(Icons.Default.AddBox, stringResource(R.string.mic_add_tile)) {
+                    showTilePrompt = true
+                }
+                MicrophoneTileAction.CHECK_AFTER_UPDATE -> {
+                    Text(stringResource(R.string.mic_tile_check_after_update), modifier = Modifier.padding(vertical = 12.dp),
+                        style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.mic_tile_explanation), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (canRequestTile) {
+                        TextButton(onClick = onAddTile, modifier = Modifier.align(Alignment.End)) {
+                            Text(stringResource(R.string.mic_tile_add_if_missing))
+                        }
+                    } else {
+                        Text(stringResource(R.string.mic_tile_manual_add), modifier = Modifier.padding(top = 12.dp))
+                    }
+                }
+                MicrophoneTileAction.HIDDEN -> Unit
+            }
+        }
+    }
+}
+
+@Composable
+private fun MicrophoneTilePrompt(canRequestTile: Boolean, onDismiss: () -> Unit, onContinue: () -> Unit) {
+    CoverModeBottomSheet(onDismiss = onDismiss, testTag = "microphone_tile_prompt") {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.mic_add_tile), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.mic_tile_explanation), modifier = Modifier.padding(top = 12.dp),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (canRequestTile) {
+                CoverModeDialogActions(onCancel = onDismiss, onContinue = onContinue, continueEnabled = true)
+            } else {
+                Text(stringResource(R.string.mic_tile_manual_add), modifier = Modifier.padding(top = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge)
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            }
         }
     }
 }
@@ -76,8 +138,15 @@ private fun MicrophoneActionRow(icon: ImageVector, label: String, onClick: () ->
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MicrophoneModeSheet(currentMode: MicrophoneMode, onDismiss: () -> Unit, onConfirm: (MicrophoneMode) -> Unit) {
-    var selected by rememberSaveable { mutableStateOf(currentMode) }
+internal fun MicrophoneModeSheet(
+    currentMode: MicrophoneMode,
+    hasActiveException: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (MicrophoneMode) -> Unit,
+) {
+    var selected by rememberSaveable(currentMode) { mutableStateOf(currentMode) }
+    // Applying even the current mode would terminate a running timer or call exception.
+    val changed = selected != currentMode
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer, dragHandle = null) {
@@ -92,7 +161,8 @@ internal fun MicrophoneModeSheet(currentMode: MicrophoneMode, onDismiss: () -> U
                         MicrophoneMode.TIMED -> Triple(R.string.mic_mode_timed, R.string.mic_mode_timed_description, Icons.Default.Timer)
                         MicrophoneMode.MANUAL -> Triple(R.string.mic_mode_manual, R.string.mic_mode_manual_description, Icons.Default.TouchApp)
                     }
-                    Row(Modifier.fillMaxWidth().selectable(selected = selected == mode, role = Role.RadioButton, onClick = { selected = mode }).padding(vertical = 12.dp),
+                    Row(Modifier.fillMaxWidth().testTag("mic_mode_${mode.name}")
+                        .selectable(selected = selected == mode, role = Role.RadioButton, onClick = { selected = mode }).padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MicrophoneIcon(icon)
                         Column(Modifier.weight(1f)) {
@@ -104,9 +174,24 @@ internal fun MicrophoneModeSheet(currentMode: MicrophoneMode, onDismiss: () -> U
                     HorizontalDivider()
                 }
             }
+            if (changed && hasActiveException) {
+                Text(
+                    stringResource(R.string.mic_mode_change_ends_exception),
+                    modifier = Modifier.padding(top = 8.dp).testTag("mic_mode_warning")
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-                TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(android.R.string.ok)) }
+                TextButton(onClick = onDismiss, modifier = Modifier.testTag("mic_mode_cancel")) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+                TextButton(
+                    enabled = changed,
+                    onClick = { if (selected != currentMode) onConfirm(selected) },
+                    modifier = Modifier.testTag("mic_mode_confirm"),
+                ) { Text(stringResource(android.R.string.ok)) }
             }
         }
     }

@@ -23,7 +23,7 @@ The current implementation supports:
 1. Select Notes Cover Mode and confirm the transition.
 2. In the setup screen, create a note, edit an existing note, or generate local notes.
 3. Select one note to act as the access note.
-4. Select a secret text range of up to 80 characters inside that note.
+4. On the second step, select a nonblank passage of 1–80 UTF-16 units. The counter shows the selection length. Back returns to the note list.
 5. Confirm the setup and activate Notes Cover Mode.
 
 The access rule stores the note identifier and the selected character range. The secret fragment is not stored as a separate plaintext value. Verification uses HMAC-SHA256 with a non-exportable key held in Android Keystore.
@@ -75,4 +75,10 @@ The mode has unit and instrumentation coverage for:
 - recovery hold behavior;
 - hidden-access behavior.
 
-Instrumentation tests run in the shared CI compatibility matrix for Android API 26–36.
+Instrumentation tests run in the shared CI compatibility matrix for Android API 26–37.2.
+The setup tests initialize the encrypted repository before launching the real
+`NotesCoverSetupActivity` through the Android Compose activity rule and clean up after it closes.
+Initial loading and retry/save/generate operations run in the Activity lifecycle scope, independently
+of the Compose frame clock. A single immutable snapshot publishes the list and the loading/error result.
+Tests synchronize with the screen, report state flags on timeouts, verify that storage errors stop loading
+without discarding data and can be retried, and check the persisted text-note list after Activity recreation.

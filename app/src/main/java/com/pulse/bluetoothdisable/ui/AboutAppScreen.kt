@@ -74,7 +74,7 @@ internal fun AboutAppScreen(
     appVersion: String,
     selectedLanguage: String,
     onBack: () -> Unit,
-    onProvisioningGuide: () -> Unit = {},
+    onVerifyAssignment: () -> Unit = {},
 ) {
     var destination by rememberSaveable { mutableStateOf(AboutDestination.MAIN) }
     var selectedComponent by rememberSaveable { mutableIntStateOf(-1) }
@@ -169,7 +169,7 @@ internal fun AboutAppScreen(
                                 "about_open_github") { GitHubProjectLauncher.open(context) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             AboutMenuRow(R.drawable.ic_guide_verify, stringResource(R.string.guide_verify),
-                                "about_open_provisioning_guide", onProvisioningGuide)
+                                "about_open_owner_verification", onVerifyAssignment)
                         }
                     }
                     AboutDestination.LICENSES -> AboutMenuCard {

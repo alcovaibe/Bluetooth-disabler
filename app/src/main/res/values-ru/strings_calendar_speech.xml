@@ -1,0 +1,12 @@
+<resources>
+    <string name="calendar_speech_unavailable">Голосовой ввод пока недоступен. Введите текст заметки вручную.</string>
+    <string name="calendar_speech_start">Диктовать</string>
+    <string name="calendar_speech_download">Загрузить</string>
+    <string name="calendar_speech_check">Проверить снова</string>
+    <string name="calendar_speech_checking">Проверяем файлы на устройстве…</string>
+    <string name="calendar_speech_ready">Файлы готовы. Результат появится в тексте заметки.</string>
+    <string name="calendar_speech_missing">Для голосового ввода нужно загрузить файлы на устройство. Может расходоваться мобильный трафик.</string>
+    <string name="calendar_speech_progress">Загружено %1$d%%</string>
+    <string name="calendar_speech_processing">Обработка на устройстве…</string>
+    <string name="calendar_speech_error">Не удалось завершить операцию. Текст заметки не изменился.</string>
+</resources>

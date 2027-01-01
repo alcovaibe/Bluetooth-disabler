@@ -132,16 +132,9 @@ class ProvisioningGuideInstrumentedTest {
             assertEquals(emptyList<String>(), messages)
             assertEquals(0, backs)
         }
-        compose.onNodeWithTag("guide_verify").performScrollTo().assertIsDisplayed()
-            .assertTextContains(localized.getString(R.string.guide_verify)).performClick()
-        compose.onNodeWithTag("device_owner_verification_screen").assertIsDisplayed()
-        compose.onNodeWithTag("owner_verification_refresh").assertIsDisplayed().performClick()
-        compose.runOnIdle {
-            assertEquals(emptyList<String>(), messages)
-            assertEquals(0, backs)
-        }
-        compose.onNodeWithTag("owner_verification_back").performClick()
-        compose.onNodeWithTag("provisioning_guide_screen").assertIsDisplayed()
+        compose.onNodeWithTag("guide_verify").assertDoesNotExist()
+        compose.onNodeWithText(localized.getString(R.string.guide_verify), useUnmergedTree = true)
+            .assertDoesNotExist()
         compose.onNodeWithTag("guide_back").performClick()
         compose.runOnIdle { assertEquals(1, backs) }
     }

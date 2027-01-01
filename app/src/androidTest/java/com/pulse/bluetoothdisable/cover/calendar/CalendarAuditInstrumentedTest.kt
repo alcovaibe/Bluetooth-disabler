@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pulse.bluetoothdisable.cover.CoverModeManager
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.R
+import java.io.File
 import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -121,6 +122,109 @@ class CalendarAuditInstrumentedTest {
                 compose.onNodeWithTag("calendar_note_text")
                     .fetchSemanticsNode().config[SemanticsProperties.EditableText].text,
             )
+        }
+    }
+
+    @Test fun textOnlyDraftEditsAnExistingRichNoteWithoutResettingItsMetadata() {
+        manager.activateCalendar(date, "secret text")
+        val noteJson = """[{
+            "id":"old","date":"$date","text":"Meeting #old","body":"Meeting #old",
+            "createdAt":1,"updatedAt":2,"title":"Planning","category":"work","isPinned":true,
+            "isAllDay":false,"startTime":"09:30","endTime":"10:45","repeatRule":"weekly",
+            "tags":["#old","#archive"],"styles":[{"start":0,"end":7,"style":"bold"}]
+        }]"""
+        val draftJson = """[{"date":"$date","noteId":"old","text":"Meeting #new"}]"""
+        File(context.filesDir, LocalCalendarNotesRepository.FILE_NAME).writeBytes(CalendarNotesCipher.encrypt(noteJson))
+        File(context.filesDir, CalendarDraftStore.FILE_NAME).writeBytes(CalendarNotesCipher.encrypt(draftJson))
+        val repository = LocalCalendarNotesRepository(context)
+        val old = repository.notes().single()
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity {
+                val model = ViewModelProvider(it)[CalendarViewModel::class.java]
+                model.select(date)
+                model.edit(old)
+            }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isNotEmpty()
+            }
+            scenario.onActivity {
+                val state = ViewModelProvider(it)[CalendarViewModel::class.java].uiState
+                assertEquals(true, state.restoredDraft)
+                assertEquals(old.copy(text = "Meeting #new"), state.editorNote)
+            }
+            compose.onNodeWithTag("calendar_note_save").performClick()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty()
+            }
+            val saved = repository.notes().single()
+            assertEquals(old.copy(text = "Meeting #new", tags = listOf("#archive", "#new"),
+                updatedAt = saved.updatedAt), saved)
+            assertEquals(null, CalendarDraftStore(context).draft(date, old.id))
+        }
+    }
+
+    @Test fun retryAfterFailedDraftCleanupNeverCommitsTheNoteTwice() {
+        manager.activateCalendar(date, "secret text")
+        val repository = LocalCalendarNotesRepository(context)
+        val drafts = CalendarDraftStore(context)
+        drafts.put(date, text = "single note")
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            lateinit var model: CalendarViewModel
+            scenario.onActivity {
+                model = ViewModelProvider(it)[CalendarViewModel::class.java]
+                model.select(date)
+                model.add()
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isNotEmpty()
+            }
+            // Fail only the cleanup stage, after the draft has been restored into the editor.
+            val file = File(context.filesDir, CalendarDraftStore.FILE_NAME)
+            val intact = file.readBytes()
+            file.writeText("unreadable draft")
+            compose.onNodeWithTag("calendar_note_save").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("calendar_note_text").fetchSemanticsNodes().isEmpty()
+            }
+            val committed = repository.notes().single()
+            assertEquals("single note", committed.text)
+            file.writeBytes(intact)
+            scenario.onActivity {
+                assertEquals(true, model.uiState.draftCleanupError)
+                assertFalse(model.uiState.storageError)
+                model.retryDraftCleanup()
+            }
+            compose.waitUntil(10_000) {
+                var complete = false
+                scenario.onActivity { complete = !model.uiState.busy && !model.uiState.draftCleanupError }
+                complete
+            }
+            assertEquals(listOf(committed), repository.notes())
+            assertEquals(null, drafts.draft(date))
+        }
+    }
+
+    @Test fun textSearchPreviewsEvenAMatchingAccessPhraseWithoutChangingSelectedDate() {
+        manager.activateCalendar(date, "secret text")
+        val repository = LocalCalendarNotesRepository(context)
+        repository.save(date, "secret text")
+        val selected = date.plusDays(2)
+        ActivityScenario.launch<CalendarCoverActivity>(Intent(context, CalendarCoverActivity::class.java)).use { scenario ->
+            scenario.onActivity { ViewModelProvider(it)[CalendarViewModel::class.java].select(selected) }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("calendar_list").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription(context.getString(R.string.calendar_search_notes)).performClick()
+            compose.onNodeWithTag("calendar_query").performTextInput("secret")
+            compose.onNodeWithTag("calendar_list").performScrollToNode(hasText("secret text"))
+            compose.onNodeWithText("secret text").performScrollTo().performClick()
+            compose.onNodeWithTag("calendar_note_view").assertTextEquals("secret text")
+            scenario.onActivity {
+                val state = ViewModelProvider(it)[CalendarViewModel::class.java].uiState
+                assertEquals(selected, state.selectedDate)
+                assertEquals(date, state.viewingDate)
+                assertFalse(state.editorOpen)
+            }
         }
     }
 
