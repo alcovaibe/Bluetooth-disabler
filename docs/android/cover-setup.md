@@ -1,10 +1,10 @@
-# Cover Mode setup in Android 1.6.4.5 (51)
+# Cover Mode setup in Android 1.7.0 (52)
 
 ## Navigation
 
 The Device Owner entry point remains in `MainActivity`. The mode picker marks the current launcher and forwards one explicit choice. Choosing a cover opens its instructions. Continue opens setup, while Cancel leaves the active launcher untouched. Choosing the default launcher keeps its existing behavior.
 
-The four confirmation sheets and the recovery confirmation share the calendar layout. The heading and instructions scroll independently of the action row. The mode picker and the note generator have a single Cancel action because selecting an item already advances the flow. A sheet has no drag handle. While a save or transition is pending, the user cannot submit twice or dismiss that operation. Android still controls its own system dialogs.
+The four confirmation sheets and the recovery confirmation share the calendar layout. The heading and instructions scroll independently of the action row. The mode picker restores the bottom-aligned 1.6.4 card layout: a left-aligned title, equal surface colors for the five options, selection border and radio indicator, 56 dp icons and a right-aligned Cancel button. Current adaptive launcher icon resources and accessible single-selection behavior remain in place. The mode picker and the note generator have a single Cancel action because selecting an item already advances the flow. A sheet has no drag handle. While a save or transition is pending, the user cannot submit twice or dismiss that operation. Android still controls its own system dialogs.
 
 ## Shared UI
 

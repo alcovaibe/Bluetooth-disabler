@@ -55,7 +55,7 @@ Cover Modes change the launcher identity of the application and its start screen
 | **Calendar** | Open a note with the configured text on the secret date | Hold the calendar title or the control that returns to today for 3 seconds | [Calendar Cover Mode](docs/covermode/calendar/en/CALENDAR_COVER_MODE.md) |
 | **Gallery** | Recovery with Android authentication and an explicit reset | Hold the “Gallery” header for 3 seconds | [Gallery Cover Mode](docs/covermode/gallery/en/GALLERY_COVER_MODE.md) |
 
-In 1.6.4.5 (51), all four modes share a setup flow. Choose a launcher icon, review the steps, tap Continue and confirm activation after setup. Back or Cancel leaves the active mode unchanged. Previously saved notes and imported media remain local.
+Since 1.6.4.5 (51), all four modes share a setup flow. Version 1.7.0 (52) restores the 1.6.4 mode picker layout. Choose a launcher icon, review the steps, tap Continue and confirm activation after setup. Back or Cancel leaves the active mode unchanged. Previously saved notes and imported media remain local.
 
 [Setup architecture and compatibility checks](docs/android/cover-setup.md) · [Plan for comparing local speech models](docs/android/calendar-dictation.md)
 

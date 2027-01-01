@@ -1,5 +1,10 @@
 package com.pulse.bluetoothdisable.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,15 +20,52 @@ class CoverSetupNavigationInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun chooserReflectsCurrentModeAndOnlyForwardsExplicitSelection() {
-        var selected: LauncherStyle? = null
+        val selections = mutableListOf<LauncherStyle>()
         compose.setContent {
             BluetoothDisableTheme(darkTheme = true) {
-                LauncherIconSelectionDialog(LauncherStyle.NOTES, { selected = it }, {})
+                Box(Modifier.fillMaxSize()) {
+                    LauncherIconSelectionDialog(LauncherStyle.NOTES, { selections.add(it) }, {})
+                }
             }
         }
-        compose.onNodeWithTag("cover_option_notes").performScrollTo().assertIsSelected()
-        compose.onNodeWithTag("cover_option_gallery").performScrollTo().assertIsNotSelected().performClick()
-        compose.runOnIdle { assertEquals(LauncherStyle.GALLERY, selected) }
+        compose.onNodeWithTag("cover_mode_picker").assertIsDisplayed()
+        val title = compose.onNodeWithTag("cover_mode_picker_title").assertIsDisplayed()
+        val first = compose.onNodeWithTag("cover_option_default").assertIsDisplayed()
+        // The restored title is aligned with the left edge of the option cards.
+        assertEquals(first.getUnclippedBoundsInRoot().left.value,
+            title.getUnclippedBoundsInRoot().left.value, 1f)
+        for (style in LauncherStyle.entries) {
+            val card = compose.onNodeWithTag("cover_option_${style.preferenceValue}").performScrollTo()
+            card.assertIsDisplayed()
+            if (style == LauncherStyle.NOTES) card.assertIsSelected() else card.assertIsNotSelected()
+        }
+        compose.runOnIdle { assertTrue(selections.isEmpty()) }
+        compose.onNodeWithTag("cover_option_gallery").performScrollTo().assertIsNotSelected()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(listOf(LauncherStyle.GALLERY), selections) }
+    }
+
+    @Test fun chooserCancelLeavesCurrentModeUnchangedInLightTheme() {
+        val visible = mutableStateOf(true)
+        var dismissals = 0
+        compose.setContent {
+            BluetoothDisableTheme(darkTheme = false) {
+                Box(Modifier.fillMaxSize()) {
+                    if (visible.value) {
+                        LauncherIconSelectionDialog(
+                            LauncherStyle.CALENDAR,
+                            onStyleSelected = { fail("Unexpected selection: $it") },
+                            onDismiss = { dismissals++; visible.value = false },
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("cover_option_calendar").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag("cover_mode_picker_cancel").performScrollTo().assertIsDisplayed()
+            .assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(1, dismissals) }
+        compose.onNodeWithTag("cover_mode_picker").assertDoesNotExist()
     }
 
     @Test fun calculatorRejectsTruncationAndMismatchAndRecoversFromSaveFailure() {
