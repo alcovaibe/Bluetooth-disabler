@@ -94,6 +94,17 @@ internal object CallMicrophonePolicy {
         return ownRestriction(c)
     }
 
+    /** A pending restore is still relevant after expiry. This read must never trigger it. */
+    @Synchronized fun hasPendingException(c: Context): Boolean {
+        val until = deadline(c)
+        if (until == 0L) {
+            check(!prefs(c).contains(DEADLINE) && !prefs(c).contains(EXCEPTION_KIND))
+            return false
+        }
+        check(until > 0L && exceptionKind(c) in setOf(CALL, TIMED))
+        return true
+    }
+
     @Synchronized fun setBlocked(c: Context, blocked: Boolean) {
         check(owner(c))
         if (blocked) policy(c).addUserRestriction(admin(c), KEY)

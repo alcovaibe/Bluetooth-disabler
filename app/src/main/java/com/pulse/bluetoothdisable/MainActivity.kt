@@ -18,7 +18,8 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import com.pulse.bluetoothdisable.removal.auth.OwnerRemovalAuthenticator
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -79,7 +80,9 @@ import com.pulse.bluetoothdisable.updates.UpdateViewModel
 import com.pulse.bluetoothdisable.ui.startup.LaunchSplash
 import com.pulse.bluetoothdisable.ui.startup.shouldShowLaunchSplash
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    internal lateinit var removalAuthenticator: OwnerRemovalAuthenticator
+        private set
     private lateinit var mainTour: MainTourViewModel
     private lateinit var viewModel: MainViewModel
     private lateinit var updates: UpdateViewModel
@@ -119,6 +122,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        removalAuthenticator = OwnerRemovalAuthenticator(this)
         enableEdgeToEdge()
         configureNavigationBarSurface()
 
@@ -317,6 +321,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        removalAuthenticator.close()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

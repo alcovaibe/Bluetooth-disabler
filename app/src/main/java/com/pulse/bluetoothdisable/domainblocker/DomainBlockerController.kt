@@ -22,6 +22,17 @@ internal class DomainBlockerController(context: Context) {
 
     fun refresh(): DomainBlockerState = change { it }
 
+    /** Never refresh/apply while taking inventory. Only journaled entries can belong to us. */
+    fun hasConfigurationForRemoval(): Boolean = synchronized(lock) {
+        val settings = store.inspect()
+        if (settings.owned.isEmpty() && !settings.createdKey) return@synchronized settings.enabled
+        val policy = chrome.read()
+        check(policy.containsKey(ChromePolicyController.BLOCKLIST))
+        val entries = ChromePolicyController.entries(policy)
+        check(entries.containsAll(settings.owned))
+        true
+    }
+
     fun setEnabled(enabled: Boolean) = change { it.copy(enabled = enabled) }
     fun clearRules() = change { it.copy(rules = emptyList()) }
     fun delete(domain: String) = change { it.copy(rules = it.rules.filterNot { rule -> rule.domain == domain }) }
