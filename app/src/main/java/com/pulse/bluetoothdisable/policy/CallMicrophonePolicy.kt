@@ -63,21 +63,25 @@ internal object CallMicrophonePolicy {
     fun available(c: Context): Boolean = runCatching {
         owner(c) && c.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
     }.getOrDefault(false)
-    @Synchronized fun setMode(c: Context, value: MicrophoneMode): Boolean = try {
-        check(available(c))
-        if (deadline(c) != 0L) {
-            restore(c)
-            check(deadline(c) == 0L && ownRestriction(c))
-        }
-        check(prefs(c).edit().putString(MODE, value.name).commit())
-        if (value != MicrophoneMode.CALLS) cancelPrompt(c)
-        true
-    } catch (_: RuntimeException) { false }
+    fun setMode(c: Context, value: MicrophoneMode): Boolean = PolicyTransactions.serialized {
+        try {
+            check(available(c))
+            if (deadline(c) != 0L) {
+                restore(c)
+                check(deadline(c) == 0L && ownRestriction(c))
+            }
+            check(prefs(c).edit().putString(MODE, value.name).commit())
+            if (value != MicrophoneMode.CALLS) cancelPrompt(c)
+            true
+        } catch (_: RuntimeException) { false }
+    }
 
-    @Synchronized fun setTimedSeconds(c: Context, seconds: Int): Boolean = try {
-        check(available(c) && seconds in durations)
-        prefs(c).edit().putInt(TIMED_SECONDS, seconds).commit()
-    } catch (_: RuntimeException) { false }
+    fun setTimedSeconds(c: Context, seconds: Int): Boolean = PolicyTransactions.serialized {
+        try {
+            check(available(c) && seconds in durations)
+            prefs(c).edit().putInt(TIMED_SECONDS, seconds).commit()
+        } catch (_: RuntimeException) { false }
+    }
     private fun alarm(c: Context) = c.getSystemService(AlarmManager::class.java)
     private fun pending(c: Context) = PendingIntent.getBroadcast(c, 7422,
         Intent(c, MicrophoneCallReceiver::class.java).setAction(RESTORE),
@@ -88,24 +92,24 @@ internal object CallMicrophonePolicy {
             c.getSystemService(TelecomManager::class.java)?.isInCall == true
     } catch (_: RuntimeException) { false }
 
-    @Synchronized fun isBlocked(c: Context): Boolean {
+    fun isBlocked(c: Context): Boolean = PolicyTransactions.serialized {
         if (deadline(c) != 0L && (SystemClock.elapsedRealtime() >= deadline(c) ||
                 (exceptionKind(c) == CALL && !inCall(c)))) restore(c)
-        return ownRestriction(c)
+        ownRestriction(c)
     }
 
     /** A pending restore is still relevant after expiry. This read must never trigger it. */
-    @Synchronized fun hasPendingException(c: Context): Boolean {
+    fun hasPendingException(c: Context): Boolean = PolicyTransactions.serialized {
         val until = deadline(c)
         if (until == 0L) {
             check(!prefs(c).contains(DEADLINE) && !prefs(c).contains(EXCEPTION_KIND))
-            return false
+            return@serialized false
         }
         check(until > 0L && exceptionKind(c) in setOf(CALL, TIMED))
-        return true
+        true
     }
 
-    @Synchronized fun setBlocked(c: Context, blocked: Boolean) {
+    fun setBlocked(c: Context, blocked: Boolean): Unit = PolicyTransactions.serialized {
         check(owner(c))
         if (blocked) policy(c).addUserRestriction(admin(c), KEY)
         else policy(c).clearUserRestriction(admin(c), KEY)
@@ -114,13 +118,15 @@ internal object CallMicrophonePolicy {
         if (!blocked) cancelPrompt(c)
     }
 
-    @Synchronized fun allowForCall(c: Context): Boolean =
+    fun allowForCall(c: Context): Boolean = PolicyTransactions.serialized {
         if (mode(c) != MicrophoneMode.CALLS || !inCall(c)) false
         else beginException(c, CALL, CALL_LIMIT)
+    }
 
-    @Synchronized fun allowTemporarily(c: Context, seconds: Int): Boolean =
+    fun allowTemporarily(c: Context, seconds: Int): Boolean = PolicyTransactions.serialized {
         if (mode(c) != MicrophoneMode.TIMED || seconds !in durations) false
         else beginException(c, TIMED, seconds * 1000L)
+    }
 
     private fun scheduleRecovery(c: Context) {
         val until = deadline(c)
@@ -154,7 +160,7 @@ internal object CallMicrophonePolicy {
         _paused.value = false
     }
 
-    @Synchronized fun recoverOnStartup(c: Context) {
+    fun recoverOnStartup(c: Context): Unit = PolicyTransactions.serialized {
         if (deadline(c) != 0L) restore(c)
     }
 
@@ -174,7 +180,7 @@ internal object CallMicrophonePolicy {
         }
     }
 
-    @Synchronized fun receive(c: Context, intent: Intent) {
+    fun receive(c: Context, intent: Intent): Unit = PolicyTransactions.serialized {
         if (intent.action == RESTORE) {
             if (deadline(c) != 0L) {
                 if (exceptionKind(c) == CALL && inCall(c) && SystemClock.elapsedRealtime() < deadline(c)) {
@@ -183,14 +189,14 @@ internal object CallMicrophonePolicy {
                 } else restore(c)
             }
             cancelPrompt(c)
-            return
+            return@serialized
         }
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             if (deadline(c) != 0L) restore(c)
             cancelPrompt(c)
-            return
+            return@serialized
         }
-        if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+        if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return@serialized
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
         if (!inCall(c)) {
             // An unrelated phone-state broadcast must not end a recording exception.

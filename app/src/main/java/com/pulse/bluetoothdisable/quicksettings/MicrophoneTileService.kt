@@ -14,6 +14,7 @@ import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.localization.LanguageManager
 import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 /** Explicit user control. Never relax the policy while locked or in Cover Mode. */
 class MicrophoneTileService : TileService() {
@@ -62,23 +63,27 @@ class MicrophoneTileService : TileService() {
     override fun onClick() {
         super.onClick()
         unlockAndRun {
-            if (!usable() || isLocked) { render(); return@unlockAndRun }
+            var open = false
             val ok = runCatching {
-                if (!CallMicrophonePolicy.isBlocked(this)) {
-                    CallMicrophonePolicy.setBlocked(this, true)
-                    true
-                } else when (CallMicrophonePolicy.mode(this)) {
-                    MicrophoneMode.TIMED -> CallMicrophonePolicy.allowTemporarily(this, CallMicrophonePolicy.timedSeconds(this))
-                    MicrophoneMode.MANUAL -> {
-                        CallMicrophonePolicy.setBlocked(this, false)
+                PolicyTransactions.serialized {
+                    if (!usable() || isLocked) return@serialized true
+                    if (!CallMicrophonePolicy.isBlocked(this)) {
+                        CallMicrophonePolicy.setBlocked(this, true)
                         true
-                    }
-                    MicrophoneMode.STRICT, MicrophoneMode.CALLS -> {
-                        openProtection()
-                        true
+                    } else when (CallMicrophonePolicy.mode(this)) {
+                        MicrophoneMode.TIMED -> CallMicrophonePolicy.allowTemporarily(this, CallMicrophonePolicy.timedSeconds(this))
+                        MicrophoneMode.MANUAL -> {
+                            CallMicrophonePolicy.setBlocked(this, false)
+                            true
+                        }
+                        MicrophoneMode.STRICT, MicrophoneMode.CALLS -> {
+                            open = true
+                            true
+                        }
                     }
                 }
             }.getOrDefault(false)
+            if (ok && open) openProtection()
             if (!ok) Toast.makeText(LanguageManager.wrapContext(this), R.string.mic_call_failed, Toast.LENGTH_LONG).show()
             render()
         }

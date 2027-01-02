@@ -51,9 +51,11 @@ it into an actual removal. Existing controls elsewhere continue to work.
    original non-null cryptographic signer. A new attempt starts with diagnostics.
 5. The coordinator serializes confirmation across sessions, re-reads the
    inventory on an IO worker and compares it with the original snapshot. A
-   concurrent change stops the preview. This is not a global lock on tiles,
-   receivers, timers or existing policy writers. Integrating those writers is a
-   prerequisite for a live operation.
+   concurrent change stops the preview. The confirmation now attempts the shared
+   policy gate without waiting: if a transaction is running or queued, it reports
+   BUSY, consumes the current authorization, and requires a fresh attempt. See
+   [policy transaction boundaries](policy-transactions.md) for all writer paths
+   and the limits of process-local exclusion.
 
 ## Event log and future backend
 
@@ -72,7 +74,7 @@ in reverse order, a final ownership check and observing the result even after
 a throwing commit. Lost ownership prevents owner-only rollback. Unconfirmed
 postconditions cannot yield success. A test double is not evidence that an OEM
 permits safe removal. Stage II still needs authenticated recovery checkpoints,
-writer exclusion, interrupted-operation reconciliation and verified permission
+a durable writer exclusion barrier, interrupted-operation reconciliation and verified permission
 finalization. No ADB client, automatic re-enrollment, wipe or real removal API is
 included. Platform qualification and real-device approval are separate steps.
 

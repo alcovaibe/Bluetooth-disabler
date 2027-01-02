@@ -1,5 +1,7 @@
 package com.pulse.bluetoothdisable.domain
 
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
+
 class ProtectionEngine(
     private val deviceOwnerStatus: DeviceOwnerStatus,
     private val bluetoothCapability: BluetoothCapability,
@@ -29,16 +31,16 @@ class ProtectionEngine(
         }
     }
 
-    fun enableProtection(): ProtectionResult {
+    fun enableProtection(): ProtectionResult = PolicyTransactions.serialized {
         val precondition = currentState()
-        if (precondition !is ProtectionResult.Success) return precondition
+        if (precondition !is ProtectionResult.Success) return@serialized precondition
         if (precondition.state == ProtectionState.NOT_PROVISIONED ||
             precondition.state == ProtectionState.UNSUPPORTED
         ) {
-            return precondition
+            return@serialized precondition
         }
 
-        return try {
+        try {
             bluetoothPolicy.enableProtection()
             if (bluetoothPolicy.isProtectionEnabled()) {
                 ProtectionResult.Success(ProtectionState.PROTECTED)
@@ -55,16 +57,16 @@ class ProtectionEngine(
         }
     }
 
-    fun disableProtection(): ProtectionResult {
+    fun disableProtection(): ProtectionResult = PolicyTransactions.serialized {
         val precondition = currentState()
-        if (precondition !is ProtectionResult.Success) return precondition
+        if (precondition !is ProtectionResult.Success) return@serialized precondition
         if (precondition.state == ProtectionState.NOT_PROVISIONED ||
             precondition.state == ProtectionState.UNSUPPORTED
         ) {
-            return precondition
+            return@serialized precondition
         }
 
-        return try {
+        try {
             bluetoothPolicy.disableProtection()
             if (!bluetoothPolicy.isProtectionEnabled()) {
                 ProtectionResult.Success(ProtectionState.READY)

@@ -1,5 +1,6 @@
 package com.pulse.bluetoothdisable.removal
 
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 import com.pulse.bluetoothdisable.removal.OwnerPolicy.*
 import com.pulse.bluetoothdisable.removal.PolicyState.*
 import com.pulse.bluetoothdisable.removal.RemovalStep.*
@@ -292,6 +293,48 @@ class OwnerRemovalCoordinatorTest {
         d.onCommit = { d.readsFail = true }
         assertEquals(RECOVERY_REQUIRED, s.confirm())
         assertEquals(1, d.removed)
+    }
+
+    @Test fun ordinaryWriterRejectsConfirmationAndRequiresFreshAuthorization() {
+        val d = Device()
+        val attempt = d.session()
+        attempt.authorize()
+        val entered = CountDownLatch(1)
+        val proceed = CountDownLatch(1)
+        val writer = thread {
+            PolicyTransactions.serialized {
+                entered.countDown()
+                check(proceed.await(5, TimeUnit.SECONDS))
+                d.set(CAMERA, ACTIVE)
+            }
+        }
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertEquals(BUSY, attempt.confirm())
+            assertEquals(0, d.writes)
+            assertEquals(0, d.removed)
+        } finally {
+            proceed.countDown()
+            writer.join(5_000)
+        }
+        assertEquals(BUSY, attempt.confirm())
+        val fresh = d.session(false)
+        fresh.authorize()
+        assertEquals(ACTIVE, fresh.snapshot?.state(CAMERA))
+        assertEquals(PREVIEW_COMPLETE, fresh.confirm())
+        assertEquals(0, d.removed)
+    }
+
+    @Test fun missingInactiveOrUnsupportedHandlerAlsoBlocksBeforeAnyRelease() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        d.set(WIFI, UNSUPPORTED)
+        d.handlers = d.handlers.filterNot { it.policy == WIFI }
+        val s = d.session()
+        s.authorize()
+        assertEquals(FAILED_BEFORE_REMOVAL, s.confirm())
+        assertEquals(0, d.writes)
+        assertEquals(0, d.removed)
     }
 
     @Test fun onlyOneExecutionAcrossConcurrentSessions() {

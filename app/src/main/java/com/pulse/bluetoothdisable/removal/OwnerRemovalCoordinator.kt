@@ -5,6 +5,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 /**
  * One instance per attempt. Only diagnostics and confirmation run on a worker.
@@ -161,14 +162,16 @@ internal class OwnerRemovalCoordinator(
         return try {
             record(AWAITING_CONFIRMATION)
             record(PREPARING)
-            val initial = requireNotNull(snapshot)
-            val current = diagnostics.inspect()
-            val result = when {
-                !current.assigned -> EXTERNAL_OWNER_LOSS
-                current != initial || !OwnerRemovalPolicyRegistry.accepts(current) -> BLOCKED
-                platform == null -> consume() ?: PREVIEW_COMPLETE
-                else -> execute(initial, platform)
-            }
+            val result = PolicyTransactions.tryExclusive {
+                val initial = requireNotNull(snapshot)
+                val current = diagnostics.inspect()
+                when {
+                    !current.assigned -> EXTERNAL_OWNER_LOSS
+                    current != initial || !OwnerRemovalPolicyRegistry.accepts(current) -> BLOCKED
+                    platform == null -> consume() ?: PREVIEW_COMPLETE
+                    else -> execute(initial, platform)
+                }
+            } ?: BUSY
             publish(result)
         } catch (_: JournalFailure) {
             publish(JOURNAL_ERROR)
@@ -191,7 +194,7 @@ internal class OwnerRemovalCoordinator(
         }
     }
 
-    /** Only a test backend exists. A durable recovery store and writer lock are required before integration. */
+    /** Only a test backend exists. A durable recovery barrier is required before integration. */
     private fun execute(initial: OwnerSnapshot, backend: OwnerRemovalPlatform): RemovalStep {
         val plan = OwnerRemovalPolicyRegistry.plan(initial, backend.handlers)
         val changed = mutableListOf<RemovalPolicyHandler>()

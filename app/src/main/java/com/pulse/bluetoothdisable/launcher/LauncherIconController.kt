@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 enum class LauncherStyle(
     val preferenceValue: String,
@@ -37,19 +38,19 @@ class LauncherIconController(context: Context) {
         return LauncherStyle.values().firstOrNull(::isEnabled) ?: stored
     }
 
-    fun setStyle(style: LauncherStyle) {
+    fun setStyle(style: LauncherStyle) = PolicyTransactions.serialized {
         check(preferences.edit()
             .putString(KEY_SELECTED_STYLE, style.preferenceValue)
             .commit()) { "Unable to persist launcher style" }
         applyStyle(style)
     }
 
-    fun hide() {
+    fun hide() = PolicyTransactions.serialized {
         com.pulse.bluetoothdisable.privacy.PolicyManager.cancelNotification(appContext)
         applyStyle(null)
     }
 
-    fun show() {
+    fun show() = PolicyTransactions.serialized {
         applyStyle(storedStyle())
     }
 

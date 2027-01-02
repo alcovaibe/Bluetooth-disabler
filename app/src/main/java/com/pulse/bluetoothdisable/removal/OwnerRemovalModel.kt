@@ -70,6 +70,7 @@ internal object OwnerRemovalPolicyRegistry {
     fun accepts(snapshot: OwnerSnapshot): Boolean =
         snapshot.assigned && snapshot.runtimeGrantsKnown && !snapshot.unknownPolicies &&
             policies.toSet() == OwnerPolicy.entries.toSet() &&
+            snapshot.policies.keys == policies.toSet() &&
             policies.all { snapshot.state(it) != PolicyState.UNKNOWN }
 
     fun active(snapshot: OwnerSnapshot) = policies.filter {
@@ -83,6 +84,8 @@ internal object OwnerRemovalPolicyRegistry {
         require(accepts(snapshot))
         val byPolicy = handlers.associateBy { it.policy }
         require(byPolicy.size == handlers.size)
+        // Even inactive/unsupported entries must have an explicit handler contract.
+        require(byPolicy.keys == policies.toSet())
         return active(snapshot).map { byPolicy.getValue(it) }
     }
 }
