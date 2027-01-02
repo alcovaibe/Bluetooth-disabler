@@ -108,8 +108,11 @@ internal class AndroidPreparedPolicyPort(
             when (checkNotNull(restrictionRoute(Build.VERSION.SDK_INT, target.scope, target.policy))) {
                 RestrictionRoute.ADMIN -> dpm.addUserRestriction(admin, key)
                 RestrictionRoute.GLOBAL -> {
-                    check(Build.VERSION.SDK_INT >= 34)
-                    dpm.addUserRestrictionGlobally(key)
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        dpm.addUserRestrictionGlobally(key)
+                    } else {
+                        error("Global restriction restoration requires Android 14")
+                    }
                 }
                 RestrictionRoute.CAMERA -> error("Camera has a separate adapter")
             }
