@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import com.pulse.bluetoothdisable.removal.handlers.PermissionOutcome
 import android.os.SystemClock
+import android.os.Build
+import com.pulse.bluetoothdisable.removal.adb.AdbCompatibility
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -223,6 +225,9 @@ internal fun RemovalWizardSession(
                     ) { Text(stringResource(R.string.owner_verification_refresh)) }
                 }
             }
+            if (stage in setOf(PREVIEW_COMPLETE, BLOCKED, PARTIAL_COMPLETION, RECOVERY_REQUIRED, EXTERNAL_OWNER_LOSS)) {
+                RemovalAdbHelp()
+            }
             OutlinedButton(onClick = ::exit, modifier = Modifier.fillMaxWidth().testTag("removal_exit")) {
                 Text(stringResource(if (stage == PREVIEW_COMPLETE) R.string.removal_done else R.string.removal_exit))
             }
@@ -283,4 +288,25 @@ private fun RemovalStep.message() = when (this) {
     JOURNAL_ERROR -> R.string.removal_log_error
     BUSY -> R.string.removal_busy
     else -> R.string.removal_failed
+}
+
+@Composable
+private fun RemovalAdbHelp() {
+    var expanded by remember { mutableStateOf(false) }
+    OutlinedButton(
+        modifier = Modifier.fillMaxWidth().testTag("removal_adb_help"),
+        onClick = { expanded = !expanded },
+    ) { Text(stringResource(if (expanded) R.string.removal_adb_hide else R.string.removal_adb_help)) }
+    if (!expanded) return
+    val reason = when (AdbCompatibility.assess(Build.VERSION.SDK_INT)) {
+        AdbCompatibility.Result.LEGACY_NO_PAIRING -> R.string.removal_adb_legacy
+        AdbCompatibility.Result.LOCAL_IDENTITY_UNVERIFIED -> R.string.removal_adb_unverified
+        else -> R.string.removal_adb_unknown
+    }
+    Column(Modifier.fillMaxWidth().testTag("removal_adb_details"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(reason), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.removal_adb_offline))
+        if (Build.VERSION.SDK_INT >= 30) Text(stringResource(R.string.removal_adb_forget))
+        Text(stringResource(R.string.removal_adb_backup))
+    }
 }
