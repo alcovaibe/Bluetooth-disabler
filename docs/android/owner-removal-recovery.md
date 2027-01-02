@@ -119,3 +119,5 @@ main/receiver threads, safely handle stale alarm delivery after recovery,
 validate Android/OEM ownership and permissions, and resolve untrusted orphan
 artifacts through an authorized recovery design instead of silently clearing
 them. No stable release is authorized by this PR.
+
+Detailed policy preparation and remaining Android adapter requirements: [owner-policy-handlers.md](owner-policy-handlers.md).
