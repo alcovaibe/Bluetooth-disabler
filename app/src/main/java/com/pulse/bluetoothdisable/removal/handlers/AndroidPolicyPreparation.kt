@@ -45,10 +45,20 @@ internal class AndroidPolicyPreparation(context: Context) {
 
     fun prepare(expected: OwnerSnapshot): PreparedPolicyPlan = PolicyTransactions.serialized {
         check(OwnerRemovalPolicyRegistry.accepts(expected) && diagnostics.inspect() == expected)
+        val details = OwnerPolicy.entries.associateWith { read(it, expected) }
+        check(diagnostics.inspect() == expected)
+        PreparedPolicyHandlers.prepare(DetailedPolicyInventory(details))
+    }
+
+    /** Intermediate Chrome ownership journal states intentionally need not pass the coarse planner. */
+    fun read(policy: OwnerPolicy, snapshot: OwnerSnapshot = diagnostics.inspect()): PolicyDetail = PolicyTransactions.serialized {
+        check(snapshot.assigned && !snapshot.unknownPolicies && snapshot.runtimeGrantsKnown && dpm.isDeviceOwnerApp(app.packageName) && dpm.isAdminActive(admin))
+        if (policy == OwnerPolicy.CHROME) return@serialized chrome()
+        if (policy == OwnerPolicy.COVER) return@serialized cover()
         val local = enabledOwnerRestrictionKeys(dpm.getUserRestrictions(admin))
         val global = if (Build.VERSION.SDK_INT >= 34) enabledOwnerRestrictionKeys(dpm.getUserRestrictionsGlobally()) else emptySet()
-        fun restriction(policy: OwnerPolicy, key: String, radio: RadioState = RadioState.NOT_APPLICABLE): RestrictionDetail {
-            val state = expected.state(policy)
+        fun restriction(key: String, radio: RadioState = RadioState.NOT_APPLICABLE): RestrictionDetail {
+            val state = snapshot.state(policy)
             val scope = when {
                 key in local && key in global -> OwnedScope.BOTH
                 key in global -> OwnedScope.GLOBAL
@@ -58,19 +68,15 @@ internal class AndroidPolicyPreparation(context: Context) {
             }
             return RestrictionDetail(policy, state, scope, radio)
         }
-        val details = mapOf(
-            OwnerPolicy.BLUETOOTH to restriction(OwnerPolicy.BLUETOOTH, UserManager.DISALLOW_BLUETOOTH, bluetooth()),
-            OwnerPolicy.CAMERA to restriction(OwnerPolicy.CAMERA, "no_camera"),
-            OwnerPolicy.MICROPHONE to microphone(restriction(OwnerPolicy.MICROPHONE, UserManager.DISALLOW_UNMUTE_MICROPHONE)),
-            OwnerPolicy.LOCATION to restriction(OwnerPolicy.LOCATION, UserManager.DISALLOW_SHARE_LOCATION, location()),
-            OwnerPolicy.WIFI to restriction(OwnerPolicy.WIFI, if (Build.VERSION.SDK_INT >= 33) UserManager.DISALLOW_CHANGE_WIFI_STATE else "", wifi()),
-            OwnerPolicy.CHROME to chrome(),
-            OwnerPolicy.COVER to cover(),
-            OwnerPolicy.BLUETOOTH_GRANT to BluetoothGrantDetail(expected.state(OwnerPolicy.BLUETOOTH_GRANT),
-                Manifest.permission.BLUETOOTH_CONNECT in expected.runtimeGrants),
-        )
-        check(diagnostics.inspect() == expected)
-        PreparedPolicyHandlers.prepare(DetailedPolicyInventory(details))
+        when (policy) {
+            OwnerPolicy.BLUETOOTH -> restriction(UserManager.DISALLOW_BLUETOOTH, bluetooth())
+            OwnerPolicy.CAMERA -> restriction("no_camera")
+            OwnerPolicy.MICROPHONE -> microphone(restriction(UserManager.DISALLOW_UNMUTE_MICROPHONE))
+            OwnerPolicy.LOCATION -> restriction(UserManager.DISALLOW_SHARE_LOCATION, location())
+            OwnerPolicy.WIFI -> restriction(if (Build.VERSION.SDK_INT >= 33) UserManager.DISALLOW_CHANGE_WIFI_STATE else "", wifi())
+            OwnerPolicy.BLUETOOTH_GRANT -> BluetoothGrantDetail(snapshot.state(policy), Manifest.permission.BLUETOOTH_CONNECT in snapshot.runtimeGrants)
+            else -> error("Unregistered policy")
+        }
     }
 
     private fun bluetooth(): RadioState = runCatching {
@@ -119,9 +125,8 @@ internal class AndroidPolicyPreparation(context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    private fun chrome(): ChromeDetail {
+    fun chrome(bundle: Bundle = ChromePolicyController(app).read()): ChromeDetail {
         val settings = DomainSettingsStore(app).inspect()
-        val bundle = ChromePolicyController(app).read()
         val entries = ChromePolicyController.entries(bundle)
         val blocklist = if (!bundle.containsKey(ChromePolicyController.BLOCKLIST)) ChromeBlocklist(BlocklistFormat.ABSENT, emptyList())
         else when (val raw = bundle.get(ChromePolicyController.BLOCKLIST)) {

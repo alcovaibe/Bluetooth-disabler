@@ -145,6 +145,7 @@ internal object PreparedPolicyHandlers {
 /** The state-specific writer is deliberately only a contract in this PR. */
 internal interface PreparedPolicyPort {
     fun assigned(): Boolean
+    fun supports(change: PolicyChange): Boolean = true
     fun read(policy: OwnerPolicy): PolicyDetail
     fun apply(change: PolicyChange)
 }

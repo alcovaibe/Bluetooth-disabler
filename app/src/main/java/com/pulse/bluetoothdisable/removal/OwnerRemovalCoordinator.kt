@@ -20,6 +20,7 @@ internal class OwnerRemovalCoordinator(
     private val platform: OwnerRemovalPlatform? = null,
     private val checkpoints: RecoveryCheckpointStore? = null,
     private val detailedPreparation: ((OwnerSnapshot) -> PreparedPolicyPlan)? = null,
+    private val detailedRecoveryPending: () -> Boolean = { false },
 ) {
     init { require(platform == null || checkpoints != null) }
     companion object {
@@ -69,6 +70,7 @@ internal class OwnerRemovalCoordinator(
             val saved = readCheckpoint()
             recovery = saved
             when {
+                detailedRecoveryPending() -> if (initial.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
                 saved != null && !initial.assigned -> PARTIAL_COMPLETION
                 saved != null -> if (platform != null &&
                     RecoveryPlanner.assess(saved, initial).condition == RecoveryCondition.MATCHED
@@ -137,6 +139,7 @@ internal class OwnerRemovalCoordinator(
         if (irreversible) return false
         cancelled = true
         authorizedAt = null
+        prepared = null
         when (step) {
             IDLE, DIAGNOSTICS, AWAITING_AUTH, AUTHENTICATING, AWAITING_CONFIRMATION ->
                 step = CANCELLED_WITHOUT_CHANGES
@@ -200,6 +203,7 @@ internal class OwnerRemovalCoordinator(
                 val current = diagnostics.inspect()
                 val saved = readCheckpoint()
                 when {
+                    detailedRecoveryPending() -> if (current.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
                     saved != recovery -> RECOVERY_REQUIRED
                     saved != null && !current.assigned -> PARTIAL_COMPLETION
                     !current.assigned -> EXTERNAL_OWNER_LOSS
