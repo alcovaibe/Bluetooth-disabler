@@ -45,6 +45,8 @@ internal fun OwnerRemovalWizard(onClose: () -> Unit) {
                 AndroidRemovalJournal(context),
                 SystemClock::elapsedRealtime,
                 checkpoints = AndroidRecoveryCheckpointStore(context),
+                detailedRecoveryPending = { com.pulse.bluetoothdisable.removal.handlers.DetailedCheckpointFile.hasArtifacts(context.noBackupFilesDir) },
+                detailedPreparation = com.pulse.bluetoothdisable.removal.handlers.AndroidPolicyPreparation(context)::prepare,
             )
         },
         auth = auth ?: RemovalAuthentication { _, _ -> false },

@@ -6,6 +6,7 @@ import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import com.pulse.bluetoothdisable.policy.PolicyTransactions
+import com.pulse.bluetoothdisable.removal.handlers.PreparedPolicyPlan
 
 /**
  * One instance per attempt. Only diagnostics and confirmation run on a worker.
@@ -18,6 +19,8 @@ internal class OwnerRemovalCoordinator(
     private val elapsedMillis: () -> Long,
     private val platform: OwnerRemovalPlatform? = null,
     private val checkpoints: RecoveryCheckpointStore? = null,
+    private val detailedPreparation: ((OwnerSnapshot) -> PreparedPolicyPlan)? = null,
+    private val detailedRecoveryPending: () -> Boolean = { false },
 ) {
     init { require(platform == null || checkpoints != null) }
     companion object {
@@ -31,6 +34,7 @@ internal class OwnerRemovalCoordinator(
     private var cancelled = false
     private var irreversible = false
     private var recovery: RecoveryCheckpoint? = null
+    private var prepared: PreparedPolicyPlan? = null
     @Volatile var step = IDLE
         private set
     @Volatile var snapshot: OwnerSnapshot? = null
@@ -66,12 +70,14 @@ internal class OwnerRemovalCoordinator(
             val saved = readCheckpoint()
             recovery = saved
             when {
+                detailedRecoveryPending() -> if (initial.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
                 saved != null && !initial.assigned -> PARTIAL_COMPLETION
                 saved != null -> if (platform != null &&
                     RecoveryPlanner.assess(saved, initial).condition == RecoveryCondition.MATCHED
                 ) AWAITING_AUTH else RECOVERY_REQUIRED
                 !initial.assigned -> EXTERNAL_OWNER_LOSS
                 !OwnerRemovalPolicyRegistry.accepts(initial) -> BLOCKED
+                !prepareDetails(initial) -> BLOCKED
                 else -> AWAITING_AUTH
             }
         } catch (_: CheckpointFailure) {
@@ -82,6 +88,17 @@ internal class OwnerRemovalCoordinator(
             FAILED_BEFORE_REMOVAL
         }
         return publish(outcome)
+    }
+
+    private fun prepareDetails(initial: OwnerSnapshot): Boolean {
+        val prepare = detailedPreparation ?: return true
+        prepared = try { prepare(initial) } catch (_: Exception) { return false }
+        return true
+    }
+
+    private fun detailsUnchanged(current: OwnerSnapshot): Boolean {
+        val prepare = detailedPreparation ?: return true
+        return try { prepared != null && prepared == prepare(current) } catch (_: Exception) { false }
     }
 
     fun authenticate(auth: RemovalAuthentication, onResult: (RemovalStep) -> Unit) {
@@ -122,6 +139,7 @@ internal class OwnerRemovalCoordinator(
         if (irreversible) return false
         cancelled = true
         authorizedAt = null
+        prepared = null
         when (step) {
             IDLE, DIAGNOSTICS, AWAITING_AUTH, AUTHENTICATING, AWAITING_CONFIRMATION ->
                 step = CANCELLED_WITHOUT_CHANGES
@@ -185,6 +203,7 @@ internal class OwnerRemovalCoordinator(
                 val current = diagnostics.inspect()
                 val saved = readCheckpoint()
                 when {
+                    detailedRecoveryPending() -> if (current.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
                     saved != recovery -> RECOVERY_REQUIRED
                     saved != null && !current.assigned -> PARTIAL_COMPLETION
                     !current.assigned -> EXTERNAL_OWNER_LOSS
@@ -192,7 +211,7 @@ internal class OwnerRemovalCoordinator(
                     saved != null && (platform == null || action == null ||
                         RecoveryPlanner.assess(saved, current).condition != RecoveryCondition.MATCHED) -> RECOVERY_REQUIRED
                     saved != null -> execute(saved.initial, requireNotNull(platform), saved, action)
-                    action != null -> BLOCKED
+                    action != null || !detailsUnchanged(current) -> BLOCKED
                     platform == null -> consume() ?: PREVIEW_COMPLETE
                     else -> execute(initial, platform, null, null)
                 }
@@ -205,7 +224,7 @@ internal class OwnerRemovalCoordinator(
         } catch (_: Exception) {
             publish(FAILED_BEFORE_REMOVAL)
         } finally {
-            synchronized(this) { authorizedAt = null }
+            synchronized(this) { authorizedAt = null; prepared = null }
             executing.compareAndSet(this, null)
         }
     }

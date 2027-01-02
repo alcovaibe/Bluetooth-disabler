@@ -9,6 +9,15 @@ import com.pulse.bluetoothdisable.admin.AppDeviceAdminReceiver
 import org.json.JSONArray
 import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
+/** Exact supported blocklist representation (no domain contents in diagnostic strings). */
+internal data class ManagedChromeBlocklist(
+    val present: Boolean,
+    val rawJson: String?,
+    val entries: List<String>,
+) {
+    override fun toString() = "ManagedChromeBlocklist(redacted)"
+}
+
 internal enum class ChromeAvailability { AVAILABLE, NOT_INSTALLED, INCOMPATIBLE }
 
 internal class BrowserCapabilities(private val context: Context) {
@@ -53,27 +62,31 @@ internal class ChromePolicyController(context: Context) {
         const val MAX_ENTRIES = 1000
 
         /** Chromium's schema uses JSON strings for list managed configurations; String[] is also accepted. */
-        @Suppress("DEPRECATION")
-        fun entries(bundle: Bundle): List<String> {
-            if (!bundle.containsKey(BLOCKLIST)) return emptyList()
-            return when (val value = bundle.get(BLOCKLIST)) {
-                is String -> JSONArray(value).let { array ->
-                    List(array.length()) { index ->
-                        val entry = array.get(index)
-                        require(entry is String) { "Invalid URLBlocklist element" }
-                        entry
-                    }
+        fun readBlocklist(bundle: Bundle): ManagedChromeBlocklist {
+            if (!bundle.containsKey(BLOCKLIST)) return ManagedChromeBlocklist(false, null, emptyList())
+            val raw = bundle.getString(BLOCKLIST)
+            if (raw != null) {
+                val array = JSONArray(raw)
+                val entries = List(array.length()) { index ->
+                    val entry = array.get(index)
+                    require(entry is String) { "Invalid URLBlocklist element" }
+                    entry
                 }
-                is Array<*> -> value.map { require(it is String); it }
-                else -> error("Unsupported existing URLBlocklist format")
+                return ManagedChromeBlocklist(true, raw, entries)
             }
+            val array: Array<out String?> = requireNotNull(bundle.getStringArray(BLOCKLIST)) {
+                "Unsupported existing URLBlocklist format"
+            }
+            return ManagedChromeBlocklist(true, null, array.map { requireNotNull(it) })
         }
 
-        @Suppress("DEPRECATION")
+        fun entries(bundle: Bundle): List<String> = readBlocklist(bundle).entries
+
         fun withEntries(original: Bundle, entries: List<String>, removeKey: Boolean): Bundle =
             Bundle(original).apply {
+                val previous = readBlocklist(original)
                 if (removeKey) remove(BLOCKLIST)
-                else if (original.get(BLOCKLIST) is Array<*>) putStringArray(BLOCKLIST, entries.toTypedArray())
+                else if (previous.present && previous.rawJson == null) putStringArray(BLOCKLIST, entries.toTypedArray())
                 else putString(BLOCKLIST, JSONArray(entries).toString())
             }
     }
