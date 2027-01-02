@@ -13,6 +13,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import android.os.Build
+import android.provider.Settings
+import com.pulse.bluetoothdisable.removal.handlers.MicrophoneExceptionDetail
+import com.pulse.bluetoothdisable.removal.handlers.ExceptionKind
 import android.os.UserManager
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
@@ -36,6 +40,7 @@ internal object CallMicrophonePolicy {
     private const val PREFS = "microphone_call_exception"
     private const val DEADLINE = "elapsed_deadline"
     private const val EXCEPTION_KIND = "exception_kind"
+    private const val BOOT = "creation_boot_count"
     private const val MODE = "mode"
     private const val TIMED_SECONDS = "timed_seconds"
     private const val CALL = "call"
@@ -53,7 +58,10 @@ internal object CallMicrophonePolicy {
     private fun admin(c: Context) = ComponentName(c, AppDeviceAdminReceiver::class.java)
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun owner(c: Context) = policy(c).isDeviceOwnerApp(c.packageName)
-    private fun ownRestriction(c: Context) = policy(c).getUserRestrictions(admin(c)).getBoolean(KEY)
+    private fun ownRestriction(c: Context) = policy(c).getUserRestrictions(admin(c)).getBoolean(KEY) ||
+        (Build.VERSION.SDK_INT >= 34 && policy(c).getUserRestrictionsGlobally().getBoolean(KEY))
+    internal fun bootCount(c: Context): Int? =
+        Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 }
     private fun deadline(c: Context) = prefs(c).getLong(DEADLINE, 0)
     private fun exceptionKind(c: Context) = prefs(c).getString(EXCEPTION_KIND, CALL)
     fun mode(c: Context): MicrophoneMode = runCatching {
@@ -87,6 +95,45 @@ internal object CallMicrophonePolicy {
         Intent(c, MicrophoneCallReceiver::class.java).setAction(RESTORE),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+    private fun existingPending(c: Context) = PendingIntent.getBroadcast(c, 7422,
+        Intent(c, MicrophoneCallReceiver::class.java).setAction(RESTORE),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+
+    /** Read boot provenance from the original journal, not the current boot. */
+    internal fun removalException(c: Context): MicrophoneExceptionDetail? = PolicyTransactions.serialized {
+        if (!hasPendingException(c)) return@serialized null
+        val kind = when (exceptionKind(c)) {
+            CALL -> ExceptionKind.CALL
+            TIMED -> ExceptionKind.TIMED
+            else -> error("Unknown exception kind")
+        }
+        MicrophoneExceptionDetail(kind, deadline(c),
+            prefs(c).getInt(BOOT, -1).takeIf { it >= 0 }, existingPending(c) != null)
+    }
+
+    /** Called only by the checkpoint-verified adapter; never rearm a call or stale timer. */
+    internal fun applyRemovalException(c: Context, before: MicrophoneExceptionDetail?,
+        after: MicrophoneExceptionDetail?, authorized: () -> Boolean) = PolicyTransactions.serialized {
+        check(owner(c) && authorized() && removalException(c) == before)
+        check((before == null) != (after == null))
+        if (after == null) {
+            check(before != null && before.kind == ExceptionKind.TIMED && before.bootCount == bootCount(c))
+            check(authorized())
+            finish(c)
+            cancelPrompt(c)
+        } else {
+            check(after.kind == ExceptionKind.TIMED && after.alarmTokenPresent &&
+                after.bootCount != null && after.bootCount == bootCount(c) &&
+                SystemClock.elapsedRealtime() in 0L until after.elapsedDeadline)
+            check(authorized())
+            check(prefs(c).edit().putLong(DEADLINE, after.elapsedDeadline)
+                .putString(EXCEPTION_KIND, TIMED).putInt(BOOT, after.bootCount).commit())
+            scheduleRecovery(c)
+            _paused.value = true
+        }
+        check(removalException(c) == after)
+    }
+
     fun inCall(c: Context): Boolean = try {
         c.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED &&
             c.getSystemService(TelecomManager::class.java)?.isInCall == true
@@ -102,7 +149,7 @@ internal object CallMicrophonePolicy {
     fun hasPendingException(c: Context): Boolean = PolicyTransactions.serialized {
         val until = deadline(c)
         if (until == 0L) {
-            check(!prefs(c).contains(DEADLINE) && !prefs(c).contains(EXCEPTION_KIND))
+            check(!prefs(c).contains(DEADLINE) && !prefs(c).contains(EXCEPTION_KIND) && !prefs(c).contains(BOOT))
             return@serialized false
         }
         check(until > 0L && exceptionKind(c) in setOf(CALL, TIMED))
@@ -139,7 +186,8 @@ internal object CallMicrophonePolicy {
         return try {
             if (!available(c) || !ownRestriction(c) || deadline(c) != 0L) return false
             val until = SystemClock.elapsedRealtime() + duration
-            check(prefs(c).edit().putLong(DEADLINE, until).putString(EXCEPTION_KIND, kind).commit())
+            val boot = bootCount(c) ?: return false
+            check(prefs(c).edit().putLong(DEADLINE, until).putString(EXCEPTION_KIND, kind).putInt(BOOT, boot).commit())
             // Persist recovery and arm its alarm before relaxing this DPC's restriction.
             scheduleRecovery(c)
             if (kind == CALL && !inCall(c)) { restore(c); return false }
@@ -155,8 +203,11 @@ internal object CallMicrophonePolicy {
     }
 
     private fun finish(c: Context) {
-        check(prefs(c).edit().remove(DEADLINE).remove(EXCEPTION_KIND).commit())
-        alarm(c).cancel(pending(c))
+        existingPending(c)?.let {
+            alarm(c).cancel(it)
+            it.cancel()
+        }
+        check(prefs(c).edit().remove(DEADLINE).remove(EXCEPTION_KIND).remove(BOOT).commit())
         _paused.value = false
     }
 

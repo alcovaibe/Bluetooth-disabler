@@ -7,6 +7,9 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import com.pulse.bluetoothdisable.policy.PolicyTransactions
 import com.pulse.bluetoothdisable.removal.handlers.PreparedPolicyPlan
+import com.pulse.bluetoothdisable.removal.handlers.DetailedRecoveryController
+import com.pulse.bluetoothdisable.removal.handlers.DetailedRecoveryView
+import com.pulse.bluetoothdisable.removal.handlers.PermissionOutcome
 
 /**
  * One instance per attempt. Only diagnostics and confirmation run on a worker.
@@ -21,6 +24,7 @@ internal class OwnerRemovalCoordinator(
     private val checkpoints: RecoveryCheckpointStore? = null,
     private val detailedPreparation: ((OwnerSnapshot) -> PreparedPolicyPlan)? = null,
     private val detailedRecoveryPending: () -> Boolean = { false },
+    private val detailedRecovery: DetailedRecoveryController? = null,
 ) {
     init { require(platform == null || checkpoints != null) }
     companion object {
@@ -35,6 +39,10 @@ internal class OwnerRemovalCoordinator(
     private var irreversible = false
     private var recovery: RecoveryCheckpoint? = null
     private var prepared: PreparedPolicyPlan? = null
+    @Volatile private var detailedView: DetailedRecoveryView? = null
+    val hasDetailedRecovery: Boolean get() = detailedView?.recoverable == true
+    @Volatile var permissionOutcome: PermissionOutcome? = null
+        private set
     @Volatile var step = IDLE
         private set
     @Volatile var snapshot: OwnerSnapshot? = null
@@ -70,7 +78,17 @@ internal class OwnerRemovalCoordinator(
             val saved = readCheckpoint()
             recovery = saved
             when {
-                detailedRecoveryPending() -> if (initial.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
+                detailedRecoveryPending() -> {
+                    if (!initial.assigned) {
+                        permissionOutcome = runCatching { detailedRecovery?.permissionOutcome() }.getOrNull()
+                        PARTIAL_COMPLETION
+                    }
+                    else if (saved != null) RECOVERY_REQUIRED
+                    else {
+                        detailedView = runCatching { detailedRecovery?.inspect() }.getOrNull()
+                        if (hasDetailedRecovery) AWAITING_AUTH else RECOVERY_REQUIRED
+                    }
+                }
                 saved != null && !initial.assigned -> PARTIAL_COMPLETION
                 saved != null -> if (platform != null &&
                     RecoveryPlanner.assess(saved, initial).condition == RecoveryCondition.MATCHED
@@ -117,7 +135,7 @@ internal class OwnerRemovalCoordinator(
         }
         val started = try {
             val hash = MessageDigest.getInstance("SHA-256")
-            hash.update("BluetoothDisable/DeviceOwnerRemoval/v1/$id/${recovery?.operationId.orEmpty()}".toByteArray())
+            hash.update("BluetoothDisable/DeviceOwnerRemoval/v1/$id/${detailedView?.checkpoint?.operationId ?: recovery?.operationId.orEmpty()}".toByteArray())
             auth.authenticate(hash.digest(ByteArray(32).also { challengeRandom.nextBytes(it) }), ::complete)
         } catch (_: Exception) {
             false
@@ -198,6 +216,13 @@ internal class OwnerRemovalCoordinator(
         return try {
             record(AWAITING_CONFIRMATION)
             record(PREPARING)
+            val detail = detailedView
+            if (detail != null) {
+                val controller = checkNotNull(detailedRecovery)
+                val result = if (action == null || !detail.recoverable || !detailedRecoveryPending())
+                    RECOVERY_REQUIRED else controller.recover(detail, action) { authorizationProblem() == null }
+                return publish(result)
+            }
             val result = PolicyTransactions.tryExclusive {
                 val initial = requireNotNull(snapshot)
                 val current = diagnostics.inspect()

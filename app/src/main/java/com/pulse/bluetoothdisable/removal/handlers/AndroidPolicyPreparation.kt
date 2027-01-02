@@ -1,13 +1,11 @@
 package com.pulse.bluetoothdisable.removal.handlers
 
 import android.Manifest
-import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.wifi.WifiManager
@@ -22,7 +20,6 @@ import com.pulse.bluetoothdisable.domainblocker.ChromePolicyController
 import com.pulse.bluetoothdisable.domainblocker.DomainSettingsStore
 import com.pulse.bluetoothdisable.launcher.LauncherIconController
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
-import com.pulse.bluetoothdisable.policy.MicrophoneCallReceiver
 import com.pulse.bluetoothdisable.policy.MicrophoneMode
 import com.pulse.bluetoothdisable.policy.PolicyTransactions
 import com.pulse.bluetoothdisable.removal.AndroidOwnerDiagnostics
@@ -109,18 +106,7 @@ internal class AndroidPolicyPreparation(context: Context) {
         val prefs = app.getSharedPreferences("microphone_call_exception", Context.MODE_PRIVATE)
         val mode = prefs.getString("mode", null)?.let { MicrophoneMode.valueOf(it) }
         val seconds = if (prefs.contains("timed_seconds")) prefs.getInt("timed_seconds", -1) else null
-        val exception = if (restriction.state == PolicyState.TEMPORARY) {
-            val kind = when (prefs.getString("exception_kind", "call")) {
-                "call" -> ExceptionKind.CALL
-                "timed" -> ExceptionKind.TIMED
-                else -> error("Unknown exception kind")
-            }
-            val token = PendingIntent.getBroadcast(app, 7422,
-                Intent(app, MicrophoneCallReceiver::class.java).setAction("com.pulse.bluetoothdisable.RESTORE_MICROPHONE"),
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-            // Legacy journals do not prove which boot created the deadline. Never rearm from them.
-            MicrophoneExceptionDetail(kind, prefs.getLong("elapsed_deadline", 0), null, token != null)
-        } else null
+        val exception = com.pulse.bluetoothdisable.policy.CallMicrophonePolicy.removalException(app)
         return MicrophoneDetail(restriction, mode, seconds, exception)
     }
 
