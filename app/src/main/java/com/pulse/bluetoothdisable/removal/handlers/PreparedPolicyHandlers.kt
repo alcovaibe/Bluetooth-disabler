@@ -8,7 +8,7 @@ import com.pulse.bluetoothdisable.removal.PolicyState
 /** Closed operations: no radio toggle, foreign policy, arbitrary setting or data reset. */
 internal enum class PolicyChangeKind {
     OWNER_RESTRICTION, CAMERA_DISABLED, MICROPHONE_RESTRICTION, MICROPHONE_EXCEPTION,
-    CHROME_BLOCKLIST, CHROME_JOURNAL, LAUNCHER_ALIAS, LAUNCHER_PREFERENCE, COVER_METADATA,
+    CHROME_BLOCKLIST, CHROME_JOURNAL, LAUNCHER_ALIAS, LAUNCHER_PREFERENCE, COVER_METADATA, BLUETOOTH_GRANT_UNFIX,
 }
 
 internal data class PolicyChange internal constructor(
@@ -36,7 +36,7 @@ internal data class PreparedPolicyPlan(
  * In particular, never call the normal enable/disable, Cover reset or Chrome refresh paths.
  */
 internal object PreparedPolicyHandlers {
-    fun prepare(inventory: DetailedPolicyInventory): PreparedPolicyPlan {
+    fun prepare(inventory: DetailedPolicyInventory, includeManagedGrant: Boolean = false): PreparedPolicyPlan {
         val changes = mutableListOf<PolicyChange>()
         for (policy in OwnerPolicy.entries) {
             when (val detail = inventory.details.getValue(policy)) {
@@ -44,7 +44,9 @@ internal object PreparedPolicyHandlers {
                 is MicrophoneDetail -> microphone(detail, changes)
                 is ChromeDetail -> chrome(detail, changes)
                 is CoverDetail -> cover(detail, changes)
-                is BluetoothGrantDetail -> Unit
+                is BluetoothGrantDetail -> if (includeManagedGrant && detail.state == PolicyState.ACTIVE) {
+                    changes += PolicyChange(PolicyChangeKind.BLUETOOTH_GRANT_UNFIX, detail, detail.copy(state = PolicyState.INACTIVE))
+                } else Unit
             }
         }
         val grant = inventory.details.getValue(OwnerPolicy.BLUETOOTH_GRANT) as BluetoothGrantDetail

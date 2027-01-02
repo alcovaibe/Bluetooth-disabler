@@ -150,4 +150,93 @@ class DetailedRecoveryTest {
         assertEquals(0, device.writes)
         assertTrue(DetailedCheckpointFile.hasArtifacts(dir))
     }
+
+    private class Permissions : PermissionFinalizationPort {
+        var owner = true
+        var fixed = emptySet<String>()
+        var grants = setOf("android.permission.BLUETOOTH_CONNECT", "android.permission.CAMERA")
+        var async = true
+        var requests = 0
+        override fun assigned() = owner
+        override fun runtimeGrants() = grants
+        override fun fixedPermissions() = fixed
+        override fun supportsSelfRevocation() = async
+        override fun scheduleSelfRevocation(permissions: Set<String>) {
+            check(!owner && permissions == grants)
+            requests++
+        }
+    }
+
+    private fun released(dir: File): DetailedCheckpoint {
+        val device = Device()
+        var record = executor(file(dir), device).begin(id, baseline) { true }
+        repeat(record.plan.changes.size) {
+            record = executor(file(dir), device).advance(id, DetailedDirection.RELEASE) { true }
+        }
+        return record
+    }
+
+    @Test fun permissionIntentSurvivesProcessDeathAndNeverClaimsAsyncSuccess() {
+        val dir = folder.newFolder()
+        released(dir)
+        val permissions = Permissions()
+        val finalizer = PermissionFinalizer(file(dir), permissions)
+        permissions.fixed = setOf("android.permission.BLUETOOTH_CONNECT")
+        assertThrows(IllegalStateException::class.java) { finalizer.prepareOwnerIntent(id, { true }) { true } }
+        permissions.fixed = emptySet()
+        finalizer.prepareOwnerIntent(id, { true }) { true }
+        assertEquals(PermissionOutcome.OWNER_STILL_ASSIGNED, finalizer.advance(id) { true })
+        assertEquals(0, permissions.requests)
+        permissions.owner = false
+        assertThrows(IllegalStateException::class.java) { finalizer.advance(id) { false } }
+        assertEquals(PermissionOutcome.REVOKE_SCHEDULED, finalizer.advance(id) { true })
+        assertEquals(1, permissions.requests)
+        val reopened = PermissionFinalizer(file(dir), permissions)
+        assertEquals(PermissionOutcome.REVOKE_SCHEDULED, reopened.inspect(id))
+        permissions.grants = emptySet()
+        assertEquals(PermissionOutcome.VERIFIED, reopened.advance(id) { true })
+        assertEquals(PermissionPhase.VERIFIED, file(dir).read()?.finalization?.phase)
+        assertTrue(DetailedCheckpointFile.hasArtifacts(dir))
+    }
+
+    @Test fun olderAndroidRequiresManualPermissionRevocation() {
+        val dir = folder.newFolder()
+        released(dir)
+        val permissions = Permissions().apply { async = false }
+        val finalizer = PermissionFinalizer(file(dir), permissions)
+        finalizer.prepareOwnerIntent(id, { true }) { true }
+        permissions.owner = false
+        assertEquals(PermissionOutcome.MANUAL_REQUIRED, finalizer.advance(id) { true })
+        assertEquals(0, permissions.requests)
+        assertEquals(PermissionOutcome.MANUAL_REQUIRED, PermissionFinalizer(file(dir), permissions).inspect(id))
+    }
+
+    @Test fun modernRestrictionsPreserveRecordedScopeAndRejectAmbiguousScope() {
+        assertEquals(RestrictionRoute.ADMIN, restrictionRoute(33, OwnedScope.LEGACY_ADMIN, OwnerPolicy.WIFI))
+        for (api in 34..37) {
+            assertEquals(RestrictionRoute.GLOBAL, restrictionRoute(api, OwnedScope.GLOBAL, OwnerPolicy.BLUETOOTH))
+            assertEquals(RestrictionRoute.GLOBAL, restrictionRoute(api, OwnedScope.GLOBAL, OwnerPolicy.MICROPHONE))
+            assertEquals(RestrictionRoute.ADMIN, restrictionRoute(api, OwnedScope.LOCAL, OwnerPolicy.LOCATION))
+            assertNull(restrictionRoute(api, OwnedScope.LOCAL, OwnerPolicy.WIFI))
+            assertNull(restrictionRoute(api, OwnedScope.BOTH, OwnerPolicy.BLUETOOTH))
+            assertNull(restrictionRoute(api, OwnedScope.LEGACY_ADMIN, OwnerPolicy.LOCATION))
+        }
+    }
+
+    @Test fun managedGrantUnfixDoesNotRevokeRuntimeAndOldPlanRemainsStable() {
+        val inventory = DetailedPolicyInventory(baseline.details + (OwnerPolicy.BLUETOOTH_GRANT to
+            BluetoothGrantDetail(PolicyState.ACTIVE, true)))
+        val old = DetailedCheckpoint(id, inventory, planRevision = 1)
+        val next = DetailedCheckpoint(id, inventory)
+        assertFalse(old.plan.changes.any { it.policy == OwnerPolicy.BLUETOOTH_GRANT })
+        val step = next.plan.changes.last()
+        assertEquals(PolicyChangeKind.BLUETOOTH_GRANT_UNFIX, step.kind)
+        assertEquals(BluetoothGrantDetail(PolicyState.INACTIVE, true), step.after)
+        assertEquals(BluetoothGrantDetail(PolicyState.ACTIVE, true), step.inverse().after)
+        // The v1 format had no revision or finalization suffix. Preserve its deterministic plan.
+        val encoded = DetailedCheckpointCodec.encode(old)
+        val legacy = encoded.copyOf(encoded.size - 10)
+        legacy[2 + "BD-DETAIL-2".length - 1] = '1'.code.toByte()
+        assertEquals(old, DetailedCheckpointCodec.decode(legacy))
+    }
 }

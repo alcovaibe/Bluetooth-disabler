@@ -1,7 +1,7 @@
 # Device Owner removal: detailed policy preparation
 
 This increment introduces a read-only Android capture, a typed release plan and checked
-handler contracts. Production remains preview-only. The detailed checkpoint and narrow Android adapter are implemented but deliberately **not connected** to the public wizard. The earlier enum-only v1 checkpoint remains blocked independently.
+handler contracts. Production remains preview-only. The detailed checkpoint and narrow Android adapter are implemented. The public wizard may recover an existing authenticated detailed checkpoint but cannot initiate a new release. The earlier enum-only v1 checkpoint remains blocked independently.
 
 | Policy | Planned release | Rollback material |
 | --- | --- | --- |
@@ -40,12 +40,39 @@ for eventual finalization; only a verified exact rollback may delete it.
 The isolated Android adapter requires a matching durable intent and authorization. It
 provides DPM restrictions/camera, Chrome and launcher/cover metadata operations with
 strict readback via the executor. It uses no normal controller setters or reset paths.
-API 34+ restriction scope restoration and temporary microphone alarm restoration are
-not qualified; the adapter rejects those operations before creating a checkpoint.
-The current production wizard remains preview-only. There is no live owner removal or
-permission revocation and no UI path to start this adapter. Full physical-device testing
+The modern restriction and timed exception routes described below are implemented but
+not physically qualified. New public operations remain preview-only; the existing
+checkpoint recovery route is gated by fresh authentication. No owner removal or
+permission revocation is wired to the public wizard. Full physical-device testing
 and independent review are still required before connecting it.
 
 The JVM tests exercise plans, encrypted checkpoint round trips, corruption, interrupted
 writes, full release/rollback with a fake port, and unrelated changes/owner loss. They do
 not represent actual DPM or physical-device qualification.
+
+## Stage 234: recovery and finalization
+- API 34+ recorded global restrictions use addUserRestrictionGlobally on restoration;
+  supported local restrictions use the administrator API. Ambiguous scopes and local
+  restrictions that could widen to global fail closed. Camera retains its dedicated
+  setter and exact state verification. Physical-device qualification is still required.
+- Newly created microphone exceptions record BOOT_COUNT. Only a proven same-boot timed
+  exception with an existing token and a future original deadline can be restored.
+  Legacy/call/expired exceptions are refused. Cancellation and alarm/journal updates
+  are not atomic platform calls; if interrupted between them, the exact-state reader
+  refuses ambiguous recovery rather than guessing. Token existence is not proof of
+  a scheduled alarm.
+- Existing authenticated detailed checkpoints can be opened in the wizard, with fresh
+  operation-bound authentication and explicit Continue/Restore actions. Orphaned,
+  divergent or old enum-only records stay blocked. New public sessions are still previews.
+- Version 2 preserves the v1 plan revision for older records. New plans may remove the
+  fixed CONNECT grant without revoking runtime access; rollback restores its exact
+  original fixation. Unknown fixed permissions block the irreversible boundary.
+- A separate finalization state in the authenticated detailed checkpoint distinguishes
+  owner intent, verified owner loss, revoke intent, pending/manual and verified results.
+  No owner-removal call is implemented. The Android permission adapter is own-package
+  only: API 33+ self-revocation is asynchronous and must be verified by reading grants
+  later; older APIs require manual system permission settings. The public wizard does
+  not start this finalization path yet, while the irreversible API remains unapproved.
+- A verified release is not a verified owner removal. Never clear the detailed file
+  on owner loss or a returned revocation request. Full final report, ADB and physical
+  qualification remain separate acceptance work.

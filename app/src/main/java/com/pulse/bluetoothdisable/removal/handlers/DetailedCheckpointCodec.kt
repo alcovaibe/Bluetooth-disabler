@@ -15,7 +15,8 @@ import java.io.DataOutputStream
 /** Bounded versioned binary format; plaintext only in process memory. No Java object deserialization. */
 internal object DetailedCheckpointCodec {
     const val MAX_BYTES = 2 * 1024 * 1024
-    private const val FORMAT = "BD-DETAIL-1"
+    private const val FORMAT = "BD-DETAIL-2"
+    private const val LEGACY_FORMAT = "BD-DETAIL-1"
 
     fun encode(record: DetailedCheckpoint): ByteArray = ByteArrayOutputStream().use { buffer ->
         DataOutputStream(buffer).use { out ->
@@ -63,6 +64,9 @@ internal object DetailedCheckpointCodec {
                     }
                 }
             }
+            out.writeInt(record.planRevision)
+            out.writeUTF(record.finalization?.phase?.name.orEmpty())
+            out.strings(record.finalization?.requested.orEmpty().sorted())
         }
         buffer.toByteArray().also { require(it.size <= MAX_BYTES) }
     }
@@ -70,7 +74,8 @@ internal object DetailedCheckpointCodec {
     fun decode(bytes: ByteArray): DetailedCheckpoint {
         require(bytes.size in 1..MAX_BYTES)
         return DataInputStream(ByteArrayInputStream(bytes)).use { input ->
-            check(input.readUTF() == FORMAT)
+            val version = input.readUTF()
+            check(version == FORMAT || version == LEGACY_FORMAT)
             val id = input.readUTF()
             val completed = input.readInt()
             val intent = input.readUTF().takeIf(String::isNotEmpty)?.let { DetailedDirection.valueOf(it) }
@@ -108,8 +113,18 @@ internal object DetailedCheckpointCodec {
                     else -> input.restriction(policy)
                 }
             }
+            val revision = if (version == FORMAT) input.readInt() else 1
+            val finalization = if (version == FORMAT) {
+                val phase = input.readUTF()
+                val permissions = input.strings(128, 256)
+                check(permissions == permissions.distinct().sorted())
+                if (phase.isEmpty()) {
+                    check(permissions.isEmpty())
+                    null
+                } else PermissionFinalization(PermissionPhase.valueOf(phase), permissions.toSet())
+            } else null
             check(input.read() == -1)
-            DetailedCheckpoint(id, DetailedPolicyInventory(details), completed, intent)
+            DetailedCheckpoint(id, DetailedPolicyInventory(details), completed, intent, finalization, revision)
         }
     }
 

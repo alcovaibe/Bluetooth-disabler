@@ -13,13 +13,17 @@ internal data class DetailedCheckpoint(
     val initial: DetailedPolicyInventory,
     val completed: Int = 0,
     val intent: DetailedDirection? = null,
+    val finalization: PermissionFinalization? = null,
+    val planRevision: Int = 2,
 ) {
-    val plan get() = PreparedPolicyHandlers.prepare(initial)
+    val plan get() = PreparedPolicyHandlers.prepare(initial, includeManagedGrant = planRevision >= 2)
     init {
+        require(planRevision in 1..2)
         require(UUID.fromString(operationId).toString() == operationId)
         require(completed in 0..plan.changes.size)
         require(intent != DetailedDirection.RELEASE || completed < plan.changes.size)
         require(intent != DetailedDirection.RESTORE || completed > 0)
+        require(finalization == null || intent == null && completed == plan.changes.size)
     }
 
     fun expected(prefix: Int = completed): DetailedPolicyInventory {
@@ -67,6 +71,13 @@ internal class DetailedRecoveryExecutor(
         return if (port.assigned()) DetailedPolicyInventory(details) else null
     }
 
+    fun inspect(record: DetailedCheckpoint): DetailedRecoveryStatus = PolicyTransactions.serialized {
+        check(store.read() == record)
+        if (record.finalization != null) {
+            if (port.assigned()) DetailedRecoveryStatus.DIVERGED else DetailedRecoveryStatus.OWNER_LOST
+        } else record.assess(actual())
+    }
+
     fun begin(id: String, initial: DetailedPolicyInventory, authorized: () -> Boolean): DetailedCheckpoint =
         checkNotNull(PolicyTransactions.tryExclusive {
             check(authorized() && store.read() == null && actual() == initial)
@@ -91,7 +102,7 @@ internal class DetailedRecoveryExecutor(
         checkNotNull(PolicyTransactions.tryExclusive {
             check(authorized())
             var record = checkNotNull(store.read())
-            check(record.operationId == id)
+            check(record.operationId == id && record.finalization == null)
             when (record.assess(actual())) {
                 DetailedRecoveryStatus.MATCHED -> Unit
                 DetailedRecoveryStatus.BEFORE_INTENT, DetailedRecoveryStatus.AFTER_INTENT -> {
@@ -122,8 +133,9 @@ internal class DetailedRecoveryExecutor(
                     store.replace(pending, pending.copy(completed = pending.nextPrefix(), intent = null))
                 }
             })
-            if (direction == DetailedDirection.RELEASE) handler.execute(mutation, authorized)
-            else handler.executeRollback(forward, bootCount(), elapsed, authorized)
+            val permitWrite = { authorized() && store.read() == pending && actual() == record.expected() }
+            if (direction == DetailedDirection.RELEASE) handler.execute(mutation, permitWrite)
+            else handler.executeRollback(forward, bootCount(), elapsed, permitWrite)
             checkNotNull(store.read())
         })
 
@@ -132,7 +144,7 @@ internal class DetailedRecoveryExecutor(
         PolicyTransactions.tryExclusive {
             val record = checkNotNull(store.read())
             check(authorized() && record.operationId == id && record.completed == 0 &&
-                record.intent == null && actual() == record.initial)
+                record.intent == null && record.finalization == null && actual() == record.initial)
             store.replace(record, null)
             true
         } ?: false

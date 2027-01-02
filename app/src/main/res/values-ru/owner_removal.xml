@@ -41,6 +41,15 @@
     <string name="removal_permissions">Выданные разрешения приложения</string>
     <string name="removal_none">Нет</string>
     <string name="removal_unsupported_policy">Не удалось определить все ограничения владельца устройства.</string>
-    <string name="removal_recovery_blocked">Незавершённое снятие полномочий требует восстановления. Изменение политик заблокировано. В этой сборке фактическое восстановление недоступно; контрольная точка сохранена.</string>
+    <string name="removal_recovery_blocked">Незавершённое снятие полномочий требует восстановления. Изменение политик заблокировано. Контрольная точка сохранена. Повторите диагностику для проверки возможности восстановления.</string>
     <string name="removal_recovery_owner_lost">Приложение больше не является владельцем устройства, но восстановление не завершено. Автоматическое повторное назначение и изменение политик запрещены.</string>
+    <string name="removal_recovery_preview">Существующую защищённую контрольную точку можно продолжить или восстановить. Снятие ДО отключено.</string>
+    <string name="removal_recovery_continue">Продолжить снятие записанных политик</string>
+    <string name="removal_recovery_restore">Восстановить исходные политики</string>
+    <string name="removal_recovery_restored">Исходное записанное состояние политик восстановлено.</string>
+    <string name="removal_permissions_verified">Выданных runtime-разрешений не осталось. Другие итоговые проверки могут быть не завершены.</string>
+    <string name="removal_permissions_pending">Отзыв разрешений запрошен; фактический результат ещё нужно проверить.</string>
+    <string name="removal_permissions_manual">Эта версия Android требует ручного отзыва разрешений в системных настройках.</string>
+    <string name="removal_permissions_unverified">Отзыв разрешений не завершён или не подтверждён.</string>
+    <string name="removal_permissions_settings">Открыть настройки приложения</string>
 </resources>

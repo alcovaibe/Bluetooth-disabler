@@ -44,15 +44,18 @@ internal class DetailedCheckpointFile(
     override fun replace(expected: DetailedCheckpoint?, next: DetailedCheckpoint?) = synchronized(lock) {
         check(expected != null || next != null)
         check(read() == expected)
-        if (expected == null) check(next != null && next.completed == 0 && next.intent == null)
+        if (expected == null) check(next != null && next.completed == 0 && next.intent == null && next.finalization == null)
         else if (next != null) {
-            check(next.operationId == expected.operationId && next.initial == expected.initial)
-            if (expected.intent == null) {
+            check(next.operationId == expected.operationId && next.initial == expected.initial && next.planRevision == expected.planRevision)
+            if (expected.finalization != null || next.finalization != null) {
+                check(expected.completed == next.completed && expected.intent == null && next.intent == null &&
+                    next.finalization?.canFollow(expected.finalization) == true)
+            } else if (expected.intent == null) {
                 check(next.completed == expected.completed && next.intent != null)
             } else {
                 check(next.intent == null && (next.completed == expected.completed || next.completed == expected.nextPrefix()))
             }
-        } else check(expected.completed == 0 && expected.intent == null)
+        } else check(expected.completed == 0 && expected.intent == null && expected.finalization == null)
         if (!Files.notExists(pending, NOFOLLOW_LINKS)) {
             check(expected != null && Files.isRegularFile(pending, NOFOLLOW_LINKS))
             Files.delete(pending)

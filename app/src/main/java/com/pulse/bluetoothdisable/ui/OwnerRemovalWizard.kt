@@ -1,6 +1,8 @@
 package com.pulse.bluetoothdisable.ui
 
 import android.content.Intent
+import android.net.Uri
+import com.pulse.bluetoothdisable.removal.handlers.PermissionOutcome
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -45,6 +47,7 @@ internal fun OwnerRemovalWizard(onClose: () -> Unit) {
                 AndroidRemovalJournal(context),
                 SystemClock::elapsedRealtime,
                 checkpoints = AndroidRecoveryCheckpointStore(context),
+                detailedRecovery = com.pulse.bluetoothdisable.removal.handlers.AndroidDetailedRecoveryController(context),
                 detailedRecoveryPending = { com.pulse.bluetoothdisable.removal.handlers.DetailedCheckpointFile.hasArtifacts(context.noBackupFilesDir) },
                 detailedPreparation = com.pulse.bluetoothdisable.removal.handlers.AndroidPolicyPreparation(context)::prepare,
             )
@@ -84,7 +87,7 @@ internal fun RemovalWizardSession(
                 session.step in setOf(AWAITING_CONFIRMATION, PREPARING)
             ) {
                 session.cancel()
-                stage = CANCELLED_WITHOUT_CHANGES
+                stage = if (session.hasDetailedRecovery) RECOVERY_REQUIRED else CANCELLED_WITHOUT_CHANGES
             }
         }
         lifecycle?.lifecycle?.addObserver(observer)
@@ -135,9 +138,31 @@ internal fun RemovalWizardSession(
                 Modifier.testTag("removal_status").semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(stringResource(R.string.removal_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (session.hasDetailedRecovery) R.string.removal_recovery_preview else R.string.removal_preview),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (stage == AWAITING_AUTH || stage == BLOCKED || stage == RECOVERY_REQUIRED || stage == PARTIAL_COMPLETION) {
                 session.snapshot?.let { RemovalInventory(it) }
+            }
+            if (stage == PARTIAL_COMPLETION) {
+                val outcome = session.permissionOutcome
+                if (outcome != null) {
+                    Text(stringResource(when (outcome) {
+                        PermissionOutcome.VERIFIED -> R.string.removal_permissions_verified
+                        PermissionOutcome.REVOKE_SCHEDULED -> R.string.removal_permissions_pending
+                        PermissionOutcome.MANUAL_REQUIRED -> R.string.removal_permissions_manual
+                        else -> R.string.removal_permissions_unverified
+                    }))
+                    if (outcome != PermissionOutcome.VERIFIED) {
+                        OutlinedButton(onClick = {
+                            try {
+                                val activity = checkNotNull(host)
+                                activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", activity.packageName, null)))
+                            } catch (_: RuntimeException) { settingsFailed = true }
+                        }) { Text(stringResource(R.string.removal_permissions_settings)) }
+                        if (settingsFailed) Text(stringResource(R.string.removal_settings_error))
+                    }
+                }
             }
             when (stage) {
                 AWAITING_AUTH -> {
@@ -153,20 +178,29 @@ internal fun RemovalWizardSession(
                     ) { Text(stringResource(R.string.removal_identify)) }
                 }
                 AWAITING_CONFIRMATION -> {
-                    Text(stringResource(R.string.removal_consequences))
+                    Text(stringResource(if (session.hasDetailedRecovery) R.string.removal_recovery_preview else R.string.removal_consequences))
                     Text(stringResource(R.string.removal_expiry))
-                    Button(
-                        modifier = Modifier.fillMaxWidth().testTag("removal_confirm"),
-                        onClick = {
-                            if (stage == AWAITING_CONFIRMATION) {
-                                stage = PREPARING
-                                scope.launch {
-                                    val result = withContext(Dispatchers.IO) { session.confirm() }
-                                    if (stage == PREPARING) stage = result
+                    val actions = if (session.hasDetailedRecovery) listOf(RecoveryAction.CONTINUE, RecoveryAction.ROLLBACK) else listOf(null)
+                    for (action in actions) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth().testTag(if (action == RecoveryAction.ROLLBACK) "removal_rollback" else "removal_confirm"),
+                            onClick = {
+                                if (stage == AWAITING_CONFIRMATION) {
+                                    stage = PREPARING
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { session.confirm(action) }
+                                        if (stage == PREPARING) stage = result
+                                    }
                                 }
-                            }
-                        },
-                    ) { Text(stringResource(R.string.removal_check)) }
+                            },
+                        ) {
+                            Text(stringResource(when (action) {
+                                RecoveryAction.CONTINUE -> R.string.removal_recovery_continue
+                                RecoveryAction.ROLLBACK -> R.string.removal_recovery_restore
+                                null -> R.string.removal_check
+                            }))
+                        }
+                    }
                 }
                 DIAGNOSTICS, AUTHENTICATING, PREPARING, EXTERNAL_OWNER_LOSS, PREVIEW_COMPLETE -> Unit
                 else -> {
@@ -241,6 +275,7 @@ private fun RemovalStep.message() = when (this) {
     AWAITING_CONFIRMATION -> R.string.removal_confirmation
     PREPARING -> R.string.removal_checking
     PREVIEW_COMPLETE -> R.string.removal_complete
+    CANCELLED -> R.string.removal_recovery_restored
     CANCELLED_WITHOUT_CHANGES, EXPIRED -> R.string.removal_expired
     EXTERNAL_OWNER_LOSS -> R.string.removal_unassigned
     RECOVERY_REQUIRED -> R.string.removal_recovery_blocked

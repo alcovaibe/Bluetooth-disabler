@@ -1,6 +1,7 @@
 package com.pulse.bluetoothdisable.removal.handlers
 
 import android.app.admin.DevicePolicyManager
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
@@ -14,6 +15,7 @@ import com.pulse.bluetoothdisable.domainblocker.ChromePolicyController
 import com.pulse.bluetoothdisable.domainblocker.DomainSettingsStore
 import com.pulse.bluetoothdisable.launcher.LauncherIconController
 import com.pulse.bluetoothdisable.policy.PolicyTransactions
+import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
 import com.pulse.bluetoothdisable.removal.OwnerPolicy
 import com.pulse.bluetoothdisable.removal.PolicyState
 
@@ -36,12 +38,22 @@ internal class AndroidPreparedPolicyPort(
     override fun assigned() = dpm.isDeviceOwnerApp(app.packageName) && dpm.isAdminActive(admin)
     override fun read(policy: OwnerPolicy) = reader.read(policy)
 
-    // API 34+ local/global restore semantics and legacy temporary alarms require separate
-    // device qualification. Refuse them before the first transaction write.
     override fun supports(change: PolicyChange): Boolean = when (change.kind) {
-        PolicyChangeKind.OWNER_RESTRICTION, PolicyChangeKind.CAMERA_DISABLED, PolicyChangeKind.MICROPHONE_RESTRICTION ->
-            Build.VERSION.SDK_INT < 34
-        PolicyChangeKind.MICROPHONE_EXCEPTION -> false
+        PolicyChangeKind.OWNER_RESTRICTION, PolicyChangeKind.CAMERA_DISABLED, PolicyChangeKind.MICROPHONE_RESTRICTION -> {
+            val active = listOf(change.before, change.after).mapNotNull {
+                when (it) {
+                    is RestrictionDetail -> it
+                    is MicrophoneDetail -> it.restriction
+                    else -> null
+                }
+            }.singleOrNull { it.state == PolicyState.ACTIVE }
+            active != null && restrictionRoute(Build.VERSION.SDK_INT, active.scope, active.policy) != null
+        }
+        PolicyChangeKind.MICROPHONE_EXCEPTION -> {
+            val exception = listOf(change.before, change.after).filterIsInstance<MicrophoneDetail>().firstNotNullOfOrNull { it.exception }
+            exception != null && exception.kind == ExceptionKind.TIMED && exception.bootCount != null && exception.alarmTokenPresent
+        }
+        PolicyChangeKind.BLUETOOTH_GRANT_UNFIX -> Build.VERSION.SDK_INT >= 31
         else -> true
     }
 
@@ -67,7 +79,16 @@ internal class AndroidPreparedPolicyPort(
                     .value("pending_cover_mode", after.pending?.name)
                     .value("transition_rollback", after.opaqueRollback).commit())
             }
-            PolicyChangeKind.MICROPHONE_EXCEPTION -> error("Temporary alarm not qualified")
+            PolicyChangeKind.BLUETOOTH_GRANT_UNFIX -> {
+                check(Build.VERSION.SDK_INT >= 31)
+                val target = change.after as BluetoothGrantDetail
+                val grant = if (target.state == PolicyState.ACTIVE) DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
+                    else DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT
+                check(target.runtimeGranted && authorized())
+                check(dpm.setPermissionGrantState(admin, app.packageName, Manifest.permission.BLUETOOTH_CONNECT, grant))
+            }
+            PolicyChangeKind.MICROPHONE_EXCEPTION -> CallMicrophonePolicy.applyRemovalException(app,
+                (change.before as MicrophoneDetail).exception, (change.after as MicrophoneDetail).exception, authorized)
         }
         Unit
     }
@@ -83,8 +104,16 @@ internal class AndroidPreparedPolicyPort(
             }
             else -> error("Unsupported restriction")
         }
-        if (target.state == PolicyState.ACTIVE) dpm.addUserRestriction(admin, key)
-        else {
+        if (target.state == PolicyState.ACTIVE) {
+            when (checkNotNull(restrictionRoute(Build.VERSION.SDK_INT, target.scope, target.policy))) {
+                RestrictionRoute.ADMIN -> dpm.addUserRestriction(admin, key)
+                RestrictionRoute.GLOBAL -> {
+                    check(Build.VERSION.SDK_INT >= 34)
+                    dpm.addUserRestrictionGlobally(key)
+                }
+                RestrictionRoute.CAMERA -> error("Camera has a separate adapter")
+            }
+        } else {
             check(target.state == PolicyState.INACTIVE)
             dpm.clearUserRestriction(admin, key)
         }

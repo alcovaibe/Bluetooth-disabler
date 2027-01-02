@@ -41,6 +41,15 @@
     <string name="removal_permissions">Granted runtime permissions</string>
     <string name="removal_none">None</string>
     <string name="removal_unsupported_policy">Some owner restrictions could not be identified.</string>
-    <string name="removal_recovery_blocked">An interrupted owner-removal operation requires recovery. Policy changes are blocked. This build cannot perform a live recovery; the checkpoint is preserved.</string>
+    <string name="removal_recovery_blocked">An interrupted owner-removal operation requires recovery. Policy changes are blocked. The checkpoint is preserved; retry the diagnosis to see whether recovery is available.</string>
     <string name="removal_recovery_owner_lost">The app is no longer Device Owner, but recovery remains incomplete. No automatic re-enrollment or policy changes are allowed.</string>
+    <string name="removal_recovery_preview">An existing authenticated checkpoint can be continued or restored. Device Owner removal is not enabled.</string>
+    <string name="removal_recovery_continue">Continue releasing recorded policies</string>
+    <string name="removal_recovery_restore">Restore original policies</string>
+    <string name="removal_recovery_restored">The recorded original policy state was restored.</string>
+    <string name="removal_permissions_verified">No granted runtime permissions remain. Other final checks may still be incomplete.</string>
+    <string name="removal_permissions_pending">Permission revocation was requested; the actual result still needs verification.</string>
+    <string name="removal_permissions_manual">This Android version requires manual permission revocation in system settings.</string>
+    <string name="removal_permissions_unverified">Permission revocation is incomplete or could not be verified.</string>
+    <string name="removal_permissions_settings">Open app settings</string>
 </resources>
