@@ -52,4 +52,12 @@
     <string name="removal_permissions_manual">This Android version requires manual permission revocation in system settings.</string>
     <string name="removal_permissions_unverified">Permission revocation is incomplete or could not be verified.</string>
     <string name="removal_permissions_settings">Open app settings</string>
+    <string name="removal_adb_help">ADB compatibility and recovery help</string>
+    <string name="removal_adb_hide">Hide recovery help</string>
+    <string name="removal_adb_legacy">Android 8–10 lacks the standard wireless pairing flow required here.</string>
+    <string name="removal_adb_unverified">Embedded ADB is unavailable. Android restricts the ADB administrator removal command to test-only apps. Pairing a computer will not enable that command for this release.</string>
+    <string name="removal_adb_unknown">Embedded ADB has not been qualified for this Android version.</string>
+    <string name="removal_adb_offline">This check runs offline. It creates no connections, keys or pairings. You do not need to turn on debugging.</string>
+    <string name="removal_adb_forget">If you previously paired a computer, open Developer options → Wireless debugging → Paired devices. Select only the entry you intend to remove and tap Forget. Turn off wireless debugging when finished. Menu names may vary.</string>
+    <string name="removal_adb_backup">If removal is unavailable, contact the device administrator or manufacturer. Before any manual reset, export your data, verify the backup on another device and check account access. A reset erases local data. Follow the manufacturer’s reset instructions only as a last resort. This app never initiates a reset.</string>
 </resources>
