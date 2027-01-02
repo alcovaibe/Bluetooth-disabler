@@ -46,7 +46,11 @@ internal class DeviceRestrictions(private val app: Context) {
                 !app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
                 return ProtectionUiState(ProtectionState.UNSUPPORTED)
             }
-            if (block != null) write(kind, block)
+            if (block != null) PolicyTransactions.serialized {
+                // Recheck ownership at the actual write boundary, not just before waiting.
+                check(dpm.isDeviceOwnerApp(app.packageName))
+                write(kind, block)
+            }
             if (kind == Restriction.WIFI && block != null && (block || Build.VERSION.SDK_INT < 33)) {
                 for (attempt in 1..30) {
                     if (wifi.wifiState == if (block) WifiManager.WIFI_STATE_DISABLED else WifiManager.WIFI_STATE_ENABLED) break

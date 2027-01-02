@@ -2,6 +2,7 @@ package com.pulse.bluetoothdisable.cover
 
 import android.content.Context
 import org.json.JSONObject
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 class CoverModeStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(
@@ -22,7 +23,7 @@ class CoverModeStore(context: Context) {
         return pending != null || (active != null && active != CoverMode.DEFAULT)
     }
 
-    fun setActiveMode(mode: CoverMode) {
+    fun setActiveMode(mode: CoverMode) = PolicyTransactions.serialized {
         check(
             preferences.edit()
                 .putString(KEY_ACTIVE_MODE, mode.name)
@@ -30,7 +31,7 @@ class CoverModeStore(context: Context) {
         ) { "Unable to persist cover mode" }
     }
 
-    fun markPending(mode: CoverMode) {
+    fun markPending(mode: CoverMode) = PolicyTransactions.serialized {
         check(
             preferences.edit()
                 .putString(KEY_PENDING_MODE, mode.name)
@@ -38,7 +39,7 @@ class CoverModeStore(context: Context) {
         ) { "Unable to persist pending cover mode" }
     }
 
-    fun beginTransition(mode: CoverMode, snapshot: JSONObject) {
+    fun beginTransition(mode: CoverMode, snapshot: JSONObject) = PolicyTransactions.serialized {
         check(preferences.edit()
             .putString(KEY_PENDING_MODE, mode.name)
             .putString(KEY_ROLLBACK, snapshot.toString())
@@ -53,7 +54,7 @@ class CoverModeStore(context: Context) {
         return CoverMode.entries.firstOrNull { it.name == stored }
     }
 
-    fun clearPending() {
+    fun clearPending() = PolicyTransactions.serialized {
         check(preferences.edit().remove(KEY_PENDING_MODE).remove(KEY_ROLLBACK).commit()) {
             "Unable to clear pending cover mode"
         }

@@ -1,6 +1,7 @@
 package com.pulse.bluetoothdisable.domainblocker
 
 import android.content.Context
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 internal enum class DomainStatus { OFF, NO_OWNER, NO_CHROME, INCOMPATIBLE, SENT, ALLOWLIST_PRESENT, ERROR }
 
@@ -23,9 +24,9 @@ internal class DomainBlockerController(context: Context) {
     fun refresh(): DomainBlockerState = change { it }
 
     /** Never refresh/apply while taking inventory. Only journaled entries can belong to us. */
-    fun hasConfigurationForRemoval(): Boolean = synchronized(lock) {
+    fun hasConfigurationForRemoval(): Boolean = PolicyTransactions.serialized {
         val settings = store.inspect()
-        if (settings.owned.isEmpty() && !settings.createdKey) return@synchronized settings.enabled
+        if (settings.owned.isEmpty() && !settings.createdKey) return@serialized settings.enabled
         val policy = chrome.read()
         check(policy.containsKey(ChromePolicyController.BLOCKLIST))
         val entries = ChromePolicyController.entries(policy)
@@ -52,16 +53,16 @@ internal class DomainBlockerController(context: Context) {
         it.storageReadable && it.settings.owned.isEmpty() && it.status == DomainStatus.OFF
     }
 
-    private fun change(transform: (DomainSettings) -> DomainSettings): DomainBlockerState = synchronized(lock) {
+    private fun change(transform: (DomainSettings) -> DomainSettings): DomainBlockerState = PolicyTransactions.serialized {
         val available = runCatching { capabilities.chrome() }.getOrElse {
-            return@synchronized DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false)
+            return@serialized DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false)
         }
         val samsung = runCatching { capabilities.samsungInstalled() }.getOrDefault(false)
         val owner = runCatching { chrome.isOwner() }.getOrDefault(false)
         var settings = try {
             store.read()
         } catch (_: Exception) {
-            return@synchronized DomainBlockerState(status = DomainStatus.ERROR, chrome = available,
+            return@serialized DomainBlockerState(status = DomainStatus.ERROR, chrome = available,
                 samsungInstalled = samsung, owner = owner, storageReadable = false)
         }
         fun state(status: DomainStatus) = DomainBlockerState(settings, status, available, samsung, owner)
@@ -69,10 +70,10 @@ internal class DomainBlockerController(context: Context) {
             val next = transform(settings)
             if (next != settings) store.write(next)
             settings = next
-            if (!settings.enabled && settings.owned.isEmpty() && !settings.createdKey) return@synchronized state(DomainStatus.OFF)
-            if (!owner) return@synchronized state(DomainStatus.NO_OWNER)
+            if (!settings.enabled && settings.owned.isEmpty() && !settings.createdKey) return@serialized state(DomainStatus.OFF)
+            if (!owner) return@serialized state(DomainStatus.NO_OWNER)
             if (settings.owned.isEmpty() && !settings.createdKey && available != ChromeAvailability.AVAILABLE) {
-                return@synchronized state(if (available == ChromeAvailability.NOT_INSTALLED)
+                return@serialized state(if (available == ChromeAvailability.NOT_INSTALLED)
                     DomainStatus.NO_CHROME else DomainStatus.INCOMPATIBLE)
             }
             // An uninstalled/obsolete browser must not receive new entries, but owned entries can be cleaned.
@@ -109,5 +110,4 @@ internal class DomainBlockerController(context: Context) {
         }
     }
 
-    private companion object { val lock = Any() }
 }

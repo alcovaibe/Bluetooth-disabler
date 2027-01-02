@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import com.pulse.bluetoothdisable.admin.AppDeviceAdminReceiver
 import org.json.JSONArray
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 internal enum class ChromeAvailability { AVAILABLE, NOT_INSTALLED, INCOMPATIBLE }
 
@@ -40,7 +41,10 @@ internal class ChromePolicyController(context: Context) {
     fun isOwner() = dpm.isDeviceOwnerApp(app.packageName)
     fun read(): Bundle = dpm.getApplicationRestrictions(admin, PACKAGE)
 
-    fun write(bundle: Bundle) = dpm.setApplicationRestrictions(admin, PACKAGE, bundle)
+    fun write(bundle: Bundle) = PolicyTransactions.serialized {
+        check(isOwner())
+        dpm.setApplicationRestrictions(admin, PACKAGE, bundle)
+    }
 
     companion object {
         const val PACKAGE = "com.android.chrome"

@@ -16,6 +16,7 @@ import com.pulse.bluetoothdisable.launcher.LauncherIconController
 import com.pulse.bluetoothdisable.launcher.LauncherStyle
 import com.pulse.bluetoothdisable.policy.CallMicrophonePolicy
 import java.util.concurrent.CancellationException
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 
 /**
  * Worker-thread inventory, never an authorization to write. Do not construct the normal Bluetooth
@@ -28,16 +29,16 @@ internal class AndroidOwnerDiagnostics(context: Context) : OwnerDiagnostics {
     private val users = app.getSystemService(UserManager::class.java)
     private val pm = app.packageManager
 
-    override fun inspect(): OwnerSnapshot {
-        if (!assigned()) return unassigned()
+    override fun inspect(): OwnerSnapshot = PolicyTransactions.serialized {
+        if (!assigned()) return@serialized unassigned()
         val owned = readOrNull { ownedRestrictions() }
         val grants = readOrNull { runtimeGrants() }
-        val policies = OwnerPolicy.entries.associateWith { policy ->
+        val policies = OwnerRemovalPolicyRegistry.policies.associateWith { policy ->
             readOrNull { inspectPolicy(policy, owned, grants) } ?: PolicyState.UNKNOWN
         }
         // An external removal during a slow package/Keystore read invalidates the snapshot.
-        if (!assigned()) return unassigned()
-        return OwnerSnapshot(
+        if (!assigned()) return@serialized unassigned()
+        OwnerSnapshot(
             assigned = true,
             policies = policies,
             runtimeGrants = grants.orEmpty(),
