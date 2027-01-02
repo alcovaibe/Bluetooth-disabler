@@ -46,7 +46,7 @@ internal class DeviceRestrictions(private val app: Context) {
                 !app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
                 return ProtectionUiState(ProtectionState.UNSUPPORTED)
             }
-            if (block != null) PolicyTransactions.serialized {
+            if (block != null) PolicyTransactions.mutate {
                 // Recheck ownership at the actual write boundary, not just before waiting.
                 check(dpm.isDeviceOwnerApp(app.packageName))
                 write(kind, block)

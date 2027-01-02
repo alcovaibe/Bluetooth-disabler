@@ -38,19 +38,19 @@ class LauncherIconController(context: Context) {
         return LauncherStyle.values().firstOrNull(::isEnabled) ?: stored
     }
 
-    fun setStyle(style: LauncherStyle) = PolicyTransactions.serialized {
+    fun setStyle(style: LauncherStyle) = PolicyTransactions.mutate {
         check(preferences.edit()
             .putString(KEY_SELECTED_STYLE, style.preferenceValue)
             .commit()) { "Unable to persist launcher style" }
         applyStyle(style)
     }
 
-    fun hide() = PolicyTransactions.serialized {
+    fun hide() = PolicyTransactions.mutate {
         com.pulse.bluetoothdisable.privacy.PolicyManager.cancelNotification(appContext)
         applyStyle(null)
     }
 
-    fun show() = PolicyTransactions.serialized {
+    fun show() = PolicyTransactions.mutate {
         applyStyle(storedStyle())
     }
 

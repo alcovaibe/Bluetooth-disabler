@@ -529,7 +529,12 @@ class MainActivity : FragmentActivity() {
             return
         }
 
-        coverModeManager.deactivateToLauncher(style)
+        try {
+            coverModeManager.deactivateToLauncher(style)
+        } catch (_: com.pulse.bluetoothdisable.policy.RecoveryWriteBlocked) {
+            Toast.makeText(this, R.string.removal_recovery_blocked, Toast.LENGTH_LONG).show()
+            return
+        }
         selectedLauncherStyle = style
         launcherIconHidden = false
         openedFromCoverMode = null

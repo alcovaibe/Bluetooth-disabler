@@ -41,4 +41,6 @@
     <string name="removal_permissions">Granted runtime permissions</string>
     <string name="removal_none">None</string>
     <string name="removal_unsupported_policy">Some owner restrictions could not be identified.</string>
+    <string name="removal_recovery_blocked">An interrupted owner-removal operation requires recovery. Policy changes are blocked. This build cannot perform a live recovery; the checkpoint is preserved.</string>
+    <string name="removal_recovery_owner_lost">The app is no longer Device Owner, but recovery remains incomplete. No automatic re-enrollment or policy changes are allowed.</string>
 </resources>

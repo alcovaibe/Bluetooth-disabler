@@ -65,8 +65,8 @@ class MicrophoneTileService : TileService() {
         unlockAndRun {
             var open = false
             val ok = runCatching {
-                PolicyTransactions.serialized {
-                    if (!usable() || isLocked) return@serialized true
+                PolicyTransactions.mutateOrElse(false) {
+                    if (!usable() || isLocked) return@mutateOrElse true
                     if (!CallMicrophonePolicy.isBlocked(this)) {
                         CallMicrophonePolicy.setBlocked(this, true)
                         true

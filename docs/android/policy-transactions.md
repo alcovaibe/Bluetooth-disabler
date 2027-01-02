@@ -1,7 +1,8 @@
 # Policy transaction boundaries (Device Owner removal)
 
 This is the next incremental step after the read-only readiness wizard. It adds
-process-local exclusion only. Debug and release still cannot remove Device Owner,
+process-local exclusion, extended by the recovery barrier described in
+[Device Owner recovery checkpoints](owner-removal-recovery.md). Debug and release still cannot remove Device Owner,
 and no existing policy is automatically cleared by the wizard.
 
 ## Gate contract
@@ -63,10 +64,10 @@ writer paths to this inventory before release.
 
 This is progress on DO-12, DO-15, DO-21, DO-23 and DO-27, not final acceptance:
 existing diagnosis still cannot prove every OEM policy source, profile, or
-post-removal residual setting. The gate is not durable, has no cross-process
-coordination, and ordinary synchronous callers can wait for an in-flight
-transaction. Before any real removal, implement persistent recovery and a
-writer barrier across restart, bound/defer background work without dropping
+post-removal residual setting. The gate itself is not durable and has no cross-process coordination, but ordinary
+writers now consult the durable checkpoint-artifact barrier. Synchronous callers
+can still wait for an in-flight transaction. Before any real removal, qualify persistent recovery and the
+writer barrier across restart, implement exact module snapshots, bound/defer background work without dropping
 microphone restoration, qualify the platform API and permissions, and move
 potentially long transactions off the UI/receiver main thread. The live backend
 remains absent. No changes were made to Android 8–10 credential availability.

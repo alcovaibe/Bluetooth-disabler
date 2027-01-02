@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.pulse.bluetoothdisable.R
 import com.pulse.bluetoothdisable.admin.DeviceOwnerManager
 import com.pulse.bluetoothdisable.domain.DeviceOwnerStatus
+import com.pulse.bluetoothdisable.policy.PolicyTransactions
 import com.pulse.bluetoothdisable.ui.theme.BluetoothDisableTheme
 
 /** Read-only check of this application's Device Owner assignment. */
@@ -56,9 +57,11 @@ internal fun DeviceOwnerVerificationScreen(
     }
     var assigned by remember(status) { mutableStateOf(status.isDeviceOwner()) }
     var wizardOpen by remember(status) { mutableStateOf(false) }
+    var recoveryPending by remember(status) { mutableStateOf(PolicyTransactions.recoveryPending()) }
     if (wizardOpen) {
         OwnerRemovalWizard(onClose = {
             assigned = status.isDeviceOwner()
+            recoveryPending = PolicyTransactions.recoveryPending()
             wizardOpen = false
         })
         return
@@ -68,7 +71,11 @@ internal fun DeviceOwnerVerificationScreen(
     DeviceOwnerVerificationContent(
         assigned = assigned,
         onBack = onBack,
-        onRefresh = { assigned = status.isDeviceOwner() },
+        onRefresh = {
+            assigned = status.isDeviceOwner()
+            recoveryPending = PolicyTransactions.recoveryPending()
+        },
+        recoveryPending = recoveryPending,
         onRemove = {
             assigned = status.isDeviceOwner()
             wizardOpen = assigned
@@ -82,6 +89,7 @@ private fun DeviceOwnerVerificationContent(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onRemove: () -> Unit,
+    recoveryPending: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     // Follow the app-selected theme (which may differ from the system theme).
@@ -155,6 +163,14 @@ private fun DeviceOwnerVerificationContent(
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                if (recoveryPending) {
+                    Text(
+                        stringResource(if (assigned) R.string.removal_recovery_blocked else R.string.removal_recovery_owner_lost),
+                        modifier = Modifier.testTag("owner_verification_recovery_pending"),
+                        color = scheme.error,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
                 SettingsMenuCard {
                     if (assigned) {
                         SettingsMenuRow(

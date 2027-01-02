@@ -31,13 +31,15 @@ class ProtectionEngine(
         }
     }
 
-    fun enableProtection(): ProtectionResult = PolicyTransactions.serialized {
+    fun enableProtection(): ProtectionResult = PolicyTransactions.mutateOrElse<ProtectionResult>(
+        ProtectionResult.Failure(ProtectionError.ENABLE_FAILED),
+    ) {
         val precondition = currentState()
-        if (precondition !is ProtectionResult.Success) return@serialized precondition
+        if (precondition !is ProtectionResult.Success) return@mutateOrElse precondition
         if (precondition.state == ProtectionState.NOT_PROVISIONED ||
             precondition.state == ProtectionState.UNSUPPORTED
         ) {
-            return@serialized precondition
+            return@mutateOrElse precondition
         }
 
         try {
@@ -57,13 +59,15 @@ class ProtectionEngine(
         }
     }
 
-    fun disableProtection(): ProtectionResult = PolicyTransactions.serialized {
+    fun disableProtection(): ProtectionResult = PolicyTransactions.mutateOrElse<ProtectionResult>(
+        ProtectionResult.Failure(ProtectionError.DISABLE_FAILED),
+    ) {
         val precondition = currentState()
-        if (precondition !is ProtectionResult.Success) return@serialized precondition
+        if (precondition !is ProtectionResult.Success) return@mutateOrElse precondition
         if (precondition.state == ProtectionState.NOT_PROVISIONED ||
             precondition.state == ProtectionState.UNSUPPORTED
         ) {
-            return@serialized precondition
+            return@mutateOrElse precondition
         }
 
         try {

@@ -11,6 +11,24 @@ package com.pulse.bluetoothdisable.policy
  */
 internal object PolicyTransactions {
     private val gate = PolicyTransactionGate()
+    @Volatile private var barrier = RecoveryWriteBarrier { false }
+
+    /** Installed at Application startup before any owner-policy writer. */
+    fun installRecoveryGuard(pending: () -> Boolean) = serialized {
+        barrier = RecoveryWriteBarrier(pending)
+    }
+
+    fun recoveryPending(): Boolean = barrier.blocked()
+
+    fun <T> mutate(operation: () -> T): T = serialized {
+        barrier.requireWritable()
+        operation()
+    }
+
+    /** Existing callers with a safe failure result must not throw or claim success. */
+    fun <T> mutateOrElse(blocked: T, operation: () -> T): T = serialized {
+        if (barrier.blocked()) blocked else operation()
+    }
 
     fun <T> serialized(operation: () -> T): T = gate.serialized { operation() }
 
