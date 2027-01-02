@@ -27,6 +27,14 @@ def verify() -> None:
         expected = "com.pulse.bluetoothdisable"
         assert package == expected, f"Incorrect application ID in {variant}: {package}"
         manifest = subprocess.check_output([aapt, "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True)
+        # A release DPC must never opt into test-only administrator removal.
+        # Fail on unknown encodings as well as true. aapt2 may include a resource ID.
+        if variant == "release":
+            for line in manifest.splitlines():
+                if re.search(r"\bA:\s+(?:android:)?testOnly\b", line):
+                    value = line.partition("=")[2].strip().lower()
+                    if not re.fullmatch(r"(?:\(type 0x12\)\s*)?(?:false|0|0x0+)", value):
+                        raise RuntimeError("Release APK must not enable android:testOnly")
         for suffix in ("", "Calculator", "Notes", "Calendar", "Gallery"):
             assert f"{package}.LauncherAlias{suffix}" in manifest, f"Incorrect launcher alias in {variant}"
         with zipfile.ZipFile(apk) as archive:
