@@ -10,14 +10,16 @@ import com.pulse.bluetoothdisable.policy.PolicyTransactions
 /**
  * One instance per attempt. Only diagnostics and confirmation run on a worker.
  * The monitor protects short transitions, never platform calls, prompts or disk I/O.
- * No operation, proof or grant survives recreation.
+ * Only the authenticated checkpoint metadata survives recreation, never a proof or grant.
  */
 internal class OwnerRemovalCoordinator(
     private val diagnostics: OwnerDiagnostics,
     private val journal: RemovalJournal,
     private val elapsedMillis: () -> Long,
     private val platform: OwnerRemovalPlatform? = null,
+    private val checkpoints: RecoveryCheckpointStore? = null,
 ) {
+    init { require(platform == null || checkpoints != null) }
     companion object {
         const val AUTH_WINDOW_MS = 60_000L
         private val executing = AtomicReference<OwnerRemovalCoordinator?>()
@@ -28,6 +30,7 @@ internal class OwnerRemovalCoordinator(
     private var authorizedAt: Long? = null
     private var cancelled = false
     private var irreversible = false
+    private var recovery: RecoveryCheckpoint? = null
     @Volatile var step = IDLE
         private set
     @Volatile var snapshot: OwnerSnapshot? = null
@@ -42,6 +45,13 @@ internal class OwnerRemovalCoordinator(
     }
 
     private class JournalFailure(cause: Exception) : Exception(cause)
+    private class CheckpointFailure(cause: Exception) : Exception(cause)
+
+    private fun readCheckpoint(): RecoveryCheckpoint? = try {
+        checkpoints?.read()
+    } catch (failure: Exception) {
+        throw CheckpointFailure(failure)
+    }
 
     fun diagnose(): RemovalStep {
         synchronized(this) {
@@ -53,11 +63,19 @@ internal class OwnerRemovalCoordinator(
             val read = diagnostics.inspect()
             val initial = read.copy(policies = read.policies.toMap(), runtimeGrants = read.runtimeGrants.toSet())
             snapshot = initial
+            val saved = readCheckpoint()
+            recovery = saved
             when {
+                saved != null && !initial.assigned -> PARTIAL_COMPLETION
+                saved != null -> if (platform != null &&
+                    RecoveryPlanner.assess(saved, initial).condition == RecoveryCondition.MATCHED
+                ) AWAITING_AUTH else RECOVERY_REQUIRED
                 !initial.assigned -> EXTERNAL_OWNER_LOSS
                 !OwnerRemovalPolicyRegistry.accepts(initial) -> BLOCKED
                 else -> AWAITING_AUTH
             }
+        } catch (_: CheckpointFailure) {
+            JOURNAL_ERROR
         } catch (_: JournalFailure) {
             JOURNAL_ERROR
         } catch (_: Exception) {
@@ -82,7 +100,7 @@ internal class OwnerRemovalCoordinator(
         }
         val started = try {
             val hash = MessageDigest.getInstance("SHA-256")
-            hash.update("BluetoothDisable/DeviceOwnerRemoval/v1/$id".toByteArray())
+            hash.update("BluetoothDisable/DeviceOwnerRemoval/v1/$id/${recovery?.operationId.orEmpty()}".toByteArray())
             auth.authenticate(hash.digest(ByteArray(32).also { challengeRandom.nextBytes(it) }), ::complete)
         } catch (_: Exception) {
             false
@@ -149,7 +167,7 @@ internal class OwnerRemovalCoordinator(
     }
 
     /** Only the explicit, separate confirmation button calls this method. */
-    fun confirm(): RemovalStep {
+    fun confirm(action: RecoveryAction? = null): RemovalStep {
         synchronized(this) {
             if (expireIfNeeded() != AWAITING_CONFIRMATION) return step
             if (!executing.compareAndSet(null, this)) {
@@ -165,14 +183,23 @@ internal class OwnerRemovalCoordinator(
             val result = PolicyTransactions.tryExclusive {
                 val initial = requireNotNull(snapshot)
                 val current = diagnostics.inspect()
+                val saved = readCheckpoint()
                 when {
+                    saved != recovery -> RECOVERY_REQUIRED
+                    saved != null && !current.assigned -> PARTIAL_COMPLETION
                     !current.assigned -> EXTERNAL_OWNER_LOSS
                     current != initial || !OwnerRemovalPolicyRegistry.accepts(current) -> BLOCKED
+                    saved != null && (platform == null || action == null ||
+                        RecoveryPlanner.assess(saved, current).condition != RecoveryCondition.MATCHED) -> RECOVERY_REQUIRED
+                    saved != null -> execute(saved.initial, requireNotNull(platform), saved, action)
+                    action != null -> BLOCKED
                     platform == null -> consume() ?: PREVIEW_COMPLETE
-                    else -> execute(initial, platform)
+                    else -> execute(initial, platform, null, null)
                 }
             } ?: BUSY
             publish(result)
+        } catch (_: CheckpointFailure) {
+            publish(JOURNAL_ERROR)
         } catch (_: JournalFailure) {
             publish(JOURNAL_ERROR)
         } catch (_: Exception) {
@@ -181,6 +208,13 @@ internal class OwnerRemovalCoordinator(
             synchronized(this) { authorizedAt = null }
             executing.compareAndSet(this, null)
         }
+    }
+
+    @Synchronized
+    private fun authorizationProblem(): RemovalStep? = when {
+        cancelled -> CANCELLED_WITHOUT_CHANGES
+        !fresh() -> EXPIRED
+        else -> null
     }
 
     @Synchronized
@@ -194,48 +228,164 @@ internal class OwnerRemovalCoordinator(
         }
     }
 
-    /** Only a test backend exists. A durable recovery barrier is required before integration. */
-    private fun execute(initial: OwnerSnapshot, backend: OwnerRemovalPlatform): RemovalStep {
+    /** Only a JVM test backend exists. Production cannot enter this method. */
+    private fun execute(
+        initial: OwnerSnapshot,
+        backend: OwnerRemovalPlatform,
+        previous: RecoveryCheckpoint?,
+        action: RecoveryAction?,
+    ): RemovalStep {
+        val store = requireNotNull(checkpoints)
         val plan = OwnerRemovalPolicyRegistry.plan(initial, backend.handlers)
-        val changed = mutableListOf<RemovalPolicyHandler>()
-        var expected = initial
+        var saved = previous
         var consumed = false
+
+        fun persist(next: RecoveryCheckpoint?) {
+            try {
+                store.replace(saved, next)
+                saved = next
+            } catch (failure: Exception) {
+                throw CheckpointFailure(failure)
+            }
+        }
+
+        fun checkpoint() = requireNotNull(saved)
+        fun readExpected() = check(diagnostics.inspect() == checkpoint().expected())
+        fun permit(): RemovalStep? {
+            if (consumed) return null
+            val denied = consume()
+            if (denied == null) consumed = true
+            return denied
+        }
+
+        // Reconcile an interrupted intent only after a new successful confirmation, not on startup.
+        // The normalized state is limited to the exact before/after snapshots of that one intent.
+        fun reconcile(): RecoveryCondition {
+            val result = RecoveryPlanner.assess(checkpoint(), diagnostics.inspect())
+            if (result.condition == RecoveryCondition.MATCHED && result.normalized != saved) {
+                persist(requireNotNull(result.normalized))
+            }
+            return result.condition
+        }
+
+        fun rollback(): RemovalStep {
+            if (reconcile() != RecoveryCondition.MATCHED) return RECOVERY_REQUIRED
+            for (policy in checkpoint().released.asReversed()) {
+                if (previous != null && isCancelled()) return RECOVERY_REQUIRED
+                val handler = plan.first { it.policy == policy }
+                readExpected()
+                record(ROLLING_BACK, policy)
+                persist(checkpoint().copy(intent = RecoveryIntent(RecoveryMutation.RESTORE, policy)))
+                readExpected()
+                permit()?.let { return it }
+                val before = initial.state(policy)
+                handler.restore(before)
+                val verified = checkpoint().verifiedIntent()
+                check(diagnostics.inspect() == verified.expected() && handler.verify(before))
+                persist(verified)
+                record(POLICY_RESTORED, policy)
+            }
+            check(diagnostics.inspect() == initial)
+            // Even a no-op recovery dismissal requires an explicit, fresh authorization.
+            if (previous != null) permit()?.let { return it }
+            persist(null)
+            return CANCELLED
+        }
+
         try {
-            for (handler in plan) handler.prepare(initial.state(handler.policy))
-            for (handler in plan) {
-                check(diagnostics.inspect() == expected)
+            if (previous != null) {
+                // Check the deadline before changing durable recovery metadata. No old grant is reused.
+                authorizationProblem()?.let { return it }
+                if (reconcile() != RecoveryCondition.MATCHED) return RECOVERY_REQUIRED
+                if (action == RecoveryAction.ROLLBACK) return rollback()
+            } else {
+                // Prepare is a read-only contract. In production, exact module snapshots
+                // (not merely enum states) must be implemented and verified separately.
+                for (handler in plan) handler.prepare(initial.state(handler.policy))
+                persist(RecoveryCheckpoint(id, initial))
+            }
+            for (handler in plan.filterNot { it.policy in checkpoint().released }) {
+                readExpected()
+                if (previous != null) handler.prepare(initial.state(handler.policy))
                 record(RELEASING_POLICIES, handler.policy)
-                check(diagnostics.inspect() == expected)
-                if (!consumed) {
-                    consume()?.let { return it }
-                    consumed = true
+                readExpected()
+                persist(checkpoint().copy(intent = RecoveryIntent(RecoveryMutation.RELEASE, handler.policy)))
+                readExpected()
+                permit()?.let { denied ->
+                    // This process knows the first mutation has not been issued.
+                    if (previous == null && checkpoint().released.isEmpty() && diagnostics.inspect() == initial) persist(null)
+                    return denied
                 }
                 check(!isCancelled())
-                changed.add(handler)
                 handler.release()
-                expected = expected.copy(policies = expected.policies + (handler.policy to PolicyState.INACTIVE))
-                check(diagnostics.inspect() == expected && handler.verify(PolicyState.INACTIVE))
+                val verified = checkpoint().verifiedIntent()
+                check(diagnostics.inspect() == verified.expected() && handler.verify(PolicyState.INACTIVE))
+                persist(verified)
                 record(POLICY_VERIFIED, handler.policy)
             }
             record(VERIFYING_PRECONDITIONS)
-            check(diagnostics.inspect() == expected && OwnerRemovalPolicyRegistry.active(expected).isEmpty())
+            readExpected()
+            check(OwnerRemovalPolicyRegistry.active(checkpoint().expected()).isEmpty())
             record(COMMITTING_OWNER_REMOVAL)
-            check(diagnostics.inspect() == expected)
-            synchronized(this) {
-                if (!consumed) consume()?.let { return it }
-                check(!cancelled)
-                irreversible = true
-                step = COMMITTING_OWNER_REMOVAL
+            readExpected()
+            persist(checkpoint().copy(intent = RecoveryIntent(RecoveryMutation.COMMIT_OWNER)))
+            readExpected()
+            val denied = synchronized(this) {
+                val result = permit()
+                if (result == null && !cancelled) {
+                    irreversible = true
+                    step = COMMITTING_OWNER_REMOVAL
+                    null
+                } else result ?: CANCELLED_WITHOUT_CHANGES
             }
+            if (denied != null) {
+                // No commit call has taken place. Remove only this known unissued intent.
+                persist(checkpoint().copy(intent = null))
+                if (checkpoint().released.isEmpty() && previous == null) {
+                    persist(null)
+                    return denied
+                }
+                if (consumed) return rollback()
+                return denied
+            }
+        } catch (_: CheckpointFailure) {
+            // A failed acknowledgement may still have reached disk. Never guess or write again.
+            return RECOVERY_REQUIRED
         } catch (failure: Exception) {
-            return recover(initial, changed, failure)
+            return try {
+                if (!diagnostics.inspect().assigned) return EXTERNAL_OWNER_LOSS
+                if (saved == null) return if (failure is JournalFailure) JOURNAL_ERROR else FAILED_BEFORE_REMOVAL
+                if (failure is JournalFailure) {
+                    if (previous == null && checkpoint().released.isEmpty() && checkpoint().intent == null &&
+                        diagnostics.inspect() == initial) {
+                        persist(null)
+                        return JOURNAL_ERROR
+                    }
+                    return RECOVERY_REQUIRED
+                }
+                // A failed/cancelled recovery itself must use a fresh attempt, not recursively retry.
+                if (previous != null) return RECOVERY_REQUIRED
+                val hadWrites = checkpoint().released.isNotEmpty() || checkpoint().intent != null
+                if (checkpoint().intent?.mutation == RecoveryMutation.COMMIT_OWNER) {
+                    // The call is known unissued in this catch, so do not mark it as attempted.
+                    persist(checkpoint().copy(intent = null))
+                }
+                val result = rollback()
+                if (result != CANCELLED) result else when {
+                    !isCancelled() -> FAILED_BEFORE_REMOVAL
+                    hadWrites -> CANCELLED
+                    else -> CANCELLED_WITHOUT_CHANGES
+                }
+            } catch (_: Exception) {
+                RECOVERY_REQUIRED
+            }
         }
 
-        // Even a throwing call may have taken effect. Never retry it or use owner-only APIs here.
+        // An issued commit is never retried, even when it throws or the process dies.
         try {
             backend.removeOwner()
         } catch (_: Exception) {
-            // Resolve the uncertain outcome by observing the system below.
+            // Resolve the uncertain outcome only by observing the system.
         }
         val after = try {
             diagnostics.inspect()
@@ -250,41 +400,16 @@ internal class OwnerRemovalCoordinator(
                     OwnerRemovalPolicyRegistry.policies.any {
                         after.state(it) != PolicyState.INACTIVE &&
                             !(after.state(it) == PolicyState.UNSUPPORTED && initial.state(it) == PolicyState.UNSUPPORTED)
-                    } ->
-                    PARTIAL_COMPLETION
-                else -> COMPLETED
+                    } -> PARTIAL_COMPLETION
+                else -> {
+                    persist(null)
+                    COMPLETED
+                }
             }
-        } catch (_: JournalFailure) {
+        } catch (_: Exception) {
             if (after.assigned) RECOVERY_REQUIRED else PARTIAL_COMPLETION
         }
     }
 
     @Synchronized private fun isCancelled() = cancelled
-
-    private fun recover(
-        initial: OwnerSnapshot,
-        changed: List<RemovalPolicyHandler>,
-        failure: Exception,
-    ): RemovalStep {
-        return try {
-            if (!diagnostics.inspect().assigned) return EXTERNAL_OWNER_LOSS
-            if (failure is JournalFailure) return if (changed.isEmpty()) JOURNAL_ERROR else RECOVERY_REQUIRED
-            for (handler in changed.asReversed()) {
-                val before = initial.state(handler.policy)
-                record(ROLLING_BACK, handler.policy)
-                if (!diagnostics.inspect().assigned) return EXTERNAL_OWNER_LOSS
-                handler.restore(before)
-                check(diagnostics.inspect().assigned && handler.verify(before))
-                record(POLICY_RESTORED, handler.policy)
-            }
-            if (changed.isNotEmpty()) check(diagnostics.inspect() == initial)
-            when {
-                !isCancelled() -> FAILED_BEFORE_REMOVAL
-                changed.isEmpty() -> CANCELLED_WITHOUT_CHANGES
-                else -> CANCELLED
-            }
-        } catch (_: Exception) {
-            RECOVERY_REQUIRED
-        }
-    }
 }

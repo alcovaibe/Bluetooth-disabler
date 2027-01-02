@@ -23,7 +23,7 @@ class CoverModeStore(context: Context) {
         return pending != null || (active != null && active != CoverMode.DEFAULT)
     }
 
-    fun setActiveMode(mode: CoverMode) = PolicyTransactions.serialized {
+    fun setActiveMode(mode: CoverMode) = PolicyTransactions.mutate {
         check(
             preferences.edit()
                 .putString(KEY_ACTIVE_MODE, mode.name)
@@ -31,7 +31,7 @@ class CoverModeStore(context: Context) {
         ) { "Unable to persist cover mode" }
     }
 
-    fun markPending(mode: CoverMode) = PolicyTransactions.serialized {
+    fun markPending(mode: CoverMode) = PolicyTransactions.mutate {
         check(
             preferences.edit()
                 .putString(KEY_PENDING_MODE, mode.name)
@@ -39,7 +39,7 @@ class CoverModeStore(context: Context) {
         ) { "Unable to persist pending cover mode" }
     }
 
-    fun beginTransition(mode: CoverMode, snapshot: JSONObject) = PolicyTransactions.serialized {
+    fun beginTransition(mode: CoverMode, snapshot: JSONObject) = PolicyTransactions.mutate {
         check(preferences.edit()
             .putString(KEY_PENDING_MODE, mode.name)
             .putString(KEY_ROLLBACK, snapshot.toString())
@@ -54,7 +54,7 @@ class CoverModeStore(context: Context) {
         return CoverMode.entries.firstOrNull { it.name == stored }
     }
 
-    fun clearPending() = PolicyTransactions.serialized {
+    fun clearPending() = PolicyTransactions.mutate {
         check(preferences.edit().remove(KEY_PENDING_MODE).remove(KEY_ROLLBACK).commit()) {
             "Unable to clear pending cover mode"
         }

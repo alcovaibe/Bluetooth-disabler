@@ -53,16 +53,18 @@ internal class DomainBlockerController(context: Context) {
         it.storageReadable && it.settings.owned.isEmpty() && it.status == DomainStatus.OFF
     }
 
-    private fun change(transform: (DomainSettings) -> DomainSettings): DomainBlockerState = PolicyTransactions.serialized {
+    private fun change(transform: (DomainSettings) -> DomainSettings): DomainBlockerState = PolicyTransactions.mutateOrElse(
+        DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false),
+    ) {
         val available = runCatching { capabilities.chrome() }.getOrElse {
-            return@serialized DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false)
+            return@mutateOrElse DomainBlockerState(status = DomainStatus.ERROR, storageReadable = false)
         }
         val samsung = runCatching { capabilities.samsungInstalled() }.getOrDefault(false)
         val owner = runCatching { chrome.isOwner() }.getOrDefault(false)
         var settings = try {
             store.read()
         } catch (_: Exception) {
-            return@serialized DomainBlockerState(status = DomainStatus.ERROR, chrome = available,
+            return@mutateOrElse DomainBlockerState(status = DomainStatus.ERROR, chrome = available,
                 samsungInstalled = samsung, owner = owner, storageReadable = false)
         }
         fun state(status: DomainStatus) = DomainBlockerState(settings, status, available, samsung, owner)
@@ -70,10 +72,10 @@ internal class DomainBlockerController(context: Context) {
             val next = transform(settings)
             if (next != settings) store.write(next)
             settings = next
-            if (!settings.enabled && settings.owned.isEmpty() && !settings.createdKey) return@serialized state(DomainStatus.OFF)
-            if (!owner) return@serialized state(DomainStatus.NO_OWNER)
+            if (!settings.enabled && settings.owned.isEmpty() && !settings.createdKey) return@mutateOrElse state(DomainStatus.OFF)
+            if (!owner) return@mutateOrElse state(DomainStatus.NO_OWNER)
             if (settings.owned.isEmpty() && !settings.createdKey && available != ChromeAvailability.AVAILABLE) {
-                return@serialized state(if (available == ChromeAvailability.NOT_INSTALLED)
+                return@mutateOrElse state(if (available == ChromeAvailability.NOT_INSTALLED)
                     DomainStatus.NO_CHROME else DomainStatus.INCOMPATIBLE)
             }
             // An uninstalled/obsolete browser must not receive new entries, but owned entries can be cleaned.

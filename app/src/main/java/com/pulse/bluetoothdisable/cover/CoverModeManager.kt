@@ -43,19 +43,19 @@ class CoverModeManager(context: Context) {
     fun isGalleryReady(): Boolean =
         activeMode() == CoverMode.GALLERY && launcher.selectedStyle() == LauncherStyle.GALLERY
 
-    fun activateCalculator(code: String) = PolicyTransactions.serialized {
+    fun activateCalculator(code: String) = PolicyTransactions.mutate {
         require(CalculatorAccessCodePolicy.isValid(code))
         transition(CoverMode.CALCULATOR, LauncherStyle.CALCULATOR) { calculatorAccess.setCode(code) }
     }
 
-    fun activateCalendar(date: LocalDate, text: String) = PolicyTransactions.serialized {
+    fun activateCalendar(date: LocalDate, text: String) = PolicyTransactions.mutate {
         require(CalendarAccessPolicy.isValid(text) && date.year in CalendarDates.YEAR_RANGE)
         transition(CoverMode.CALENDAR, LauncherStyle.CALENDAR) {
             calendarAccess.setAccessRule(date, text)
         }
     }
 
-    fun activateNotes(noteId: String, start: Int, end: Int, body: String) = PolicyTransactions.serialized {
+    fun activateNotes(noteId: String, start: Int, end: Int, body: String) = PolicyTransactions.mutate {
         val stored = LocalNotesRepository(appContext).notes().firstOrNull { it.id == noteId }
         require(stored != null && stored.body == body) { "Selected note changed before activation" }
         transition(CoverMode.NOTES, LauncherStyle.NOTES) {
@@ -63,18 +63,18 @@ class CoverModeManager(context: Context) {
         }
     }
 
-    fun activateGallery() = PolicyTransactions.serialized {
+    fun activateGallery() = PolicyTransactions.mutate {
         transition(CoverMode.GALLERY, LauncherStyle.GALLERY) {}
     }
 
-    fun deactivateToLauncher(style: LauncherStyle) = PolicyTransactions.serialized {
+    fun deactivateToLauncher(style: LauncherStyle) = PolicyTransactions.mutate {
         // Every non-default launcher style is now a full Cover Mode and requires its setup flow.
         require(style == LauncherStyle.DEFAULT)
         transition(CoverMode.DEFAULT, style) {}
     }
 
     /** Calculator-only recovery. History and all note/gallery stores are deliberately untouched. */
-    fun resetCalculatorCover() = PolicyTransactions.serialized {
+    fun resetCalculatorCover() = PolicyTransactions.mutate {
         check(activeMode() == CoverMode.CALCULATOR)
         transition(CoverMode.DEFAULT, LauncherStyle.DEFAULT, verify = {
             check(launcher.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
@@ -84,7 +84,7 @@ class CoverModeManager(context: Context) {
     }
 
     /** Disable Calendar disguise while retaining its notes and all other local data. */
-    fun resetCalendarCover() = PolicyTransactions.serialized {
+    fun resetCalendarCover() = PolicyTransactions.mutate {
         check(activeMode() == CoverMode.CALENDAR)
         transition(CoverMode.DEFAULT, LauncherStyle.DEFAULT, verify = {
             check(launcher.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
@@ -94,7 +94,7 @@ class CoverModeManager(context: Context) {
     }
 
     /** Disable Notes disguise and its temporary hidden-access rule, but never delete user notes. */
-    fun resetNotesCover() = PolicyTransactions.serialized {
+    fun resetNotesCover() = PolicyTransactions.mutate {
         check(activeMode() == CoverMode.NOTES)
         transition(CoverMode.DEFAULT, LauncherStyle.DEFAULT, verify = {
             check(launcher.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
@@ -104,7 +104,7 @@ class CoverModeManager(context: Context) {
     }
 
     /** Disable Gallery disguise and remove legacy access credentials while retaining all imported photos and metadata. */
-    fun resetGalleryCover() = PolicyTransactions.serialized {
+    fun resetGalleryCover() = PolicyTransactions.mutate {
         check(activeMode() == CoverMode.GALLERY)
         transition(CoverMode.DEFAULT, LauncherStyle.DEFAULT, verify = {
             check(launcher.isExclusivelyEnabled(LauncherStyle.DEFAULT)) {
@@ -149,7 +149,7 @@ class CoverModeManager(context: Context) {
 
     /** Explicit full reset. Startup repair must never erase the calendar files or their key. */
     fun resetToDefault() {
-        PolicyTransactions.serialized { resetConfiguration() }
+        PolicyTransactions.mutate { resetConfiguration() }
         LocalCalendarNotesRepository(appContext).clear()
     }
 
@@ -166,7 +166,7 @@ class CoverModeManager(context: Context) {
         }
     }
 
-    fun recoverInterruptedSetup() = PolicyTransactions.serialized {
+    fun recoverInterruptedSetup() = PolicyTransactions.mutateOrElse(Unit) {
         if (store.pendingMode() != null) {
             val snapshot = store.rollbackSnapshot()
             if (snapshot == null) resetConfiguration() else restore(snapshot)

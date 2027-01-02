@@ -41,7 +41,7 @@ internal class ChromePolicyController(context: Context) {
     fun isOwner() = dpm.isDeviceOwnerApp(app.packageName)
     fun read(): Bundle = dpm.getApplicationRestrictions(admin, PACKAGE)
 
-    fun write(bundle: Bundle) = PolicyTransactions.serialized {
+    fun write(bundle: Bundle) = PolicyTransactions.mutate {
         check(isOwner())
         dpm.setApplicationRestrictions(admin, PACKAGE, bundle)
     }

@@ -22,7 +22,7 @@ class AndroidBluetoothPolicyController(context: Context) : BluetoothPolicyContro
     init {
         // Pre-grant only the one runtime Bluetooth permission used by the fast shutdown path.
         // A non-Device-Owner installation never receives this automatic grant.
-        PolicyTransactions.serialized { ensureFastShutdownPermission() }
+        PolicyTransactions.mutateOrElse(false) { ensureFastShutdownPermission() }
     }
 
     /**
@@ -33,7 +33,7 @@ class AndroidBluetoothPolicyController(context: Context) : BluetoothPolicyContro
     override fun isProtectionEnabled(): Boolean =
         userManager.hasUserRestriction(UserManager.DISALLOW_BLUETOOTH)
 
-    override fun enableProtection() = PolicyTransactions.serialized {
+    override fun enableProtection() = PolicyTransactions.mutate {
         check(devicePolicyManager.isDeviceOwnerApp(appContext.packageName))
         // The persistent policy is always applied first. The direct adapter shutdown below
         // only makes the visible transition faster and is deliberately best-effort.
@@ -45,7 +45,7 @@ class AndroidBluetoothPolicyController(context: Context) : BluetoothPolicyContro
         requestImmediateAdapterShutdown()
     }
 
-    override fun disableProtection() = PolicyTransactions.serialized {
+    override fun disableProtection() = PolicyTransactions.mutate {
         check(devicePolicyManager.isDeviceOwnerApp(appContext.packageName))
         devicePolicyManager.clearUserRestriction(
             adminComponent,

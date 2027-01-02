@@ -44,6 +44,7 @@ internal fun OwnerRemovalWizard(onClose: () -> Unit) {
                 AndroidOwnerDiagnostics(context),
                 AndroidRemovalJournal(context),
                 SystemClock::elapsedRealtime,
+                checkpoints = AndroidRecoveryCheckpointStore(context),
             )
         },
         auth = auth ?: RemovalAuthentication { _, _ -> false },
@@ -133,7 +134,7 @@ internal fun RemovalWizardSession(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(stringResource(R.string.removal_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (stage == AWAITING_AUTH || stage == BLOCKED) {
+            if (stage == AWAITING_AUTH || stage == BLOCKED || stage == RECOVERY_REQUIRED || stage == PARTIAL_COMPLETION) {
                 session.snapshot?.let { RemovalInventory(it) }
             }
             when (stage) {
@@ -240,6 +241,8 @@ private fun RemovalStep.message() = when (this) {
     PREVIEW_COMPLETE -> R.string.removal_complete
     CANCELLED_WITHOUT_CHANGES, EXPIRED -> R.string.removal_expired
     EXTERNAL_OWNER_LOSS -> R.string.removal_unassigned
+    RECOVERY_REQUIRED -> R.string.removal_recovery_blocked
+    PARTIAL_COMPLETION -> R.string.removal_recovery_owner_lost
     JOURNAL_ERROR -> R.string.removal_log_error
     BUSY -> R.string.removal_busy
     else -> R.string.removal_failed

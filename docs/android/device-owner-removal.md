@@ -73,8 +73,8 @@ Only the JVM test double exercises preparation, release, OS readback, rollback
 in reverse order, a final ownership check and observing the result even after
 a throwing commit. Lost ownership prevents owner-only rollback. Unconfirmed
 postconditions cannot yield success. A test double is not evidence that an OEM
-permits safe removal. Stage II still needs authenticated recovery checkpoints,
-a durable writer exclusion barrier, interrupted-operation reconciliation and verified permission
+permits safe removal. The next step adds [authenticated recovery checkpoints and a persistent writer barrier](owner-removal-recovery.md). Actual policy-specific rollback still needs
+exact module snapshots, production recovery UI actions and verified permission
 finalization. No ADB client, automatic re-enrollment, wipe or real removal API is
 included. Platform qualification and real-device approval are separate steps.
 
@@ -108,3 +108,7 @@ and SDK. No signing material is needed for the debug tests.
 Android references are [DevicePolicyManager](https://developer.android.com/reference/android/app/admin/DevicePolicyManager),
 [biometric authentication](https://developer.android.com/identity/sign-in/biometric-auth)
 and [KeyGenParameterSpec](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec.Builder).
+
+## Recovery foundation
+
+See [Device Owner recovery checkpoints](owner-removal-recovery.md). A pending checkpoint is detected without authorizing any operation; the production wizard remains read-only.

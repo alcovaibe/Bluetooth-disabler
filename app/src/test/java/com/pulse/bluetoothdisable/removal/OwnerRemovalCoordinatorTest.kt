@@ -10,9 +10,25 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 class OwnerRemovalCoordinatorTest {
+    @get:Rule val temporary = TemporaryFolder()
     private val baseline = OwnerSnapshot(true, OwnerPolicy.entries.associateWith { INACTIVE })
+
+    private class MemoryCheckpoint : RecoveryCheckpointStore {
+        var record: RecoveryCheckpoint? = null
+        override fun read() = record
+        override fun replace(expected: RecoveryCheckpoint?, next: RecoveryCheckpoint?) {
+            check(record == expected)
+            record = next
+        }
+    }
+
+    private class ProcessDeath : Error()
 
     private inner class Device : OwnerDiagnostics, OwnerRemovalPlatform, RemovalJournal {
         var current = baseline
@@ -23,12 +39,13 @@ class OwnerRemovalCoordinatorTest {
         val events = mutableListOf<RemovalEvent>()
         var beforeLog: (RemovalEvent) -> Unit = {}
         var onRelease: (OwnerPolicy) -> Unit = {}
+        var onRestore: (OwnerPolicy) -> Unit = {}
         var onCommit: () -> Unit = { current = current.copy(assigned = false) }
         var verifyFails: OwnerPolicy? = null
         var restoreFails = false
 
-        fun session(real: Boolean = true) =
-            OwnerRemovalCoordinator(this, this, { now }, if (real) this else null)
+        fun session(real: Boolean = true, store: RecoveryCheckpointStore = MemoryCheckpoint()) =
+            OwnerRemovalCoordinator(this, this, { now }, if (real) this else null, store)
 
         override fun inspect(): OwnerSnapshot {
             check(!readsFail)
@@ -64,6 +81,7 @@ class OwnerRemovalCoordinatorTest {
                     check(!restoreFails)
                     writes++
                     set(key, initial)
+                    onRestore(key)
                 }
             }
         }
@@ -335,6 +353,176 @@ class OwnerRemovalCoordinatorTest {
         assertEquals(FAILED_BEFORE_REMOVAL, s.confirm())
         assertEquals(0, d.writes)
         assertEquals(0, d.removed)
+    }
+
+    @Test fun crashAfterReleaseRequiresFreshAuthenticationAndCanRollback() {
+        val d = Device()
+        val store = MemoryCheckpoint()
+        d.set(CAMERA, ACTIVE)
+        val before = d.current
+        val first = d.session(store = store)
+        first.authorize()
+        d.onRelease = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { first.confirm() }
+        assertEquals(RecoveryIntent(RecoveryMutation.RELEASE, CAMERA), store.read()?.intent)
+        assertEquals(INACTIVE, d.current.state(CAMERA))
+        d.onRelease = {}
+
+        val reopened = d.session(store = store)
+        assertEquals(AWAITING_AUTH, reopened.diagnose())
+        assertEquals(AWAITING_AUTH, reopened.confirm(RecoveryAction.ROLLBACK))
+        assertEquals(1, d.writes)
+        reopened.authenticate(RemovalAuthentication { _, result -> result(true); true }) {}
+        assertEquals(CANCELLED, reopened.confirm(RecoveryAction.ROLLBACK))
+        assertEquals(before, d.current)
+        assertEquals(2, d.writes)
+        assertEquals(0, d.removed)
+        assertNull(store.read())
+    }
+
+    @Test fun crashAfterIntentBeforeReleaseContinuesOnlyOnceAfterNewConfirmation() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val disk = MemoryCheckpoint()
+        val crash = object : RecoveryCheckpointStore by disk {
+            override fun replace(expected: RecoveryCheckpoint?, next: RecoveryCheckpoint?) {
+                disk.replace(expected, next)
+                if (next?.intent?.mutation == RecoveryMutation.RELEASE) throw ProcessDeath()
+            }
+        }
+        val s = d.session(store = crash)
+        s.authorize()
+        assertThrows(ProcessDeath::class.java) { s.confirm() }
+        assertEquals(0, d.writes)
+        val resumed = d.session(store = disk)
+        resumed.authorize()
+        assertEquals(COMPLETED, resumed.confirm(RecoveryAction.CONTINUE))
+        assertEquals(1, d.writes)
+        assertEquals(1, d.removed)
+        assertNull(disk.read())
+    }
+
+    @Test fun crashDuringRollbackReconcilesTheObservedRestoreWithoutRepeatingIt() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val store = MemoryCheckpoint()
+        val first = d.session(store = store)
+        first.authorize()
+        d.onRelease = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { first.confirm() }
+        d.onRelease = {}
+        val rollback = d.session(store = store)
+        rollback.authorize()
+        d.onRestore = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { rollback.confirm(RecoveryAction.ROLLBACK) }
+        assertEquals(RecoveryIntent(RecoveryMutation.RESTORE, CAMERA), store.read()?.intent)
+        assertEquals(ACTIVE, d.current.state(CAMERA))
+        d.onRestore = {}
+        val reopened = d.session(store = store)
+        reopened.authorize()
+        assertEquals(CANCELLED, reopened.confirm(RecoveryAction.ROLLBACK))
+        assertEquals(2, d.writes)
+        assertNull(store.read())
+    }
+
+    @Test fun commitBoundaryIsNeverRetriedWhetherOwnerIsStillAssignedOrLost() {
+        for (loseOwner in listOf(false, true)) {
+            val d = Device()
+            val store = MemoryCheckpoint()
+            val first = d.session(store = store)
+            first.authorize()
+            d.onCommit = {
+                if (loseOwner) d.current = d.current.copy(assigned = false)
+                throw ProcessDeath()
+            }
+            assertThrows(ProcessDeath::class.java) { first.confirm() }
+            assertEquals(RecoveryMutation.COMMIT_OWNER, store.read()?.intent?.mutation)
+            val reopened = d.session(store = store)
+            val expected = if (loseOwner) PARTIAL_COMPLETION else RECOVERY_REQUIRED
+            assertEquals(expected, reopened.diagnose())
+            assertEquals(expected, reopened.confirm(RecoveryAction.CONTINUE))
+            assertEquals(expected, reopened.confirm(RecoveryAction.ROLLBACK))
+            assertEquals(1, d.removed)
+            assertNotNull(store.read())
+        }
+    }
+
+    @Test fun failedCheckpointIntentPreventsTheSystemWrite() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val disk = MemoryCheckpoint()
+        val failing = object : RecoveryCheckpointStore by disk {
+            override fun replace(expected: RecoveryCheckpoint?, next: RecoveryCheckpoint?) {
+                if (next?.intent?.mutation == RecoveryMutation.RELEASE) throw IOException()
+                disk.replace(expected, next)
+            }
+        }
+        val s = d.session(store = failing)
+        s.authorize()
+        assertEquals(RECOVERY_REQUIRED, s.confirm())
+        assertEquals(0, d.writes)
+        assertEquals(0, d.removed)
+        assertNotNull(disk.read())
+    }
+
+    @Test fun existingCheckpointBlocksPreviewAndUnexpectedChangesBlockRecovery() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val store = MemoryCheckpoint()
+        val s = d.session(store = store)
+        s.authorize()
+        d.onRelease = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { s.confirm() }
+        assertEquals(RECOVERY_REQUIRED, d.session(false, store).diagnose())
+        d.set(BLUETOOTH, ACTIVE)
+        assertEquals(RECOVERY_REQUIRED, d.session(store = store).diagnose())
+        assertEquals(1, d.writes)
+        assertEquals(0, d.removed)
+    }
+
+    @Test fun resumedAttemptCannotUseExpiredOrMissingConfirmation() {
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val store = MemoryCheckpoint()
+        val first = d.session(store = store)
+        first.authorize()
+        d.onRelease = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { first.confirm() }
+        val withoutChoice = d.session(store = store)
+        withoutChoice.authorize()
+        assertEquals(RECOVERY_REQUIRED, withoutChoice.confirm())
+        val expired = d.session(store = store)
+        expired.authorize()
+        d.now += 60_000
+        assertEquals(EXPIRED, expired.confirm(RecoveryAction.ROLLBACK))
+        assertEquals(1, d.writes)
+        assertNotNull(store.read())
+    }
+
+    @Test fun actualFileStoreReopensAfterAbruptProcessDeathAndDoesNotPersistAuthority() {
+        val dir = temporary.newFolder()
+        fun reopen(): RecoveryCheckpointFile = RecoveryCheckpointFile(dir, { bytes, _ ->
+            Mac.getInstance("HmacSHA256").run {
+                init(SecretKeySpec(ByteArray(32) { 7 }, "HmacSHA256"))
+                doFinal(bytes)
+            }
+        }, {})
+        val d = Device()
+        d.set(CAMERA, ACTIVE)
+        val before = d.current
+        val first = d.session(store = reopen())
+        first.authorize()
+        d.onRelease = { throw ProcessDeath() }
+        assertThrows(ProcessDeath::class.java) { first.confirm() }
+        assertTrue(RecoveryCheckpointFile.hasArtifacts(dir))
+        assertEquals(RecoveryIntent(RecoveryMutation.RELEASE, CAMERA), reopen().read()?.intent)
+        val recovered = d.session(store = reopen())
+        assertEquals(AWAITING_AUTH, recovered.diagnose())
+        assertEquals(AWAITING_AUTH, recovered.confirm(RecoveryAction.ROLLBACK))
+        recovered.authenticate(RemovalAuthentication { _, result -> result(true); true }) {}
+        assertEquals(CANCELLED, recovered.confirm(RecoveryAction.ROLLBACK))
+        assertEquals(before, d.current)
+        assertFalse(RecoveryCheckpointFile.hasArtifacts(dir))
     }
 
     @Test fun onlyOneExecutionAcrossConcurrentSessions() {
