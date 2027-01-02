@@ -124,46 +124,15 @@ internal class AndroidPolicyPreparation(context: Context) {
         return MicrophoneDetail(restriction, mode, seconds, exception)
     }
 
-    @Suppress("DEPRECATION")
     fun chrome(bundle: Bundle = ChromePolicyController(app).read()): ChromeDetail {
         val settings = DomainSettingsStore(app).inspect()
-        val entries = ChromePolicyController.entries(bundle)
-        val blocklist = if (!bundle.containsKey(ChromePolicyController.BLOCKLIST)) ChromeBlocklist(BlocklistFormat.ABSENT, emptyList())
-        else when (val raw = bundle.get(ChromePolicyController.BLOCKLIST)) {
-            is String -> ChromeBlocklist(BlocklistFormat.JSON_STRING, entries, raw)
-            is Array<*> -> ChromeBlocklist(BlocklistFormat.STRING_ARRAY, entries)
-            else -> error("Unknown blocklist representation")
+        val value = ChromePolicyController.readBlocklist(bundle)
+        val blocklist = when {
+            !value.present -> ChromeBlocklist(BlocklistFormat.ABSENT, emptyList())
+            value.rawJson != null -> ChromeBlocklist(BlocklistFormat.JSON_STRING, value.entries, value.rawJson)
+            else -> ChromeBlocklist(BlocklistFormat.STRING_ARRAY, value.entries)
         }
         return ChromeDetail(settings, blocklist, foreignDigest(bundle))
-    }
-
-    @Suppress("DEPRECATION")
-    private fun foreignDigest(bundle: Bundle): String {
-        // Type tags and length-prefixed UTF-16 code units avoid ambiguous encodings. Reject unknown types.
-        val bytes = ByteArrayOutputStream()
-        DataOutputStream(bytes).use { out ->
-            fun string(value: String) {
-                out.writeInt(value.length)
-                value.forEach { out.writeChar(it.code) }
-            }
-            val keys = bundle.keySet().filterNot { it == ChromePolicyController.BLOCKLIST }.sorted()
-            out.writeInt(keys.size)
-            for (key in keys) {
-                string(key)
-                when (val value = bundle.get(key)) {
-                    is String -> { out.writeByte(1); string(value) }
-                    is Array<*> -> {
-                        out.writeByte(2); out.writeInt(value.size)
-                        value.forEach { require(it is String); string(it) }
-                    }
-                    is Boolean -> { out.writeByte(3); out.writeBoolean(value) }
-                    is Int -> { out.writeByte(4); out.writeInt(value) }
-                    else -> error("Unknown managed configuration type")
-                }
-                check(bytes.size() <= 512 * 1024)
-            }
-        }
-        return MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
     }
 
     private fun cover(): CoverDetail {
@@ -187,4 +156,48 @@ internal class AndroidPolicyPreparation(context: Context) {
             aliases,
         )
     }
+}
+
+
+/** Type tags and length-prefixed UTF-16 code units avoid ambiguous encodings. */
+internal fun foreignDigest(bundle: Bundle): String {
+    val bytes = ByteArrayOutputStream()
+    DataOutputStream(bytes).use { out ->
+        fun string(value: String) {
+            out.writeInt(value.length)
+            value.forEach { out.writeChar(it.code) }
+        }
+        val keys = bundle.keySet().filterNot { it == ChromePolicyController.BLOCKLIST }.sorted()
+        out.writeInt(keys.size)
+        for (key in keys) {
+            string(key)
+            val text = bundle.getString(key)
+            if (text != null) {
+                out.writeByte(1)
+                string(text)
+            } else {
+                val array: Array<out String?>? = bundle.getStringArray(key)
+                if (array != null) {
+                    out.writeByte(2)
+                    out.writeInt(array.size)
+                    array.forEach { string(requireNotNull(it)) }
+                } else {
+                    // Two opposing defaults distinguish a genuine primitive from a missing,
+                    // null or differently typed value without accepting a fabricated default.
+                    val bool = bundle.getBoolean(key, false)
+                    if (bool == bundle.getBoolean(key, true)) {
+                        out.writeByte(3)
+                        out.writeBoolean(bool)
+                    } else {
+                        val number = bundle.getInt(key, Int.MIN_VALUE)
+                        check(number == bundle.getInt(key, Int.MAX_VALUE)) { "Unknown managed configuration type" }
+                        out.writeByte(4)
+                        out.writeInt(number)
+                    }
+                }
+            }
+            check(bytes.size() <= 512 * 1024)
+        }
+    }
+    return MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
 }
